@@ -1,13 +1,14 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, ArrowRight, Building2, CheckCircle2, ClipboardCheck, Inbox, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, Building2, CheckCircle2, ChevronDown, ClipboardCheck, Inbox, Search, X } from "lucide-react";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, fmtWhen } from "@/lib/api";
 import { useApp, useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
-import { StackedStatusBar, StatusLegend, type StatusCounts } from "@/components/ui/status-legend";
+import { StackedStatusBar, type StatusCounts } from "@/components/ui/status-legend";
 import { Input } from "@/components/ui/input";
 
 interface OfficeHome {
@@ -23,12 +24,13 @@ export default function OfficeHomePage() {
   const [data, setData] = React.useState<OfficeHome | null>(null);
   const [find, setFind] = React.useState("");
   const [filter, setFilter] = React.useState<FilterKey>("all");
+  const [showEmpty, setShowEmpty] = React.useState(false);
 
   const load = () => api<OfficeHome>("/api/office/home").then(setData).catch(() => { /* the next news tries again */ });
   React.useEffect(() => { load(); }, []);
   useNews(load);
 
-  if (!data) return <div className="py-12 text-sm text-slate-500">Loading Office dashboard…</div>;
+  if (!data) return <PageSkeleton kind="office" label="Loading Office dashboard…" />;
 
   const filtered = data.table.filter((r) => {
     const q = find.trim().toLowerCase();
@@ -44,6 +46,13 @@ export default function OfficeHomePage() {
       default: return true;
     }
   });
+
+  const noList = data.table.filter((r) => !r.n.all).length;
+  // departments with nothing in them yet are folded, unless they are what is being looked for
+  const fold = filter === "all" && !find.trim();
+  const withCourses = fold ? filtered.filter((r) => r.n.all > 0) : filtered;
+  const without = fold ? filtered.filter((r) => !r.n.all) : [];
+  const shown = showEmpty ? [...withCourses, ...without] : withCourses;
 
   const kpis: { id: FilterKey; label: string; sub: string; val: number; suffix?: string; border: string; num: string; dot: string }[] = [
     { id: "all", label: "Approved overall", sub: `${data.n.approved} of ${data.n.all} courses done`, val: data.n.percent, suffix: "%", border: "border-t-emerald-500", num: "text-emerald-700", dot: "bg-emerald-500" },
@@ -70,24 +79,66 @@ export default function OfficeHomePage() {
   };
 
   return (
-    <div className="grid gap-5">
-      {/* Top header + University-wide progress */}
+    <div className="grid grid-cols-1 gap-5">
+      {/* Top header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0b244f]">Office Dashboard</h1>
           <p className="text-sm text-slate-500">Every department&apos;s TLEP status at a glance · {term.year} · {term.name}</p>
         </div>
-        {data.n.submitted > 0 ? (
-          <a href="#waiting-box" className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-900 shadow-xs hover:bg-amber-100">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            {data.n.submitted} TLEP{data.n.submitted > 1 ? "s" : ""} waiting for your review
-          </a>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800">
-            <CheckCircle2 className="h-4 w-4" /> All caught up — nothing waiting
-          </span>
-        )}
       </div>
+
+      {/* What to do now: always first */}
+      <SpotlightCard className={data.inbox.length ? "border-amber-300" : ""}>
+        {data.inbox.length ? (
+          <>
+            <div className="border-b border-amber-200 bg-amber-50/70 px-5 py-4">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-[#0b244f]">
+                <Inbox className="h-5 w-5 text-amber-600" /> {data.inbox.length} TLEP{data.inbox.length > 1 ? "s" : ""} waiting for your review
+              </h2>
+              <p className="mt-0.5 text-sm text-slate-600">Open one, check its points, then approve it or send it back.</p>
+            </div>
+            <ul className="divide-y divide-slate-200">
+              {data.inbox.slice(0, 12).map((r, i) => (
+                <li key={r.id} className="grid items-center gap-4 px-5 py-4 hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_240px_140px]">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className="font-bold text-[#0b244f] hover:underline">
+                        {r.course_code} — {r.course_title}
+                      </Link>
+                      {!r.seen_at && <StatusPill state="submitted" label="New" />}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">{r.dept_name}, {r.campus} · {r.programme} · Sem {r.semester} · {fmtWhen(r.sent_at)}</div>
+                  </div>
+                  <div>{r.score && <ScoreBar score={r.score} />}</div>
+                  <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold ${i === 0 ? "bg-[#0b244f] text-white shadow-xs hover:bg-[#163b7a]" : "border border-slate-300 bg-white text-[#0b244f] hover:bg-slate-50"}`}>
+                    <ClipboardCheck className="h-4 w-4" /> {i === 0 ? "Review next" : "Review"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {data.inbox.length > 12 && <p className="border-t border-slate-200 px-5 py-3 text-xs text-slate-500">And {data.inbox.length - 12} more. They move up as you finish these.</p>}
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+              <div>
+                <h2 className="text-lg font-bold text-[#0b244f]">Nothing to review now</h2>
+                <p className="mt-0.5 text-sm text-slate-600">
+                  TLEPs appear here by themselves when a department submits them.
+                  {noList > 0 && <> {noList} department{noList > 1 ? "s have" : " has"} no course list yet; adding it lets them choose their courses.</>}
+                </p>
+              </div>
+            </div>
+            {noList > 0 && (
+              <Link to="/office/courses" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#0b244f] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#163b7a]">
+                <BookOpen className="h-4 w-4" /> Add course lists
+              </Link>
+            )}
+          </div>
+        )}
+      </SpotlightCard>
 
       {/* Click-to-filter KPI Tiles */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -106,7 +157,7 @@ export default function OfficeHomePage() {
                 className={`h-full border-t-[3px] p-4 ${k.border} ${active ? "ring-2 ring-blue-500/50 border-blue-400" : ""}`}
               >
                 <div className="flex items-center justify-between">
-                  <div className={`text-3xl font-bold tracking-tight ${k.num}`}>
+                  <div className={`text-2xl font-bold tracking-tight ${k.num}`}>
                     <NumberTicker value={k.val} suffix={k.suffix || ""} />
                   </div>
                   <span className={`h-2.5 w-2.5 rounded-full ${k.dot} ${k.id === "submitted" && k.val > 0 ? "animate-pulse" : ""}`} />
@@ -119,61 +170,17 @@ export default function OfficeHomePage() {
         })}
       </div>
 
-      {/* University-wide single stacked bar + clickable status legend */}
-      <SpotlightCard className="grid gap-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-[#0b244f]">University-wide progress ({data.n.all} total courses across {data.table.length} departments)</span>
-          <span className="font-semibold text-slate-600 tabular-nums">{data.n.approved} approved · {data.n.submitted} to review · {data.n.returned} sent back</span>
-        </div>
-        <StackedStatusBar counts={data.n} height="h-3.5" />
-      </SpotlightCard>
-
-      <StatusLegend counts={data.n} active={filter} onSelect={(k) => setFilter(k as FilterKey)} />
-
-      {/* Live Waiting Inbox */}
-      <SpotlightCard id="waiting-box">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-[#0b244f]">
-            <Inbox className="h-4 w-4 text-amber-600" /> Action required: Waiting for you ({data.inbox.length})
-          </h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" /> Live
-          </span>
-        </div>
-        {data.inbox.length ? (
-          <ul className="divide-y divide-slate-100">
-            {data.inbox.slice(0, 12).map((r) => (
-              <li key={r.id} className={`grid items-center gap-4 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_240px_auto] ${!r.seen_at ? "bg-amber-50/40" : "hover:bg-slate-50"}`}>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className="font-bold text-[#0b244f] hover:underline">
-                      {r.course_code} — {r.course_title}
-                    </Link>
-                    {!r.seen_at && <StatusPill state="submitted" label="New submission" />}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-500">{r.dept_name}, {r.campus} · {r.programme} · Sem {r.semester} · {fmtWhen(r.sent_at)}</div>
-                </div>
-                <div>{r.score && <ScoreBar score={r.score} />}</div>
-                <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0b244f] px-3.5 text-xs font-semibold text-white shadow-xs hover:bg-[#163b7a]">
-                  <ClipboardCheck className="h-3.5 w-3.5" /> Open review
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex items-center gap-3 px-5 py-5 text-sm text-slate-500">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-            Nothing is waiting right now. Submitted TLEPs appear here automatically.
-          </div>
-        )}
-      </SpotlightCard>
+      <div className="grid gap-1.5">
+        <StackedStatusBar counts={data.n} height="h-2.5" />
+        <p className="text-xs text-slate-500">All {data.n.all} courses of the University. Choose a box above to see only those departments.</p>
+      </div>
 
       {/* Clean Department Matrix */}
       <SpotlightCard>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
           <div className="flex items-center gap-2">
             <Building2 className="h-4 w-4 text-[#0b244f]" />
-            <h2 className="text-sm font-bold text-[#0b244f]">Departments ({filtered.length} of {data.table.length})</h2>
+            <h2 className="text-sm font-bold text-[#0b244f]">{fold && !showEmpty ? "Departments with courses" : "Departments"} ({shown.length} of {data.table.length})</h2>
             {filter !== "all" && (
               <button
                 type="button"
@@ -184,7 +191,7 @@ export default function OfficeHomePage() {
               </button>
             )}
           </div>
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search department, school, faculty" className="h-8.5 pl-8 text-xs" />
           </div>
@@ -205,12 +212,15 @@ export default function OfficeHomePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((x) => (
+              {shown.map((x) => (
                 <tr key={x.dept.code} className={`transition-colors ${x.n.submitted > 0 ? "bg-amber-50/25 hover:bg-amber-50/50" : "hover:bg-slate-50/80"}`}>
-                  <td className="px-5 py-3">
+                  <td className="min-w-[250px] px-5 py-3.5">
                     <Link to={`/office/department/${x.dept.code}`} className="font-semibold text-[#0b244f] hover:underline">{x.dept.name}</Link>
-                    <div className="text-xs text-slate-500">{x.dept.code}{x.dept.campus ? ` · ${x.dept.campus}` : ""}</div>
-                    <div className="text-xs text-slate-500">{[x.dept.faculty, x.dept.school].filter(Boolean).join(" · ")}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                      {x.dept.campus && <span className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 font-semibold text-slate-700">{x.dept.campus}</span>}
+                      <span className="font-mono">{x.dept.code}</span>
+                      <span>{x.dept.school || x.dept.faculty}</span>
+                    </div>
                   </td>
                   <td className="px-3 py-3">
                     <div className="grid gap-1">
@@ -229,12 +239,18 @@ export default function OfficeHomePage() {
                   </td>
                 </tr>
               ))}
-              {!filtered.length && (
-                <tr><td colSpan={9} className="px-5 py-8 text-center text-sm text-slate-500">No departments match this filter.</td></tr>
+              {!shown.length && (
+                <tr><td colSpan={9} className="px-5 py-8 text-center text-sm text-slate-500">{fold ? "No department has a course list yet." : "No departments match this filter."}</td></tr>
               )}
             </tbody>
           </table>
         </div>
+        {without.length > 0 && (
+          <button type="button" aria-expanded={showEmpty} onClick={() => setShowEmpty((s) => !s)} className="flex w-full items-center justify-center gap-1.5 border-t border-slate-200 px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-slate-50">
+            {showEmpty ? "Hide" : "Show"} the {without.length} department{without.length > 1 ? "s" : ""} with no course list yet
+            <ChevronDown className={`h-4 w-4 transition-transform ${showEmpty ? "rotate-180" : ""}`} />
+          </button>
+        )}
       </SpotlightCard>
     </div>
   );

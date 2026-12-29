@@ -142,8 +142,8 @@ def _detect_semester(read, p):
     if not sems:
         return None
     m = re.search(r"sem(?:ester)?\s*(\d+)", read["course"].get("cohort", ""), re.I)
-    if m and int(m.group(1)) in sems:
-        return int(m.group(1))
+    if m:                                     # one that is not running is asked, never put under another
+        return int(m.group(1)) if int(m.group(1)) in sems else None
     return sems[0] if len(sems) == 1 else None
 
 
@@ -189,6 +189,8 @@ def _open(dept, programmes, was):
     if there:
         flash(f"{code} already has a TLEP. This is it." + (" Your document was not read: upload it here." if upload and not there["sent_at"] else ""), "info")
         return there["id"], ""
+    if semester not in {s["semester"] for s in p["sems"]}:
+        return None, f"Semester {semester} of this programme is not running this term."
     row = {"programme": p["code"], "programme_name": p["name"], "course_code": code, "course_title": title}
     data, missing, theirs = F.blank(), [], ""
     if listed:

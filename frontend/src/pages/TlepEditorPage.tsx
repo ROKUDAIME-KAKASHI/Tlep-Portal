@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, FileText, Info, RotateCcw, X } from "lucide-react";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, fmtWhen, type Message } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { TlepEditor, type Gap, type TlepData, type TlepSpec } from "@/components/TlepEditor";
@@ -151,7 +152,7 @@ export default function TlepEditorPage() {
     load();
   }
 
-  if (!p || !data) return <div className="py-12 text-sm text-slate-500">Opening form…</div>;
+  if (!p || !data) return <PageSkeleton kind="form" label="Opening form…" />;
   const at = { draft: 0, returned: 3, submitted: 3, approved: 5 }[p.state] ?? 0;
 
   return (

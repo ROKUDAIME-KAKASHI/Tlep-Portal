@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, CheckCircle2, Info, RotateCcw, Send, Share2, Undo2 } from "lucide-react";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { TlepEditor, type Gap, type TlepData, type TlepSpec } from "@/components/TlepEditor";
@@ -75,7 +76,7 @@ export default function OfficeTlepPage() {
 
   React.useEffect(() => { load(); }, [load]);
 
-  if (!p) return <div className="py-12 text-sm text-slate-500">Opening TLEP…</div>;
+  if (!p) return <PageSkeleton kind="form" label="Opening TLEP…" />;
 
   const edit = p.state === "submitted";
   const setA = (no: number, patch: Partial<{ status: string; note: string }>) => {
@@ -216,7 +217,7 @@ export default function OfficeTlepPage() {
               <div className="text-[11px] font-semibold text-blue-800">To answer</div>
             </div>
           </div>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
             <div style={{ width: `${(100 * counts.yes) / totalPts}%` }} className="bg-emerald-500 transition-all" />
             <div style={{ width: `${(100 * counts.na) / totalPts}%` }} className="bg-slate-400 transition-all" />
             <div style={{ width: `${(100 * counts.partially) / totalPts}%` }} className="bg-amber-500 transition-all" />

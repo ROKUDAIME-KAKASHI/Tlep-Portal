@@ -37,6 +37,11 @@ what the file does not say is left empty for the department.
 `tlep/data/chart.json` is the University's chart for Bangalore: each department's faculty, school and name. It is put over the Board of
 Studies' structure at every start. Kochi is not in it and stays as the Board of Studies has it.
 
+## Which semesters are shown
+Every programme runs in both terms. In the even term a semester is shown only when a batch can be in it: `tlep/data/started.json` has the year
+each programme of the University's 2026-27 list started. A programme that is not in it keeps all its semesters, for its senior students.
+A semester that has a TLEP is never hidden.
+
 ## Online: Vercel and Neon
 Vercel runs the portal (`app.py`, `vercel.json`); Neon keeps the data. On this computer nothing changes: without `DATABASE_URL` it is `instance/tlep.db`.
 In the Vercel project's settings: `DATABASE_URL` (Neon, the pooled address), `SECRET_KEY` (32 characters or more), `PUBLIC_URL`, the `SMTP_` ones,

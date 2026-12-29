@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SkeletonRows } from "@/components/ui/skeleton";
 import { Building2, Download, Upload } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
@@ -90,15 +91,16 @@ export default function OfficeCoursesPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
-              <tr><th className="px-5 py-2.5 text-left">Department</th><th className="px-3 py-2.5 text-center">Programmes</th><th className="px-3 py-2.5 text-center">With list</th><th className="px-5 py-2.5 text-center">Courses</th></tr>
+              <tr><th className="px-3 py-2.5 sm:px-5 text-left">Department</th><th className="px-1.5 py-2.5 text-center sm:px-3">Programmes</th><th className="px-1.5 py-2.5 text-center sm:px-3">With list</th><th className="px-3 py-2.5 sm:px-5 text-center">Courses</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
+              {!table.length && <SkeletonRows cols={4} />}
               {table.map((r) => (
                 <tr key={r.code} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-2.5"><strong>{r.name}</strong><div className="text-xs text-slate-500">{r.code} · {r.campus}</div></td>
-                  <td className="px-3 py-2.5 text-center tabular-nums">{r.programmes}</td>
-                  <td className="px-3 py-2.5 text-center tabular-nums">{r.filled}</td>
-                  <td className="px-5 py-2.5 text-center tabular-nums">{r.courses}</td>
+                  <td className="px-3 py-2.5 sm:px-5"><strong>{r.name}</strong><div className="text-xs text-slate-500">{r.code} · {r.campus}</div></td>
+                  <td className="px-1.5 py-2.5 text-center sm:px-3 tabular-nums">{r.programmes}</td>
+                  <td className="px-1.5 py-2.5 text-center sm:px-3 tabular-nums">{r.filled}</td>
+                  <td className="px-3 py-2.5 sm:px-5 text-center tabular-nums">{r.courses}</td>
                 </tr>
               ))}
             </tbody>

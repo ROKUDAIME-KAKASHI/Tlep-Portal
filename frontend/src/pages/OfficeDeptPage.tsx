@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck, Download, Eye, Mail, Share2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ClipboardCheck, Download, Eye, Mail, Share2 } from "lucide-react";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, fmtWhen } from "@/lib/api";
 import { useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
@@ -21,17 +22,19 @@ export default function OfficeDeptPage() {
   const { code } = useParams();
   const [data, setData] = React.useState<DeptData | null>(null);
   const [filter, setFilter] = React.useState("all");
+  const [showEmpty, setShowEmpty] = React.useState(false);
 
   const load = () => api<DeptData>(`/api/office/department/${code}`).then(setData).catch(() => { /* the next news tries again */ });
   React.useEffect(() => { load(); }, [code]);
   useNews(load);
 
-  if (!data) return <div className="py-12 text-sm text-slate-500">Loading department…</div>;
+  if (!data) return <PageSkeleton kind="dept" label="Loading department…" />;
 
+  const none = data.programmes.filter((p) => !p.n.all);
   const missingEmail = !data.dept.spoc || !data.dept.hod;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link to="/office" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600"><ArrowLeft className="h-3.5 w-3.5" /> All departments</Link>
@@ -59,7 +62,7 @@ export default function OfficeDeptPage() {
           <div><div className="text-2xl font-bold text-blue-700"><NumberTicker value={data.n.draft} /></div><div className="text-xs font-semibold text-slate-600">In progress</div></div>
           <div><div className="text-2xl font-bold text-slate-600"><NumberTicker value={data.n.new} /></div><div className="text-xs font-semibold text-slate-600">Not started</div></div>
         </div>
-        <StackedStatusBar counts={data.n} height="h-3" />
+        <StackedStatusBar counts={data.n} height="h-3" className="mt-4" />
       </SpotlightCard>
 
       {/* Clickable Status Filter Bar */}
@@ -72,14 +75,14 @@ export default function OfficeDeptPage() {
             {data.unmet.map(([no, point, k]) => (
               <li key={no} className="flex items-center justify-between gap-4 px-5 py-2.5">
                 <span><strong className="text-[#0b244f]">{no}.</strong> {point}</span>
-                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{k} course{k > 1 ? "s" : ""}</span>
+                <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{k} course{k > 1 ? "s" : ""}</span>
               </li>
             ))}
           </ul>
         </SpotlightCard>
       )}
 
-      {data.programmes.map((p) => {
+      {[...data.programmes.filter((p) => p.n.all), ...(showEmpty ? none : [])].map((p) => {
         const rows = p.sems.flatMap((s) => s.rows.map((c) => ({ ...c, sem: s.semester })))
           .filter((c) => filter === "all" || c.state === filter);
         return (
@@ -98,29 +101,30 @@ export default function OfficeDeptPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
-                    <tr><th className="w-16 px-4 py-2 text-center">Sem</th><th className="px-3 py-2 text-left">Course</th><th className="px-3 py-2 text-left">Status & checklist</th><th className="px-3 py-2 text-left">Last saved</th><th className="px-5 py-2 text-right">Action</th></tr>
+                    <tr><th className="hidden w-16 px-4 py-2 text-center sm:table-cell">Sem</th><th className="px-3 py-2 text-left">Course</th><th className="px-3 py-2 text-left">Status & checklist</th><th className="hidden px-3 py-2 text-left md:table-cell">Last saved</th><th className="px-3 py-2 text-right sm:px-5">Action</th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {rows.map((c) => (
                       <tr key={`${c.sem}-${c.course_code}`} className={c.state === "submitted" ? "bg-amber-50/30 hover:bg-amber-50/60" : "hover:bg-slate-50/70"}>
-                        <td className="px-4 py-3 text-center tabular-nums">{c.sem}</td>
-                        <td className="px-3 py-3">
+                        <td className="hidden px-4 py-3.5 text-center tabular-nums sm:table-cell">{c.sem}</td>
+                        <td className="px-3 py-3.5">
                           {c.id ? <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className="font-bold text-[#0b244f] hover:underline">{c.course_code}</Link> : <strong>{c.course_code}</strong>}{" "}
                           <span className="text-slate-700">{c.course_title}</span>
+                          <span className="block text-xs text-slate-500 sm:hidden">Semester {c.sem}</span>
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3.5">
                           <StatusPill state={c.state} />
                           {c.score && <div className="mt-1.5 max-w-[210px]"><ScoreBar score={c.score} /></div>}
                         </td>
-                        <td className="px-3 py-3 text-xs text-slate-500">{c.id ? <>{c.updated_by}<br />{fmtWhen(c.updated_at)}</> : "–"}</td>
-                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                        <td className="hidden px-3 py-3.5 text-xs text-slate-500 md:table-cell">{c.id ? <>{c.updated_by}<br />{fmtWhen(c.updated_at)}</> : "–"}</td>
+                        <td className="px-3 py-3.5 text-right whitespace-nowrap sm:px-5">
                           {c.id ? (
                             <div className="inline-flex gap-1.5">
-                              <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0b244f] px-3 text-xs font-semibold text-white hover:bg-[#163b7a]">
+                              <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-semibold ${c.state === "submitted" ? "bg-[#0b244f] text-white hover:bg-[#163b7a]" : "border border-slate-300 bg-white text-[#0b244f] hover:bg-slate-50"}`}>
                                 {c.state === "submitted" ? <ClipboardCheck className="h-3.5 w-3.5" /> : c.state === "approved" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                                {c.state === "submitted" ? "Review now" : "View"}
+                                {c.state === "submitted" ? "Review" : "View"}
                               </Link>
-                              <a href={`/office/department/${data.dept.code}/tlep/${c.id}/word`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+                              <a href={`/office/department/${data.dept.code}/tlep/${c.id}/word`} className="hidden h-8 sm:inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
                                 <Download className="h-3.5 w-3.5" /> Word
                               </a>
                             </div>
@@ -139,6 +143,12 @@ export default function OfficeDeptPage() {
           </SpotlightCard>
         );
       })}
+      {none.length > 0 && (
+        <button type="button" aria-expanded={showEmpty} onClick={() => setShowEmpty((s) => !s)} className="flex items-center justify-center gap-1.5 rounded-xl border border-[#dce3ee] bg-white px-5 py-3.5 text-sm font-semibold text-blue-700 hover:bg-slate-50">
+          {showEmpty ? "Hide" : "Show"} the {none.length} programme{none.length > 1 ? "s" : ""} with no courses yet
+          <ChevronDown className={`h-4 w-4 transition-transform ${showEmpty ? "rotate-180" : ""}`} />
+        </button>
+      )}
     </div>
   );
 }

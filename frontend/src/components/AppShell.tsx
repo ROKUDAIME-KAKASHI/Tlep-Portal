@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <NavLink key={l.to} to={l.to} end={l.to === "/office" || l.to === "/department"}>
                     {({ isActive }) => (
                       <span
-                        className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                        className={`relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs whitespace-nowrap sm:px-3 font-medium transition-colors sm:text-sm ${
                           isActive ? "text-[#0b244f]" : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_2px_rgba(11,36,79,0.08),0_0_0_1px_rgba(220,227,238,0.7)]"
                           />
                         )}
-                        <Icon className="relative z-10 h-3.5 w-3.5" />
+                        <Icon className="relative z-10 hidden h-3.5 w-3.5 sm:block" />
                         <span className="relative z-10">{l.label}</span>
                         {!!l.badge && (
                           <motion.span

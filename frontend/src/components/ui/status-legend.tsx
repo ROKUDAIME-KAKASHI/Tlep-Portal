@@ -32,7 +32,7 @@ export function StackedStatusBar({ counts, height = "h-2.5", className }: { coun
     { key: "new", label: "Not started", n: counts.new, bar: "bg-slate-300" },
   ];
   return (
-    <div className={cn("flex w-full overflow-hidden rounded-full bg-slate-200/70", height, className)}>
+    <div role="img" aria-label={segs.filter((s) => s.n).map((s) => `${s.label} ${s.n}`).join(", ")} className={cn("flex w-full overflow-hidden rounded-full bg-slate-200/70", height, className)}>
       {segs.map((s) => {
         if (!s.n) return null;
         const pct = (100 * s.n) / total;

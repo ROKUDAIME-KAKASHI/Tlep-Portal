@@ -310,7 +310,7 @@ def test_online_it_needs_its_settings_and_sees_each_visitor(tmp_path, monkeypatc
 def test_bangalore_follows_the_university_s_chart_and_kochi_is_unchanged(tmp_path):
     from tlep.db import CHART, STRUCTURE as path, read_structure
     chart, before = json.loads(CHART.read_text(encoding="utf-8")), {d["code"]: d for d in json.loads(path.read_text(encoding="utf-8"))}
-    after = {d["code"]: d for d in read_structure()}
+    after = {d["code"]: {**d, "programmes": [{k: v for k, v in p.items() if k != "started"} for p in d["programmes"]]} for d in read_structure()}
     kochi = {c for c, d in before.items() if d["campus"] == "Kochi Campus"}
     assert kochi and not kochi & set(chart) and all(after[c] == before[c] for c in kochi)
     assert set(before) - kochi - set(chart) == {"JAIN-KCH"}   # Jainology is not in the chart
@@ -327,6 +327,37 @@ def test_bangalore_follows_the_university_s_chart_and_kochi_is_unchanged(tmp_pat
     assert c.execute("SELECT name FROM users WHERE username='dams-jcr'").fetchone()["name"] == new
     assert dict(c.execute("SELECT name, faculty FROM departments WHERE code='DAMS-JCR'").fetchone()) == {"name": new, "faculty": "Faculty of Basic and Applied Sciences"}
     c.close()
+
+
+def test_only_the_semesters_running_this_term_are_offered(tmp_path):
+    from tlep import courses as C, dept as D
+    from tlep.db import read_structure, run
+    assert [C.running(8, y) for y in (2026, 2025, 2024, 2023, 2009, 0)] == [[2], [2, 4], [2, 4, 6], [2, 4, 6, 8], [2, 4, 6, 8], [2, 4, 6, 8]]
+    by = {(d["code"], p["code"]): p for d in read_structure() for p in d["programmes"]}
+    assert by["BG-JCR", "BSBIOT"]["started"] == 2026 and by["CSI-JYN", "BCAREG"]["started"] == 0
+    new = {**STRUCTURE[0], "programmes": [{"code": "NEW", "name": "New programme", "last_semester": 6, "started": 2025, "courses": [
+        {**COURSE, "semester": 4, "code": "N4"}, {**COURSE, "semester": 6, "code": "N6"}]}]}
+    a = create_app(tmp_path, TESTING=True, STRUCTURE=[new], SMTP={})
+    with a.test_request_context():
+        p = C.by_programme("CSE")["CSE"][0]
+        assert [s["semester"] for s in p["sems"]] == [2, 4] and p["n"]["all"] == 1
+        said = lambda text: D._detect_semester({"course": {"cohort": text}}, {"sems": [{"semester": 2}]})
+        assert (said("Semester 2"), said(""), said("Semester 4")) == (2, 2, None)
+        file = lambda sem: _course_file([["CSE", "NEW", "", sem, "X1", "Title", 3, "3-0-0-0", 40, 60]])
+        assert "no semester 6 yet" in C.read_list(file(6))[2][0] and not C.read_list(file(4))[2]
+        run("""INSERT INTO tleps (year, dept, programme, programme_name, semester, course_code, course_title, data, todo, updated_at, updated_by)
+               VALUES ('2026-27','CSE','NEW','New programme',6,'N6','Old','{}',0,'2026-01-01','x')""")
+        assert [s["semester"] for s in C.by_programme("CSE")["CSE"][0]["sems"]] == [2, 4, 6]   # it has a TLEP: never hidden
+
+
+def _course_file(lines):
+    import openpyxl
+    from tlep.courses import HEADS
+    wb, buf = openpyxl.Workbook(), io.BytesIO()
+    for line in (HEADS, *lines):
+        wb.active.append(line)
+    wb.save(buf)
+    return buf.getvalue()
 
 
 def test_submitted_locked_until_reopened(app, cse):

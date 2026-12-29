@@ -1,4 +1,5 @@
 import * as React from "react";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Download, FileUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -500,6 +501,7 @@ export function TlepEditor({
 
       {/* Main Editor Column */}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+        {uploading && <LoadingScreen over text="Reading your document…" note="The boxes are being filled from it. Please keep this page open." />}
         {!readOnly && onUpload && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce3ee] bg-white px-5 py-3.5 shadow-xs">
             <div>

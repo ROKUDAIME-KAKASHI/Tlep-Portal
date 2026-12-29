@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Copy, Link2, Printer } from "lucide-react";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, fmtWhen, type Term } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
@@ -70,7 +71,7 @@ export default function ReportPage({ from }: { from: "office" | "department" | "
   }, []);
 
   if (wrong) return <SpotlightCard className="p-8 text-center text-sm text-slate-600">{wrong}</SpotlightCard>;
-  if (!report) return <div className="py-12 text-sm text-slate-500">Opening the report…</div>;
+  if (!report) return <PageSkeleton kind="report" label="Opening the report…" />;
 
   async function setOn(on: boolean) {
     try {

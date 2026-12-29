@@ -2,13 +2,14 @@ import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Search, Sparkles } from "lucide-react";
+import { LoadingScreen } from "@/components/ui/loading-screen";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, type Message } from "@/lib/api";
 import { useApp, useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
-import { StatusLegend } from "@/components/ui/status-legend";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 
@@ -52,7 +53,7 @@ export default function DeptHomePage() {
   React.useEffect(() => { load(); }, [load]);
   useNews(() => { api<DeptHome>("/api/dept/home").then(setData).catch(() => {}); });   // only the lists: what is being typed stays
 
-  if (!data) return <div className="py-12 text-sm text-slate-500">Loading dashboard…</div>;
+  if (!data) return <PageSkeleton kind="department" label="Loading dashboard…" />;
 
   const sems = prog ? data.choices[prog] || [] : [];
   const filteredProgs = data.programmes.filter(
@@ -103,8 +104,11 @@ export default function DeptHomePage() {
     { label: "Approved", sub: `of ${data.n.all} course${data.n.all === 1 ? "" : "s"}`, val: data.n.approved, tone: "text-emerald-700" },
   ];
 
+  const sentBack = data.doing.find((r) => r.state === "returned");
+
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
+      {busy && file && <LoadingScreen over text="Reading your document…" note="The boxes are being filled from it. Please keep this page open." />}
       <div>
         <div className="text-xs font-medium text-slate-500">{data.dept.name}</div>
         <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#0b244f]">Teaching Learning Evaluation Plan</h1>
@@ -117,11 +121,16 @@ export default function DeptHomePage() {
           data.n.returned > 0 ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900"
         }`}>
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>
+          <span className="min-w-0 flex-1 basis-60">
             {data.n.returned > 0
               ? <><strong>Action needed:</strong> {data.n.returned} TLEP{data.n.returned > 1 ? "s were" : " was"} sent back by the Office. Open {data.n.returned > 1 ? "them" : "it"} below, fix the flagged points, and resubmit.</>
               : <><strong>Before you submit:</strong> Add your Department SPOC and HoD email addresses below so the Office can reply.</>}
           </span>
+          {sentBack && (
+            <Link to={`/department/tlep/${sentBack.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0b244f] px-3.5 text-sm font-semibold text-white hover:bg-[#163b7a]">
+              Correct {sentBack.course_code} <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
         </div>
       )}
 
@@ -137,8 +146,6 @@ export default function DeptHomePage() {
           </SpotlightCard>
         ))}
       </div>
-
-      <StatusLegend counts={data.n} />
 
       {/* Active TLEPs */}
       {(data.doing.length > 0 || data.away.length > 0) && (
@@ -178,7 +185,7 @@ export default function DeptHomePage() {
       {/* Upload-First Smart TLEP Launcher */}
       <SpotlightCard className="p-5">
         <div className="mb-4 flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
@@ -299,7 +306,7 @@ export default function DeptHomePage() {
             Programmes
           </h2>
           {data.programmes.length > 4 && (
-            <div className="relative w-64">
+            <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a programme" className="pl-9" />
             </div>
@@ -312,9 +319,9 @@ export default function DeptHomePage() {
               <Link
                 key={p.code}
                 to={`/department/programme/${p.code}`}
-                className="grid grid-cols-[100px_minmax(0,1fr)_160px_110px_20px] items-center gap-4 border-b border-slate-100 px-5 py-3.5 transition-colors last:border-0 hover:bg-slate-50"
+                className="grid grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 gap-y-1 border-b border-slate-100 px-5 py-3.5 transition-colors last:border-0 hover:bg-slate-50 sm:grid-cols-[100px_minmax(0,1fr)_160px_110px_20px]"
               >
-                <span className="font-mono text-xs font-semibold text-slate-500">{p.code}</span>
+                <span className="col-span-2 font-mono text-xs font-semibold text-slate-500 sm:col-span-1">{p.code}</span>
                 <span className="text-sm font-medium text-slate-900">{p.name}</span>
                 <div className="hidden grid-cols-1 gap-1 sm:grid">
                   <ProgressBar value={p.n.all ? (sent * 100) / p.n.all : 0} />

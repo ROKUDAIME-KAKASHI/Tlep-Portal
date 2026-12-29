@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SkeletonRows } from "@/components/ui/skeleton";
 import { Download, KeyRound, Plus, Users } from "lucide-react";
 import { api, ApiError, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
@@ -79,15 +80,16 @@ export default function OfficeLoginsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
-              <tr><th className="px-5 py-2.5 text-left">Department</th><th className="px-3 py-2.5 text-left">Username</th><th className="px-3 py-2.5 text-left">Last sign-in</th><th className="px-5 py-2.5 text-right" /></tr>
+              <tr><th className="px-3 py-2.5 sm:px-5 text-left">Department</th><th className="px-3 py-2.5 text-left">Username</th><th className="hidden px-3 py-2.5 text-left sm:table-cell">Last sign-in</th><th className="px-3 py-2.5 sm:px-5 text-right" /></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
+              {!table.length && <SkeletonRows cols={4} />}
               {table.map((r) => (
                 <tr key={r.code} className="hover:bg-slate-50/70">
-                  <td className="px-5 py-2.5"><strong>{r.name}</strong><div className="text-xs text-slate-500">{r.code} · {r.campus}</div></td>
+                  <td className="px-3 py-2.5 sm:px-5"><strong>{r.name}</strong><div className="text-xs text-slate-500">{r.code} · {r.campus}</div></td>
                   <td className="px-3 py-2.5 font-mono text-xs">{r.username || "–"}</td>
-                  <td className="px-3 py-2.5 text-xs text-slate-500">{r.last_login ? fmtWhen(r.last_login) : r.username ? "Not yet" : "–"}</td>
-                  <td className="px-5 py-2.5 text-right">
+                  <td className="hidden px-3 py-2.5 sm:table-cell text-xs text-slate-500">{r.last_login ? fmtWhen(r.last_login) : r.username ? "Not yet" : "–"}</td>
+                  <td className="px-3 py-2.5 sm:px-5 text-right">
                     <Button variant="ghost" size="sm" onClick={() => make(r.code, r.name)}>
                       {r.username ? "New password" : "Make login"}
                     </Button>

@@ -8,6 +8,30 @@
   --color-surface: #ffffff;
   --color-line: #dce3ee;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
+  --animate-shiny-text: shiny-text 2.6s ease-in-out infinite;
+  --animate-calm: calm 1.8s ease-in-out infinite;       /* for those who ask for less motion: it fades, nothing travels */
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-appear: appear 0.25s ease-out 0.12s both;   /* a page that comes at once does not flash its skeleton */
+
+  @keyframes orbit {
+    from { transform: rotate(calc(var(--angle) * 1deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg)); }
+    to { transform: rotate(calc(var(--angle) * 1deg + 360deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg - 360deg)); }
+  }
+  @keyframes shiny-text {
+    from { background-position: calc(-100% - var(--shiny-width)) 0; }
+    to { background-position: calc(100% + var(--shiny-width)) 0; }
+  }
+  @keyframes shimmer {
+    to { transform: translateX(100%); }
+  }
+  @keyframes calm {
+    50% { opacity: 0.45; }
+  }
+  @keyframes appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 
 @layer base {

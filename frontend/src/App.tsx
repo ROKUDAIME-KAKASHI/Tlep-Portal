@@ -4,6 +4,7 @@ import { AnimatePresence } from "framer-motion";
 import { api, type Term, type User } from "@/lib/api";
 import { AppContext, AppShell, PublicPage } from "@/components/AppShell";
 import { ToastStack, type ToastItem } from "@/components/ui/toast";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 import LoginPage from "@/pages/LoginPage";
 import PasswordPage from "@/pages/PasswordPage";
 import DeptHomePage from "@/pages/DeptHomePage";
@@ -18,6 +19,7 @@ import ReportPage from "@/pages/ReportPage";
 
 export default function App() {
   const [loading, setLoading] = React.useState(true);
+  const [shown, setShown] = React.useState(false);      // the first screen stays a moment, so that it does not flicker
   const [user, setUser] = React.useState<User | null>(null);
   const [term, setTerm] = React.useState<Term>({ year: "2026-27", start: 2026, name: "Even semester" });
   const [shortest, setShortest] = React.useState(10);
@@ -38,6 +40,7 @@ export default function App() {
   }, []);
 
   React.useEffect(() => { refreshUser(); }, [refreshUser]);
+  React.useEffect(() => { const t = window.setTimeout(() => setShown(true), 700); return () => window.clearTimeout(t); }, []);
 
   const dismiss = React.useCallback((id: string) => setToasts((p) => p.filter((x) => x.id !== id)), []);
   const toast = React.useCallback((text: string, kind: ToastItem["kind"] = "info", onClick?: () => void) => {
@@ -46,12 +49,8 @@ export default function App() {
     window.setTimeout(() => dismiss(id), 5200);
   }, [dismiss]);
 
-  if (loading) {
-    return (
-      <div className="grid min-h-screen place-items-center text-sm font-medium text-slate-500">
-        Loading TLEP Portal…
-      </div>
-    );
+  if (loading || !shown) {
+    return <LoadingScreen />;
   }
 
   const homePath = !user ? "/login" : user.must_change ? "/password" : user.role === "office" ? "/office" : "/department";

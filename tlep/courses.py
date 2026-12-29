@@ -21,9 +21,20 @@ def title(text):
     return re.sub(r"\s+", " ", str(text or "")).strip()[:200]
 
 
+def begins_in(semester):
+    """The year in which the batch now in that semester began."""
+    return TERM["start"] - (semester // 2 - 1)
+
+
+def running(last, started):
+    """The even semesters running this term. A programme started in 2025 has nobody in semester 6 yet. When its first year is not
+    known (0: it is not in the University's list), all are kept."""
+    return [s for s in range(2, last + 1, 2) if begins_in(s) >= started]
+
+
 def batch(semester, last):
     """The batch in that semester this term: semester 8 of a B.Tech is 2023–2027."""
-    begins = TERM["start"] - (semester // 2 - 1)
+    begins = begins_in(semester)
     return f"{begins}–{begins + last // 2}"
 
 
@@ -59,7 +70,8 @@ def by_programme(dept=None):
         have.setdefault((r["dept"], r["programme"]), {})[r["course_code"]] = {**r, "state": state(r), "score": score(r)}
     for p in rows(f"SELECT * FROM programmes {where} ORDER BY dept, place", *args):
         mine, last = have.get((p["dept"], p["code"]), {}), p["last_semester"]
-        sems = {s: {"semester": s, "batch": batch(s, last), "rows": []} for s in range(2, last + 1, 2)}
+        sems = {s: {"semester": s, "batch": batch(s, last), "rows": []}
+                for s in sorted({*running(last, p["started"]), *(r["semester"] for r in mine.values())})}   # one with a TLEP is never hidden
         for c in listed.get((p["dept"], p["code"]), []):
             r = mine.pop(c["code"], None) or {"state": "new", "semester": c["semester"], "course_code": c["code"], "course_title": c["title"]}
             if r["semester"] in sems:
@@ -106,9 +118,9 @@ def template():
     ws.title = "Courses"
     ws.append(HEADS)
     names.append(["Department code", "Department", "Programme code", "Programme", "Semesters"])
-    for r in rows("""SELECT d.code d, d.name dn, p.code p, p.name pn, p.last_semester l FROM departments d
+    for r in rows("""SELECT d.code d, d.name dn, p.code p, p.name pn, p.last_semester l, p.started y FROM departments d
                      LEFT JOIN programmes p ON p.dept=d.code ORDER BY d.code, p.place"""):
-        names.append([r["d"], r["dn"], r["p"] or "", r["pn"] or "", ", ".join(map(str, range(2, (r["l"] or 0) + 1, 2)))])
+        names.append([r["d"], r["dn"], r["p"] or "", r["pn"] or "", ", ".join(map(str, running(r["l"] or 0, r["y"] or 0)))])
     for sheet, widths in ((ws, (17, 17, 40, 10, 16, 44, 9, 11, 11, 11)), (names, (17, 44, 17, 70, 14))):
         sheet.freeze_panes = "A2"
         for i, w in enumerate(widths, 1):
@@ -136,7 +148,7 @@ def read_list(raw):
     lacks = [h for h in HEADS if key(h) not in at and h in ("Department code", "Programme code", "Semester", "Course code", "Course title")]
     if lacks:
         return [], {}, [f"These columns are missing: {', '.join(lacks)}."]
-    known = {(p["dept"], p["code"]): p["last_semester"] for p in rows("SELECT dept, code, last_semester FROM programmes")}
+    known = {(p["dept"], p["code"]): (p["last_semester"], p["started"]) for p in rows("SELECT dept, code, last_semester, started FROM programmes")}
     depts = {d["code"] for d in rows("SELECT code FROM departments")}
     out, new, wrong, seen = [], {}, [], set()
     for no, line in enumerate(lines[top + 1:], top + 2):
@@ -158,8 +170,10 @@ def read_list(raw):
                 new[d, p] = (name or title(v["Programme name"]), max(last, int(sem)))
             else:
                 bad.append(f"programme “{p}” is not in {d}; to add it, give its Programme name")
-        elif (d, p) in known and int(sem) > known[d, p]:
-            bad.append(f"{p} has semesters up to {known[d, p]} only")
+        elif (d, p) in known and int(sem) > known[d, p][0]:
+            bad.append(f"{p} has semesters up to {known[d, p][0]} only")
+        elif (d, p) in known and int(sem) not in running(*known[d, p]):
+            bad.append(f"{p} started in {known[d, p][1]}, so it has no semester {sem} yet")
         for h in ("Credits", "CA marks", "UE marks"):
             if v[h] and not re.fullmatch(r"\d+(\.\d+)?", v[h]):
                 bad.append(f"{h} must be a number")
@@ -182,7 +196,7 @@ def save_list(courses, new, replace):
     with transaction():
         for (d, p), (name, last) in new.items():
             place = one("SELECT COUNT(*) n FROM programmes WHERE dept=?", d)["n"]
-            db().execute("INSERT INTO programmes VALUES (?,?,?,?,?)", (d, p, name, last, place))
+            db().execute("INSERT INTO programmes (dept, code, name, last_semester, place) VALUES (?,?,?,?,?)", (d, p, name, last, place))
         if replace:
             for d, p in {(c[0], c[1]) for c in courses}:
                 db().execute("DELETE FROM courses WHERE dept=? AND programme=?", (d, p))
