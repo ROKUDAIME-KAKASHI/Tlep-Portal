@@ -1,43 +1,62 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ClipboardCheck, Download, Eye } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck, Download, Eye, Mail } from "lucide-react";
 import { api, fmtWhen } from "@/lib/api";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
+import { StackedStatusBar, StatusLegend, type StatusCounts } from "@/components/ui/status-legend";
 
+interface CourseRow { id?: number; course_code: string; course_title: string; state: string; score?: Score; updated_by?: string; updated_at?: string; }
 interface DeptData {
   dept: { code: string; name: string; school: string; campus: string; spoc: string; hod: string };
-  n: { all: number; new: number; draft: number; submitted: number; returned: number; approved: number; percent: number };
+  n: StatusCounts & { percent: number };
   unmet: [number, string, number][];
-  programmes: { code: string; name: string; n: { all: number }; sems: { semester: number; rows: { id?: number; course_code: string; course_title: string; state: string; score?: Score; updated_by?: string; updated_at?: string }[] }[] }[];
+  programmes: { code: string; name: string; n: StatusCounts & { percent: number }; sems: { semester: number; rows: CourseRow[] }[] }[];
 }
 
 export default function OfficeDeptPage() {
   const { code } = useParams();
   const [data, setData] = React.useState<DeptData | null>(null);
+  const [filter, setFilter] = React.useState("all");
 
   React.useEffect(() => { api<DeptData>(`/api/office/department/${code}`).then(setData); }, [code]);
 
   if (!data) return <div className="py-12 text-sm text-slate-500">Loading department…</div>;
 
+  const missingEmail = !data.dept.spoc || !data.dept.hod;
+
   return (
-    <div className="grid gap-6">
-      <div>
-        <Link to="/office" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600"><ArrowLeft className="h-3.5 w-3.5" /> All departments</Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{data.dept.name}</h1>
-        <p className="text-sm text-slate-500">{data.dept.campus} · SPOC: {data.dept.spoc || "not given"} · HoD: {data.dept.hod || "not given"}</p>
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link to="/office" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600"><ArrowLeft className="h-3.5 w-3.5" /> All departments</Link>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{data.dept.name}</h1>
+          <p className="text-sm text-slate-500">{data.dept.code} · {data.dept.campus}</p>
+        </div>
+        <div className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs ${missingEmail ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-700"}`}>
+          {missingEmail ? <AlertTriangle className="h-4 w-4 text-amber-600" /> : <Mail className="h-4 w-4 text-slate-400" />}
+          <span>
+            <strong>SPOC:</strong> {data.dept.spoc || "Missing"} · <strong>HoD:</strong> {data.dept.hod || "Missing"}
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {[["Approved", data.n.percent, "%"], ["To review", data.n.submitted, ""], ["Sent back", data.n.returned, ""], ["In progress", data.n.draft, ""], ["Yet to start", data.n.new, ""]].map(([l, v, s]) => (
-          <SpotlightCard key={l as string} className="p-4">
-            <div className="text-2xl font-bold text-[#0b244f]"><NumberTicker value={v as number} suffix={s as string} /></div>
-            <div className="text-xs font-semibold text-slate-600">{l as string}</div>
-          </SpotlightCard>
-        ))}
-      </div>
+      {/* Summary numbers + stacked bar */}
+      <SpotlightCard className="grid gap-4 p-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+          <div><div className="text-3xl font-bold text-emerald-700"><NumberTicker value={data.n.percent} suffix="%" /></div><div className="text-xs font-semibold text-slate-600">Approved ({data.n.approved}/{data.n.all})</div></div>
+          <div><div className="text-2xl font-bold text-amber-700"><NumberTicker value={data.n.submitted} /></div><div className="text-xs font-semibold text-slate-600">To review</div></div>
+          <div><div className="text-2xl font-bold text-red-700"><NumberTicker value={data.n.returned} /></div><div className="text-xs font-semibold text-slate-600">Sent back</div></div>
+          <div><div className="text-2xl font-bold text-blue-700"><NumberTicker value={data.n.draft} /></div><div className="text-xs font-semibold text-slate-600">In progress</div></div>
+          <div><div className="text-2xl font-bold text-slate-600"><NumberTicker value={data.n.new} /></div><div className="text-xs font-semibold text-slate-600">Not started</div></div>
+        </div>
+        <StackedStatusBar counts={data.n} height="h-3" />
+      </SpotlightCard>
+
+      {/* Clickable Status Filter Bar */}
+      <StatusLegend counts={data.n} active={filter} onSelect={setFilter} />
 
       {data.unmet.length > 0 && (
         <SpotlightCard>
@@ -46,50 +65,73 @@ export default function OfficeDeptPage() {
             {data.unmet.map(([no, point, k]) => (
               <li key={no} className="flex items-center justify-between gap-4 px-5 py-2.5">
                 <span><strong className="text-[#0b244f]">{no}.</strong> {point}</span>
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{k} course{k > 1 ? "s" : ""}</span>
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{k} course{k > 1 ? "s" : ""}</span>
               </li>
             ))}
           </ul>
         </SpotlightCard>
       )}
 
-      {data.programmes.map((p) => (
-        <SpotlightCard key={p.code}>
-          <div className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#0b244f]">{p.name} <span className="font-normal text-slate-500">{p.code}</span></div>
-          {p.n.all ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
-                  <tr><th className="px-4 py-2 text-center">Sem</th><th className="px-3 py-2 text-left">Course</th><th className="px-3 py-2 text-left">Status</th><th className="px-3 py-2 text-left">Updated</th><th className="px-5 py-2 text-right">Actions</th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {p.sems.flatMap((s) => s.rows.map((c) => (
-                    <tr key={`${s.semester}-${c.course_code}`} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 text-center tabular-nums">{s.semester}</td>
-                      <td className="px-3 py-3">{c.id ? <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className="font-semibold text-[#0b244f] hover:underline">{c.course_code}</Link> : <strong>{c.course_code}</strong>} {c.course_title}</td>
-                      <td className="px-3 py-3"><StatusPill state={c.state} />{c.score && <div className="mt-1.5 max-w-[210px]"><ScoreBar score={c.score} /></div>}</td>
-                      <td className="px-3 py-3 text-xs text-slate-500">{c.id ? <>{c.updated_by}<br />{fmtWhen(c.updated_at)}</> : "–"}</td>
-                      <td className="px-5 py-3 text-right whitespace-nowrap">
-                        {c.id && (
-                          <div className="inline-flex gap-1.5">
-                            <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0b244f] px-3 text-xs font-semibold text-white">
-                              {c.state === "submitted" ? <ClipboardCheck className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                              {c.state === "submitted" ? "Review" : "View"}
-                            </Link>
-                            <a href={`/office/department/${data.dept.code}/tlep/${c.id}/word`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#0b244f]">
-                              <Download className="h-3.5 w-3.5" /> Word
-                            </a>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  )))}
-                </tbody>
-              </table>
+      {data.programmes.map((p) => {
+        const rows = p.sems.flatMap((s) => s.rows.map((c) => ({ ...c, sem: s.semester })))
+          .filter((c) => filter === "all" || c.state === filter);
+        return (
+          <SpotlightCard key={p.code}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
+              <div>
+                <span className="text-sm font-bold text-[#0b244f]">{p.name}</span>{" "}
+                <span className="font-mono text-xs text-slate-500">{p.code}</span>
+              </div>
+              <div className="flex w-44 items-center gap-2">
+                <StackedStatusBar counts={p.n} height="h-2" />
+                <span className="whitespace-nowrap text-[11px] font-semibold text-slate-500 tabular-nums">{p.n.percent}%</span>
+              </div>
             </div>
-          ) : <p className="px-5 py-4 text-sm text-slate-500">No courses yet.</p>}
-        </SpotlightCard>
-      ))}
+            {rows.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+                    <tr><th className="w-16 px-4 py-2 text-center">Sem</th><th className="px-3 py-2 text-left">Course</th><th className="px-3 py-2 text-left">Status & checklist</th><th className="px-3 py-2 text-left">Last saved</th><th className="px-5 py-2 text-right">Action</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((c) => (
+                      <tr key={`${c.sem}-${c.course_code}`} className={c.state === "submitted" ? "bg-amber-50/30 hover:bg-amber-50/60" : "hover:bg-slate-50/70"}>
+                        <td className="px-4 py-3 text-center tabular-nums">{c.sem}</td>
+                        <td className="px-3 py-3">
+                          {c.id ? <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className="font-bold text-[#0b244f] hover:underline">{c.course_code}</Link> : <strong>{c.course_code}</strong>}{" "}
+                          <span className="text-slate-700">{c.course_title}</span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <StatusPill state={c.state} />
+                          {c.score && <div className="mt-1.5 max-w-[210px]"><ScoreBar score={c.score} /></div>}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-slate-500">{c.id ? <>{c.updated_by}<br />{fmtWhen(c.updated_at)}</> : "–"}</td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                          {c.id ? (
+                            <div className="inline-flex gap-1.5">
+                              <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0b244f] px-3 text-xs font-semibold text-white hover:bg-[#163b7a]">
+                                {c.state === "submitted" ? <ClipboardCheck className="h-3.5 w-3.5" /> : c.state === "approved" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                {c.state === "submitted" ? "Review now" : "View"}
+                              </Link>
+                              <a href={`/office/department/${data.dept.code}/tlep/${c.id}/word`} className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+                                <Download className="h-3.5 w-3.5" /> Word
+                              </a>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">Not opened</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="px-5 py-4 text-sm text-slate-500">{p.n.all ? `No courses with status "${filter}".` : "No courses yet."}</p>
+            )}
+          </SpotlightCard>
+        );
+      })}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
 
 const MAP: Record<string, { label: string; cls: string }> = {
-  approved: { label: "Approved", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  submitted: { label: "With the Office", cls: "bg-amber-50 text-amber-800 border-amber-200" },
-  returned: { label: "Sent back", cls: "bg-red-50 text-red-700 border-red-200" },
-  draft: { label: "In progress", cls: "bg-blue-50 text-blue-700 border-blue-200" },
+  approved: { label: "Approved", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  submitted: { label: "To review", cls: "bg-amber-50 text-amber-800 border-amber-300" },
+  returned: { label: "Sent back", cls: "bg-red-50 text-red-800 border-red-200" },
+  draft: { label: "In progress", cls: "bg-blue-50 text-blue-800 border-blue-200" },
   new: { label: "Not started", cls: "bg-slate-100 text-slate-600 border-slate-200" },
 };
 

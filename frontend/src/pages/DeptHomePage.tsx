@@ -1,13 +1,14 @@
 import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Search, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Search, Sparkles } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
+import { StatusLegend } from "@/components/ui/status-legend";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 
@@ -105,6 +106,20 @@ export default function DeptHomePage() {
         <p className="mt-0.5 text-sm text-slate-500">{term.year} · {term.name}</p>
       </div>
 
+      {/* Plain-English Next Action Banner */}
+      {(data.n.returned > 0 || !data.dept.spoc || !data.dept.hod) && (
+        <div className={`flex flex-wrap items-center gap-2.5 rounded-xl border px-4 py-3 text-sm ${
+          data.n.returned > 0 ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900"
+        }`}>
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>
+            {data.n.returned > 0
+              ? <><strong>Action needed:</strong> {data.n.returned} TLEP{data.n.returned > 1 ? "s were" : " was"} sent back by the Office. Open {data.n.returned > 1 ? "them" : "it"} below, fix the flagged points, and resubmit.</>
+              : <><strong>Before you submit:</strong> Add your Department SPOC and HoD email addresses below so the Office can reply.</>}
+          </span>
+        </div>
+      )}
+
       {/* Bento KPI Tiles */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k, i) => (
@@ -117,6 +132,8 @@ export default function DeptHomePage() {
           </SpotlightCard>
         ))}
       </div>
+
+      <StatusLegend counts={data.n} />
 
       {/* Active TLEPs */}
       {(data.doing.length > 0 || data.away.length > 0) && (
@@ -186,8 +203,8 @@ export default function DeptHomePage() {
             >
               <FileUp className={`h-5 w-5 shrink-0 ${file ? "text-emerald-600" : "text-slate-500"}`} />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-slate-800">{file ? file.name : "Upload TLEP document (.docx, .pdf, .xlsx)"}</div>
-                <div className="text-slate-500">{file ? "Course details will be read from this file" : "Optional — drag & drop or click to choose"}</div>
+                <div className="truncate font-semibold text-slate-800">{file ? file.name : "Option 1: Drop your TLEP file (.docx, .pdf, .xlsx)"}</div>
+                <div className="text-slate-500">{file ? "Course code, title & semester will be read automatically" : "We'll fill everything straight from the file"}</div>
               </div>
               <input type="file" accept=".docx,.doc,.pdf,.xlsx,.xlsm" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
             </label>
@@ -195,7 +212,7 @@ export default function DeptHomePage() {
 
           <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
             <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
-              <span>Course {file && <span className="font-normal text-slate-400">(optional — read from file)</span>}</span>
+              <span>{file ? "Course (optional — read from your file)" : "Option 2: Choose a course manually"}</span>
               <Select value={course} onChange={(e) => setCourse(e.target.value)} disabled={!prog} required={!file}>
                 <option value="">{!prog ? "Choose the programme first" : file ? "Read automatically from uploaded file" : "Choose the course"}</option>
                 {sems.map((s) => s.courses.length > 0 && (
