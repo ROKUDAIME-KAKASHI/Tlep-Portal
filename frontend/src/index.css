@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy: #0b244f;
+  --color-navy-deep: #07193a;
+  --color-accent: #2563eb;
+  --color-canvas: #f3f5f8;
+  --color-surface: #ffffff;
+  --color-line: #dce3ee;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 76px;
+  }
+  body {
+    background:
+      radial-gradient(1100px 380px at 14% -6%, rgba(37, 99, 235, 0.06), transparent 60%),
+      radial-gradient(900px 360px at 88% -8%, rgba(11, 36, 79, 0.045), transparent 58%),
+      #f3f5f8;
+    font-family: var(--font-sans);
+    color: #0f172a;
+  }
+  button:not(:disabled), a {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }

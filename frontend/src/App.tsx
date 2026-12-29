@@ -1,0 +1,83 @@
+import * as React from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
+import { api, type Term, type User } from "@/lib/api";
+import { AppContext, AppShell } from "@/components/AppShell";
+import { ToastStack, type ToastItem } from "@/components/ui/toast";
+import LoginPage from "@/pages/LoginPage";
+import PasswordPage from "@/pages/PasswordPage";
+import DeptHomePage from "@/pages/DeptHomePage";
+import DeptProgrammePage from "@/pages/DeptProgrammePage";
+import TlepEditorPage from "@/pages/TlepEditorPage";
+import OfficeHomePage from "@/pages/OfficeHomePage";
+import OfficeDeptPage from "@/pages/OfficeDeptPage";
+import OfficeTlepPage from "@/pages/OfficeTlepPage";
+import OfficeCoursesPage from "@/pages/OfficeCoursesPage";
+import OfficeLoginsPage from "@/pages/OfficeLoginsPage";
+
+export default function App() {
+  const [loading, setLoading] = React.useState(true);
+  const [user, setUser] = React.useState<User | null>(null);
+  const [term, setTerm] = React.useState<Term>({ year: "2026-27", start: 2026, name: "Even semester" });
+  const [shortest, setShortest] = React.useState(10);
+  const [toasts, setToasts] = React.useState<ToastItem[]>([]);
+  const loc = useLocation();
+
+  const refreshUser = React.useCallback(async () => {
+    try {
+      const r = await api<{ user: User | null; term: Term; shortest: number }>("/api/me");
+      setUser(r.user);
+      setTerm(r.term);
+      setShortest(r.shortest || 10);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => { refreshUser(); }, [refreshUser]);
+
+  const dismiss = React.useCallback((id: string) => setToasts((p) => p.filter((x) => x.id !== id)), []);
+  const toast = React.useCallback((text: string, kind: ToastItem["kind"] = "info", onClick?: () => void) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((p) => [...p.slice(-3), { id, text, kind, onClick }]);
+    window.setTimeout(() => dismiss(id), 5200);
+  }, [dismiss]);
+
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center text-sm font-medium text-slate-500">
+        Loading TLEP Portal…
+      </div>
+    );
+  }
+
+  const homePath = !user ? "/login" : user.must_change ? "/password" : user.role === "office" ? "/office" : "/department";
+
+  return (
+    <AppContext.Provider value={{ user, term, shortest, refreshUser, toast }}>
+      <AnimatePresence mode="wait">
+        <Routes location={loc} key={loc.pathname}>
+          <Route path="/login" element={user ? <Navigate to={homePath} replace /> : <LoginPage />} />
+          <Route path="/password" element={!user ? <Navigate to="/login" replace /> : <AppShell><PasswordPage /></AppShell>} />
+
+          {/* Department */}
+          <Route path="/department" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "department" ? <Navigate to="/office" replace /> : <AppShell><DeptHomePage /></AppShell>} />
+          <Route path="/department/programme/:code" element={!user ? <Navigate to="/login" replace /> : <AppShell><DeptProgrammePage /></AppShell>} />
+          <Route path="/department/tlep/:id" element={!user ? <Navigate to="/login" replace /> : <AppShell><TlepEditorPage /></AppShell>} />
+
+          {/* Office */}
+          <Route path="/office" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeHomePage /></AppShell>} />
+          <Route path="/office/department/:code" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeDeptPage /></AppShell>} />
+          <Route path="/office/department/:code/tlep/:id" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeTlepPage /></AppShell>} />
+          <Route path="/office/courses" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeCoursesPage /></AppShell>} />
+          <Route path="/office/logins" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeLoginsPage /></AppShell>} />
+
+          <Route path="*" element={<Navigate to={homePath} replace />} />
+        </Routes>
+      </AnimatePresence>
+      <ToastStack items={toasts} onDismiss={dismiss} />
+    </AppContext.Provider>
+  );
+}

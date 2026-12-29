@@ -1,0 +1,365 @@
+"""JSON API blueprint for the React + Tailwind + Framer Motion frontend (/api/*)
+and static serving of the built SPA (/app/*). Reuses all existing backend logic verbatim."""
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+from pathlib import Path
+
+from flask import Blueprint, current_app, jsonify, request, send_from_directory, session
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from . import STATES, TERM
+from . import auth as A
+from . import courses as C
+from . import dept as D
+from . import form as F
+from . import mailer
+from . import office as O
+from . import review as V
+from .db import dump, log, now, one, rows, run
+
+bp = Blueprint("api", __name__)
+DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+def _err(text, status=400, **more):
+    return jsonify(ok=False, error=text, **more), status
+
+
+def _need(role=None):
+    def wrap(fn):
+        @wraps(fn)
+        def inner(*args, **kwargs):
+            u = A.me()
+            if not u:
+                return _err("You are signed out.", 401)
+            if u["must_change"]:
+                return _err("Please choose your own password first.", 403, must_change=True)
+            if role and u["role"] != role:
+                return _err("You cannot open this with your login.", 403)
+            return fn(*args, **kwargs)
+        return inner
+    return wrap
+
+
+def _user_json(u):
+    if not u:
+        return None
+    waiting = one("SELECT COUNT(*) n FROM tleps WHERE sent_at IS NOT NULL AND approved_at IS NULL")["n"] if u["role"] == "office" else 0
+    return {"username": u["username"], "role": u["role"], "dept": u["dept"], "name": u["name"],
+            "must_change": bool(u["must_change"]), "waiting": waiting}
+
+
+def _spec():
+    return {"course": F.COURSE, "long": F.LONG, "levels": F.LEVELS, "sections": F.SECTIONS}
+
+
+# ---- serve built React SPA at /app/
+@bp.route("/app")
+@bp.route("/app/")
+@bp.route("/app/<path:path>")
+def spa(path=""):
+    if not DIST.exists():
+        return "Frontend not built yet. Run `npm run build` in frontend/.", 404
+    target = DIST / path
+    if path and target.is_file():
+        return send_from_directory(DIST, path)
+    return send_from_directory(DIST, "index.html")
+
+
+# ---- auth
+@bp.get("/api/me")
+def me():
+    return jsonify(ok=True, user=_user_json(A.me()), term=TERM, states=STATES, shortest=A.SHORTEST)
+
+
+@bp.post("/api/login")
+def login():
+    body = request.get_json(silent=True) or {}
+    name = (body.get("username") or "").strip().lower()[:80]
+    pw = body.get("password") or ""
+    since = (datetime.now(timezone.utc) - timedelta(minutes=A.MINUTES)).isoformat(timespec="seconds")
+    run("DELETE FROM wrong WHERE at < ?", since)
+    keys = [f"u:{name}", f"a:{request.remote_addr}"]
+    tries = [one("SELECT COUNT(*) n FROM wrong WHERE key=?", k)["n"] for k in keys]
+    if tries[0] >= A.TRIES or tries[1] >= A.TRIES * 5:
+        return _err(f"Too many wrong passwords. Please wait {A.MINUTES} minutes and try again.", 429)
+    u = one("SELECT * FROM users WHERE username=?", name)
+    if not u or not check_password_hash(u["password"], pw):
+        for k in keys:
+            run("INSERT INTO wrong VALUES (?,?)", k, now())
+        return _err("The username or password is not right.", 401)
+    run("DELETE FROM wrong WHERE key=?", keys[0])
+    run("UPDATE users SET last_login=? WHERE username=?", now(), name)
+    A._enter(u)
+    return jsonify(ok=True, user=_user_json(u), term=TERM, states=STATES)
+
+
+@bp.post("/api/logout")
+def logout():
+    session.clear()
+    return jsonify(ok=True)
+
+
+@bp.post("/api/password")
+def password():
+    u = A.me()
+    if not u:
+        return _err("You are signed out.", 401)
+    body = request.get_json(silent=True) or {}
+    old, new, again = body.get("old") or "", body.get("new") or "", body.get("again") or ""
+    wrong = ("The present password is not right." if not check_password_hash(u["password"], old) else
+             f"The new password needs at least {A.SHORTEST} characters." if len(new) < A.SHORTEST else
+             "The two new passwords are not the same." if new != again else
+             "Choose a password different from the present one." if new == old else "")
+    if wrong:
+        return _err(wrong, 400)
+    run("UPDATE users SET password=?, must_change=0, version=version+1 WHERE username=?", generate_password_hash(new), u["username"])
+    log(u["username"], "password changed")
+    if u["role"] == "office":
+        (current_app.config["FOLDER"] / "first-login.txt").unlink(missing_ok=True)
+    A._enter({**u, "version": u["version"] + 1})
+    return jsonify(ok=True, user=_user_json(one("SELECT * FROM users WHERE username=?", u["username"])))
+
+
+# ---- live news
+@bp.get("/api/news")
+@_need()
+def news():
+    u = A.me()
+    if u["role"] == "office":
+        inbox = O._inbox()
+        return jsonify(ok=True, count=len(inbox), items=[
+            {"key": f"{r['id']} {r['sent_at']}",
+             "text": f"New TLEP: {r['course_code']} {r['course_title']}, {r['dept_name']}.",
+             "url": f"/office/department/{r['dept']}/tlep/{r['id']}#checklist"} for r in inbox])
+    found = rows("""SELECT id, course_code, course_title, approved_at, returned FROM tleps
+                    WHERE dept=? AND (approved_at IS NOT NULL OR returned IS NOT NULL) ORDER BY updated_at DESC LIMIT 20""", u["dept"])
+    items = []
+    for r in found:
+        if r["approved_at"]:
+            items.append({"key": f"{r['id']} a {r['approved_at']}", "text": f"{r['course_code']} {r['course_title']} is approved.", "url": f"/department/tlep/{r['id']}"})
+        elif r["returned"] and r["returned"].get("at"):
+            items.append({"key": f"{r['id']} r {r['returned']['at']}", "text": f"{r['course_code']} {r['course_title']} was sent back.", "url": f"/department/tlep/{r['id']}"})
+    return jsonify(ok=True, items=items)
+
+
+# ---- department
+@bp.get("/api/dept/home")
+@_need("department")
+def dept_home():
+    dept, programmes = D.department(), D._programmes()
+    choices = {p["code"]: [{"semester": s["semester"], "batch": s["batch"], "courses": [
+        {"code": r["course_code"], "title": r["course_title"], "state": "" if r["state"] == "new" else STATES[r["state"]]}
+        for r in s["rows"]]} for s in p["sems"]] for p in programmes}
+    mine = sorted((r for p in programmes for s in p["sems"] for r in s["rows"] if r["state"] != "new"),
+                  key=lambda r: r["updated_at"], reverse=True)
+    return jsonify(ok=True, dept=dept, programmes=programmes, choices=choices,
+                   n=C.count(r for p in programmes for s in p["sems"] for r in s["rows"]),
+                   doing=sorted((r for r in mine if r["state"] in ("returned", "draft")), key=lambda r: r["state"] != "returned")[:6],
+                   away=[r for r in mine if r["state"] == "submitted"][:6])
+
+
+@bp.post("/api/dept/contacts")
+@_need("department")
+def dept_contacts():
+    body = request.get_json(silent=True) or {}
+    wrong = D.save_contacts(D.department(), (body.get("spoc") or "").strip()[:200], (body.get("hod") or "").strip()[:200])
+    if wrong:
+        return _err(wrong, 400)
+    return jsonify(ok=True, dept=D.department())
+
+
+@bp.post("/api/dept/open")
+@_need("department")
+def dept_open():
+    dept, programmes = D.department(), D._programmes()
+    was = {k: (request.form.get(k) or "").strip()[:200] for k in ("programme", "course", "semester", "course_code", "course_title")}
+    key, wrong = D._open(dept, programmes, was)
+    if not key:
+        return _err(wrong, 400)
+    return jsonify(ok=True, id=key)
+
+
+@bp.get("/api/dept/programme/<code>")
+@_need("department")
+def dept_programme(code):
+    p = next((p for p in D._programmes() if p["code"] == code), None)
+    if not p:
+        return _err("Programme not found.", 404)
+    return jsonify(ok=True, dept=D.department(), programme=p)
+
+
+@bp.get("/api/dept/tlep/<int:key>")
+@_need("department")
+def dept_tlep(key):
+    dept, row = D.department(), D.course(A.me()["dept"], key)
+    data = F.clean(row["data"])
+    found = V.review(data, {"code": row["course_code"], "semester": row["semester"]})
+    points = [f"{it['component']}: {found[it['item_no']][1]}" for it in V.POINTS if found[it["item_no"]][0] in ("no", "partially")]
+    return jsonify(ok=True, dept=dept, row={**row, "data": data}, state=C.state(row), score=C.score(row),
+                   rev=row["rev"], read_only=bool(row["sent_at"]), gaps=F.gaps(data), checks=D.wrong_in(data, dept),
+                   points=points, spec=_spec(), word_url=f"/department/tlep/{key}/word")
+
+
+@bp.post("/api/dept/tlep/<int:key>/save")
+@_need("department")
+def dept_save(key):
+    return D.save(key)
+
+
+@bp.post("/api/dept/tlep/<int:key>/read")
+@_need("department")
+def dept_read(key):
+    return D.read(key)
+
+
+@bp.post("/api/dept/tlep/<int:key>/submit")
+@_need("department")
+def dept_submit(key):
+    return D.submit(key)
+
+
+@bp.post("/api/dept/tlep/<int:key>/reopen")
+@_need("department")
+def dept_reopen(key):
+    row = D.course(A.me()["dept"], key)
+    if row["sent_at"] and not row["approved_at"]:
+        run("UPDATE tleps SET sent_at=NULL, sent_by=NULL, rev=rev+1 WHERE id=? AND approved_at IS NULL", key)
+        log(A.me()["username"], "TLEP reopened", f"{row['programme']} {row['course_code']}")
+    return jsonify(ok=True)
+
+
+@bp.delete("/api/dept/tlep/<int:key>")
+@_need("department")
+def dept_remove(key):
+    row = D.course(A.me()["dept"], key)
+    if row["sent_at"]:
+        return _err("A submitted TLEP cannot be removed.", 409)
+    run("DELETE FROM tleps WHERE id=?", key)
+    log(A.me()["username"], "TLEP removed", f"{row['programme']} {row['course_code']}")
+    return jsonify(ok=True)
+
+
+# ---- office
+@bp.get("/api/office/home")
+@_need("office")
+def office_home():
+    all_of = C.by_programme()
+    table = [{"dept": d, "n": C.total(p["n"] for p in all_of.get(d["code"], []))}
+             for d in rows("SELECT * FROM departments ORDER BY name, campus")]
+    return jsonify(ok=True, table=table, n=C.total(r["n"] for r in table), inbox=O._inbox())
+
+
+@bp.get("/api/office/department/<code>")
+@_need("office")
+def office_dept(code):
+    return jsonify(ok=True, **O.dept_report(D.department(code)))
+
+
+@bp.get("/api/office/department/<code>/tlep/<int:key>")
+@_need("office")
+def office_tlep(code, key):
+    dept, row = D.department(code), D.course(code, key)
+    if row["sent_at"] and not row["seen_at"]:
+        run("UPDATE tleps SET seen_at=? WHERE id=? AND rev=?", now(), key, row["rev"])
+    data = F.clean(row["data"])
+    points = V.checklist(row) if row["sent_at"] or row["review"] else []
+    return jsonify(ok=True, dept=dept, row={**row, "data": data}, state=C.state(row),
+                   points=points, statuses=V.STATUSES, spec=_spec(),
+                   gaps=F.gaps(data), checks=D.wrong_in(data, dept),
+                   word_url=f"/office/department/{code}/tlep/{key}/word")
+
+
+@bp.post("/api/office/department/<code>/tlep/<int:key>/review")
+@_need("office")
+def office_review(code, key):
+    row = D.course(code, key)
+    body = request.get_json(silent=True) or {}
+    what = body.get("what")
+    raw_answers = body.get("answers") or {}
+    answers = {str(it["item_no"]): {
+        "status": (raw_answers.get(str(it["item_no"])) or {}).get("status") if (raw_answers.get(str(it["item_no"])) or {}).get("status") in V.STATUSES else "",
+        "note": str((raw_answers.get(str(it["item_no"])) or {}).get("note") or "")[:500]
+    } for it in V.POINTS}
+    left = [k for k, a in answers.items() if a["status"] not in V.MET]
+    approve = what == "approve" and not left
+    at, who = now(), A.me()["name"]
+    if str(body.get("rev")) != str(row["rev"]) or not run(
+            "UPDATE tleps SET review=?, approved_at=?, approved_by=? WHERE id=? AND rev=? AND sent_at IS NOT NULL AND approved_at IS NULL",
+            dump({"answers": answers, "by": who, "at": at, "rev": row["rev"]}),
+            at if approve else None, who if approve else None, key, row["rev"]):
+        return _err("This TLEP has changed since you opened it. Please reload.", 409)
+    if approve:
+        log(A.me()["username"], "TLEP approved", f"{code} {row['programme']} {row['course_code']}")
+        return jsonify(ok=True, approved=True, message=f"{row['course_code']} is approved.")
+    if what == "return":
+        text = V.letter(row, answers)
+        if not text:
+            return _err("Checklist saved. Mark at least one point No or Partly to send back.", 400)
+        dept = D.department(code)
+        spoc, hod = (body.get("spoc") or dept["spoc"]).strip(), (body.get("hod") or dept["hod"]).strip()
+        msg = (body.get("text") or text).strip()[:8000]
+        if body.get("send"):
+            wrong = D.save_contacts(dept, spoc, hod)
+            if wrong:
+                return _err(wrong, 400)
+            back = {"at": now(), "by": who, "text": msg}
+            run("UPDATE tleps SET returned=?, sent_at=NULL, approved_at=NULL, approved_by=NULL, rev=rev+1 WHERE id=? AND rev=?",
+                dump(back), key, row["rev"])
+            portal = current_app.config["PUBLIC_URL"]
+            why = mailer.send(spoc, hod, f"TLEP sent back: {row['course_code']} {row['course_title']}",
+                              f"Dear SPOC,\n\n{msg}\n\nOffice of Academic Affairs" + (f"\n{portal}" if portal else ""))
+            run("UPDATE tleps SET returned=json_set(returned, '$.mail', json(?)) WHERE id=?", dump({"at": now(), "why": why}), key)
+            log(A.me()["username"], "TLEP sent back", f"{code} {row['programme']} {row['course_code']}")
+            return jsonify(ok=True, returned=True, mail_error=why,
+                           message=f"{row['course_code']} sent back." + (f" Mail did not go: {why}" if why else " Mail sent to SPOC."))
+        return jsonify(ok=True, draft_letter=text, spoc=dept["spoc"], hod=dept["hod"])
+    if what == "approve":
+        return _err(f"Checklist saved, but {len(left)} of {len(V.POINTS)} points are not met or unanswered.", 400, left=left)
+    return jsonify(ok=True, message="Checklist saved.")
+
+
+@bp.get("/api/office/courses")
+@_need("office")
+def office_courses():
+    table = rows("""SELECT d.code, d.name, d.campus, (SELECT COUNT(*) FROM programmes WHERE dept=d.code) programmes,
+                    (SELECT COUNT(DISTINCT programme) FROM courses WHERE dept=d.code) filled,
+                    (SELECT COUNT(*) FROM courses WHERE dept=d.code) courses FROM departments d ORDER BY d.name, d.campus""")
+    return jsonify(ok=True, table=table, template_url="/office/courses/template")
+
+
+@bp.post("/api/office/courses")
+@_need("office")
+def office_courses_upload():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return _err("Choose the Excel file first.", 400)
+    found, new, wrong = C.read_list(f.read())
+    if wrong:
+        return _err("Nothing was loaded. Fix the errors below.", 400, errors=wrong[:200])
+    C.save_list(found, new, request.form.get("replace") == "1")
+    log(A.me()["username"], "course list loaded", f"{len(found)} courses")
+    return jsonify(ok=True, count=len(found), new_programmes=len(new))
+
+
+@bp.get("/api/office/logins")
+@_need("office")
+def office_logins():
+    table = rows("""SELECT d.code, d.name, d.campus, u.username, u.last_login, u.must_change
+                    FROM departments d LEFT JOIN users u ON u.dept=d.code ORDER BY d.name, d.campus""")
+    return jsonify(ok=True, table=table)
+
+
+@bp.post("/api/office/logins")
+@_need("office")
+def office_logins_make():
+    body = request.get_json(silent=True) or {}
+    which = body.get("dept")
+    found = rows("SELECT * FROM departments WHERE code=?", which) if which else \
+        rows("SELECT * FROM departments WHERE code NOT IN (SELECT dept FROM users WHERE dept IS NOT NULL) ORDER BY name, campus")
+    if which and not found:
+        return _err("Department not found.", 404)
+    made = [{"dept": d, "username": d["code"].lower(),
+             "password": A.set_login(d["code"].lower(), "department", d["code"], d["name"])} for d in found]
+    log(A.me()["username"], "logins made", ", ".join(m["dept"]["code"] for m in made))
+    return jsonify(ok=True, made=made)

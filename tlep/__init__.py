@@ -49,9 +49,9 @@ def create_app(folder=None, **config):
         SMTP={k.lower(): os.environ.get(f"SMTP_{k}", "") for k in ("HOST", "PORT", "USER", "PASSWORD", "FROM")})
     app.config.update(config)
 
-    from . import auth, db, dept, office
+    from . import api, auth, db, dept, office
     db.init_app(app)
-    for module in (auth, dept, office):
+    for module in (auth, dept, office, api):
         app.register_blueprint(module.bp)
 
     @app.before_request
