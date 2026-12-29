@@ -361,11 +361,133 @@ details.fold[open] > summary.panel-head::after { transform: rotate(-135deg) scal
 .rep-sections summary { transition: background .15s ease; }
 .rep-sections summary:hover { background: #f8fafd; }
 
-/* ---- form section card polish ---- */
-.tl .panel { border-radius: var(--m-r-md); box-shadow: var(--m-shadow-xs); }
-.tl nav a { border-radius: 7px; transition: background .14s ease, color .14s ease; }
-.tl .cos button { border-radius: 6px; transition: background .12s ease, border-color .12s ease, transform .1s ease; }
-.tl .cos button:active { transform: scale(.94); }
+/* ---- TLEP editor polish: organized sidebar, uniform 1-line CO toggles, assessment summary ---- */
+.tl { grid-template-columns: 232px minmax(0, 1fr); gap: 20px; align-items: start; }
+.tl nav {
+  position: sticky; top: 72px; padding: 12px;
+  border: 1px solid var(--m-line); border-radius: var(--m-r-md);
+  background: var(--m-surface); box-shadow: var(--m-shadow-xs);
+  max-height: calc(100vh - 90px); overflow-y: auto;
+}
+.tl .done-bar {
+  padding: 2px 4px 10px; margin-bottom: 8px;
+  border-bottom: 1px solid #edf1f7; color: var(--m-navy);
+}
+.tl-group + .tl-group { margin-top: 10px; }
+.tl-glabel {
+  padding: 2px 8px 4px; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase; color: #7c8aa1;
+}
+.tl nav a {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 7px; font-size: 12.8px; color: var(--m-muted);
+  transition: background .14s ease, color .14s ease;
+}
+.tl nav a:hover { background: var(--m-surface-soft); color: var(--m-ink); }
+.tl nav a.is-active { background: var(--m-accent-soft); color: var(--m-navy); font-weight: 600; }
+.tl-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-num { font-size: 11.5px; font-weight: 700; color: var(--m-err); font-variant-numeric: tabular-nums; }
+.tl-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; }
+.tl-dot.is-ok { background: #16a34a; }
+.tl-dot.is-bad { background: #ea580c; }
+.tl-dot.is-opt { background: #cbd5e1; }
+
+.tl .panel { padding: 18px 20px; border-radius: var(--m-r-md); box-shadow: var(--m-shadow-xs); scroll-margin-top: 72px; }
+.tl .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.tl .head-row h2 { font-size: 1.06rem; font-weight: 700; color: var(--m-navy); }
+.tl .head-row p { font-size: 13px; margin: 3px 0 0; }
+.tl-badge {
+  flex: none; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.tl-badge.is-ok { background: var(--m-ok-bg); color: var(--m-ok); border-color: #bbf7d0; }
+.tl-badge.is-bad { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+.tl-badge.is-opt { background: #f1f5f9; color: var(--m-muted); border-color: #e2e8f0; }
+
+.tl input:not([type=file]), .tl select, .tl textarea {
+  min-height: 36px; padding: 7px 10px; border: 1px solid var(--m-line-strong); border-radius: 7px;
+  font-size: 13.5px; box-shadow: 0 1px 2px rgba(11, 36, 79, .025) inset;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.tl input:not([type=file]):focus, .tl select:focus, .tl textarea:focus {
+  outline: none; border-color: var(--m-accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .13);
+}
+.tl input[readonly] { background: #f4f6fa; color: var(--m-muted); border-color: var(--m-line); }
+.tl table.rows th {
+  padding: 8px 8px; font-size: 11.8px; font-weight: 600; color: var(--m-muted);
+  background: #f8fafc; border-bottom: 1px solid var(--m-line); white-space: nowrap;
+}
+.tl table.rows td { padding: 7px 8px 7px 0; border-bottom: 1px solid #eef2f7; vertical-align: middle; }
+.tl table.rows tbody tr:last-child td { border-bottom: 0; }
+.tl table.rows tbody tr:hover { background: #fbfcfe; }
+
+/* uniform SINGLE-LINE CO / LO toggle buttons across Pedagogy Mapping & Session Plan */
+.tl td.col-cos { white-space: nowrap; width: 1%; }
+.tl .cos {
+  display: inline-flex !important; flex-wrap: nowrap !important; align-items: center;
+  gap: 4px; min-width: 0 !important; width: max-content;
+}
+.tl .cos button {
+  flex: 0 0 auto; width: 30px; height: 30px; min-width: 30px; min-height: 30px;
+  padding: 0; border: 1px solid var(--m-line-strong); border-radius: 6px;
+  background: #fff; color: var(--m-ink); font-size: 12px; font-weight: 600;
+  font-variant-numeric: tabular-nums; display: inline-grid; place-items: center;
+  transition: background .12s ease, border-color .12s ease, color .12s ease, transform .1s ease;
+}
+.tl .cos button:hover:not(:disabled) { border-color: var(--m-accent); color: var(--m-accent); }
+.tl .cos button[aria-pressed=true] {
+  background: linear-gradient(180deg, #163b7a 0%, var(--m-navy) 100%);
+  border-color: var(--m-navy); color: #fff;
+  box-shadow: 0 1px 3px rgba(11, 36, 79, .22);
+}
+.tl .cos button:active { transform: scale(.93); }
+
+/* Assessment Plan summary strip + per-row CO sum pill */
+.assess-sum {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+  margin-bottom: 14px;
+}
+.as-tile {
+  padding: 10px 14px; border: 1px solid var(--m-line); border-radius: 8px;
+  background: var(--m-surface-soft); display: flex; flex-direction: column; gap: 2px;
+}
+.as-tile small { font-size: 11.5px; font-weight: 600; color: var(--m-muted); }
+.as-tile b { font-size: 1.18rem; color: var(--m-navy); font-variant-numeric: tabular-nums; }
+.as-tile.is-ok { background: var(--m-ok-bg); border-color: #bbf7d0; }
+.as-tile.is-ok b { color: var(--m-ok); }
+.as-tile.is-warn { background: #fff7ed; border-color: #fed7aa; }
+.as-tile.is-warn b { color: #c2410c; }
+.co-sum {
+  display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px;
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.co-sum.is-ok { background: var(--m-ok-bg); color: var(--m-ok); }
+.co-sum.is-bad { background: var(--m-err-bg); color: var(--m-err); }
+.co-sum.is-empty { background: #f1f5f9; color: var(--m-muted); }
+
+/* section footer: add button + prev/next jump */
+.sec-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 16px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eef2f7;
+}
+.sec-foot .acts { margin-top: 0; }
+.sec-jump { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; font-weight: 500; }
+.sec-jump a { white-space: nowrap; }
+
+.tl #b-sessions table, .tl #b-activities table, .tl #b-assessments table { min-width: 900px; }
+
+@media (max-width: 1200px) {
+  .tl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .tl nav { position: static; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 10px; max-height: none; margin-bottom: 14px; padding: 10px; }
+  .tl .done-bar { display: none; }
+  .tl-group { display: flex; align-items: center; gap: 4px; margin-top: 0 !important; flex: none; }
+  .tl-glabel { display: none; }
+  .tl nav a { grid-template-columns: 7px auto auto; border: 1px solid var(--m-line); background: #fff; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  .assess-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl .cos { flex-wrap: wrap !important; }
+}
 
 /* ---- responsive ---- */
 @media (max-width: 760px) {

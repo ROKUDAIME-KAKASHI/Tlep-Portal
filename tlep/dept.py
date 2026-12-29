@@ -134,11 +134,25 @@ def programme(code):
     return render_template("dept/programme.html", dept=department(), p=p)
 
 
+def _detect_semester(read, p):
+    """Best-guess semester from a scraped TLEP's cohort or fallback to the programme's first semester."""
+    sems = [s["semester"] for s in p["sems"]]
+    if not sems:
+        return None
+    m = re.search(r"sem(?:ester)?\s*(\d+)", read["course"].get("cohort", ""), re.I)
+    if m and int(m.group(1)) in sems:
+        return int(m.group(1))
+    return sems[0]
+
+
 def _open(dept, programmes, was):
-    """(the course's TLEP, "") or (None, what is wrong). One that has a TLEP is opened, never made twice."""
+    """(the course's TLEP, "") or (None, what is wrong). One that has a TLEP is opened, never made twice.
+    When a file is uploaded without picking a course, reads the file first to pull code, title, and semester."""
     p = next((p for p in programmes if p["code"] == was["programme"]), None)
     if not p:
         return None, "Choose the programme."
+    upload = bool(request.files.get("file") and request.files["file"].filename)
+    pre_read, pre_missing = None, []
     if was["course"] == "other":              # not in the course list
         code, title = C.code(was["course_code"]), C.title(was["course_title"])
         semester = next((s["semester"] for s in p["sems"] if str(s["semester"]) == was["semester"]), None)
@@ -146,17 +160,28 @@ def _open(dept, programmes, was):
             return None, "Choose the semester."
         if not code or not title:
             return None, "Type the course code and the course title."
+    elif not was["course"] and upload:        # upload-first: scrape course details from the file
+        pre_read, pre_missing, wrong = _read_upload()
+        if wrong:
+            return None, wrong
+        code = C.code(pre_read["course"]["course_code"])
+        title = C.title(pre_read["course"]["course_title"]) or code
+        if not code:
+            return None, "No course code was found in that file. Please choose the course or enter it below."
+        listed_match = one("SELECT * FROM courses WHERE dept=? AND programme=? AND code=?", dept["code"], p["code"], code)
+        semester = listed_match["semester"] if listed_match else _detect_semester(pre_read, p)
+        if not semester:
+            return None, "Could not determine the semester. Please choose it below."
     else:
         code = was["course"]
         r = next((r for s in p["sems"] for r in s["rows"] if r["course_code"] == code), None)
         if not r:
-            return None, "Choose the course."
+            return None, "Choose the course, or upload a TLEP document."
         semester, title = r["semester"], r["course_title"]
     # typed or chosen, a listed course is as the list has it
     listed = one("SELECT * FROM courses WHERE dept=? AND programme=? AND code=?", dept["code"], p["code"], code)
     if listed:
         semester, title = listed["semester"], listed["title"]
-    upload = bool(request.files.get("file") and request.files["file"].filename)
     there = one("SELECT id, sent_at FROM tleps WHERE year=? AND dept=? AND programme=? AND course_code=?", TERM["year"], dept["code"], p["code"], code)
     if there:
         flash(f"{code} already has a TLEP. This is it." + (" Your document was not read: upload it here." if upload and not there["sent_at"] else ""), "info")
@@ -166,7 +191,10 @@ def _open(dept, programmes, was):
     if listed:
         data["course"].update(credits=listed["credits"], ltpe=listed["ltpe"], ca_max=listed["ca"], ue_max=listed["ue"])
     if upload:
-        read, missing, wrong = _read_upload()
+        if pre_read is not None:
+            read, missing, wrong = pre_read, pre_missing, ""
+        else:
+            read, missing, wrong = _read_upload()
         if wrong:
             return None, wrong
         theirs = C.code(read["course"]["course_code"])

@@ -34,16 +34,16 @@
         <option value="">Choose the programme</option>
         {% for p in programmes %}<option value="{{ p.code }}"{% if typed.programme == p.code %} selected{% endif %}>{{ p.name }} ({{ p.code }})</option>{% endfor %}
       </select></label>
-    <label class="is-wide">Course
+    <label class="is-file">Upload TLEP document <input type="file" name="file" id="ta-upload" accept=".docx,.doc,.pdf,.xlsx,.xlsm" aria-describedby="ta-file"></label>
+    <label class="is-wide" id="ta-course-wrap">Course <span class="muted small" id="ta-course-opt" hidden>(optional — read from file)</span>
       <select name="course" id="ta-course" required disabled><option value="">Choose the programme first</option></select></label>
     <div class="tlep-other" id="ta-other" hidden>
       <label>Semester <select name="semester" id="ta-sem"></select></label>
       <label>Course code <input type="text" name="course_code" maxlength="40" value="{{ typed.course_code }}"></label>
       <label class="is-wide">Course title <input type="text" name="course_title" maxlength="200" value="{{ typed.course_title }}"></label>
     </div>
-    <label class="is-file">TLEP document, if you have one <input type="file" name="file" accept=".docx,.doc,.pdf,.xlsx,.xlsm" aria-describedby="ta-file"></label>
     <button class="btn" type="submit" id="ta-go"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>Open the TLEP</button>
-    <p class="small muted" id="ta-file">You can type the TLEP, or choose its Word, PDF or Excel file and the form is filled from it.</p>
+    <p class="small muted" id="ta-file">Upload a Word, PDF, or Excel TLEP to pull the course code, title, and semester automatically — or pick a course to fill it by hand.</p>
     <p class="small muted" id="ta-note" role="status"></p>
   </form>
 </section>
@@ -102,14 +102,23 @@
   "use strict";
   var data = JSON.parse(document.getElementById("ta-data").textContent), typed = JSON.parse(document.getElementById("ta-typed").textContent);
   var prog = document.getElementById("ta-prog"), course = document.getElementById("ta-course"), other = document.getElementById("ta-other"),
-      sem = document.getElementById("ta-sem"), note = document.getElementById("ta-note");
+      sem = document.getElementById("ta-sem"), note = document.getElementById("ta-note"), up = document.getElementById("ta-upload"), opt = document.getElementById("ta-course-opt");
   function option(value, text) { var o = document.createElement("option"); o.value = value; o.textContent = text; return o; }
+  function hasFile() { return Boolean(up && up.files && up.files.length > 0); }
+  function syncReq() {
+    var f = hasFile();
+    if (opt) opt.hidden = !f;
+    course.required = !f;
+    if (f && course.value === "other") { other.hidden = true; other.querySelectorAll("input,select").forEach(function (el) { el.disabled = true; el.required = false; }); }
+    else types();
+    if (f && !course.value) note.textContent = "Course code, title, and semester will be read from " + up.files[0].name + ".";
+  }
   function courses() {
     var sems = data[prog.value];
     course.textContent = ""; sem.textContent = ""; note.textContent = "";
     course.disabled = !sems;
-    if (!sems) { course.append(option("", "Choose the programme first")); return types(); }
-    course.append(option("", "Choose the course"));
+    if (!sems) { course.append(option("", "Choose the programme first")); return syncReq(); }
+    course.append(option("", hasFile() ? "Read automatically from uploaded file" : "Choose the course"));
     var none = [];
     sems.forEach(function (s) {
       sem.append(option(s.semester, "Semester " + s.semester));
@@ -120,8 +129,8 @@
       course.append(g);
     });
     course.append(option("other", "My course is not in this list"));
-    note.textContent = none.length ? "There is no course list yet for semester " + none.join(", ") + ": choose “My course is not in this list”." : "";
-    types();
+    note.textContent = none.length ? "There is no course list yet for semester " + none.join(", ") + ": upload a file or choose “My course is not in this list”." : "";
+    syncReq();
   }
   function types() {
     var on = course.value === "other";
@@ -129,7 +138,8 @@
     other.querySelectorAll("input,select").forEach(function (el) { el.disabled = !on; el.required = on; });
   }
   prog.addEventListener("change", courses);
-  course.addEventListener("change", types);
+  course.addEventListener("change", function () { types(); if (!course.value && hasFile()) note.textContent = "Course code, title, and semester will be read from " + up.files[0].name + "."; });
+  if (up) up.addEventListener("change", function () { courses(); });
   courses();
   if (typed.course && !course.disabled) { course.value = typed.course; types(); if (typed.semester) sem.value = typed.semester; }
 })();

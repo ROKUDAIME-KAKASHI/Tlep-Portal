@@ -431,31 +431,35 @@ def _pdf_blocks(contents, found):
                     lines.append((t, any(s["flags"] & 16 for s in ln["spans"]), ln["bbox"]))
         for t, _, _ in lines:
             yield "p", t
-        if any(_key(t) == "coursecontents" for t, _, _ in lines):
-            in_contents = True
-        elif any(_key(t) in ("textbooksandreferences", "sessionplan") for t, _, _ in lines):
-            in_contents = False
-        if in_contents:
-            for t, bold, _ in lines:
-                if re.match(r"(Programme\s*:|Teaching\s+Learning|Course Contents)", t, re.I):
-                    continue
-                if not bold:
-                    if mods:
-                        mods[-1]["topics"] = (mods[-1]["topics"] + " " + t).strip()
-                    continue
-                if not mods or mods[-1]["topics"]:
-                    mods.append({"no": "", "title": "", "hours": "", "topics": ""})
-                whole = re.fullmatch(r"Module\s*0*(\d+)\s+(.*?)\s*Contact Hours\s*:\s*(.*)", t, re.I)  # all on one line
-                if whole:
-                    mods[-1].update(no=whole.group(1), title=whole.group(2), hours=number(whole.group(3)))
-                    continue
-                m, h = re.fullmatch(r"Module\s*0*(\d+)", t, re.I), re.fullmatch(r"Contact Hours\s*:\s*(.*)", t, re.I)
-                if m:
-                    mods[-1]["no"] = m.group(1)
-                elif h:
-                    mods[-1]["hours"] = number(h.group(1))
-                else:
-                    mods[-1]["title"] = (mods[-1]["title"] + " " + t).strip()
+        for t, bold, _ in lines:
+            k = _key(t)
+            if k == "coursecontents":
+                in_contents = True
+                continue
+            if in_contents and k in ("textbooksandreferences", "sessionplan"):
+                in_contents = False
+                continue
+            if not in_contents:
+                continue
+            if re.match(r"(Programme\s*:|Teaching\s+Learning|Course Contents)", t, re.I):
+                continue
+            if not bold:
+                if mods:
+                    mods[-1]["topics"] = (mods[-1]["topics"] + " " + t).strip()
+                continue
+            if not mods or mods[-1]["topics"]:
+                mods.append({"no": "", "title": "", "hours": "", "topics": ""})
+            whole = re.fullmatch(r"Module\s*0*(\d+)\s+(.*?)\s*Contact Hours\s*:\s*(.*)", t, re.I)  # all on one line
+            if whole:
+                mods[-1].update(no=whole.group(1), title=whole.group(2), hours=number(whole.group(3)))
+                continue
+            m, h = re.fullmatch(r"Module\s*0*(\d+)", t, re.I), re.fullmatch(r"Contact Hours\s*:\s*(.*)", t, re.I)
+            if m:
+                mods[-1]["no"] = m.group(1)
+            elif h:
+                mods[-1]["hours"] = number(h.group(1))
+            else:
+                mods[-1]["title"] = (mods[-1]["title"] + " " + t).strip()
         # Course Objective and Pre-requisite(s): the value is printed to the right of the label
         labels = [("objective", b) for t, _, b in lines if _key(t) == "courseobjective"]
         labels += [("prerequisites", b) for t, _, b in lines if _key(t) in ("prerequisites", "prerequisite")]

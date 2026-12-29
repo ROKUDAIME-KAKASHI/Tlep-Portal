@@ -243,6 +243,8 @@ def table(rows, found, state):
                 return True
             weeks, focus = col(head, r"^weeks?", r"^schedule", r"^when", r"^date"), col(head, r"^dimension")
             if weeks is not None or focus is not None:
+                if any(re.fullmatch(r"co0?\d+", h) for h in head):
+                    return False  # per-CO marks table: let form._table() capture CO marks too
                 kind_ = col(head, r"^type", r"^assessmenttype")
                 for r in body:
                     c, name = split_code(cell(r, comp))
