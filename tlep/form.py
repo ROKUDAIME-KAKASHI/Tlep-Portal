@@ -506,6 +506,11 @@ def _label(course, label, value):
                 return
             if name in ("credits", "contact_hours", "notional_hours", "passing_marks", "question_paper_marks"):
                 v = number(v)
+            if name == "course_code":
+                m_ct = re.split(r"\b(?:course|subject)\s*(?:title|name)\s*[:.\-\u2013]?\s*", v, maxsplit=1, flags=re.I)
+                if len(m_ct) == 2:
+                    v = m_ct[0].strip(" -/:,()\u2013")
+                    course["course_title"] = course["course_title"] or _one(m_ct[1]).strip(" -/:,()\u2013")
             if name == "ltpe":
                 n = re.findall(r"\d+(?:\.\d+)?", v)
                 v = "-".join(n) if len(n) in (3, 4) else ""
@@ -710,6 +715,8 @@ def _zip_kind(contents):
 def read_document(contents, filename):
     """(form data, [labels of the sections nothing was found for]). Raises Unreadable with words for the person."""
     name = (filename or "").lower()
+    if not contents:
+        raise Unreadable("This file is empty (0 bytes). Please choose a saved copy and upload it again.")
     found = blank()
     found["map"] = {}
     from . import layouts

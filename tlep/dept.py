@@ -166,8 +166,8 @@ def _open(dept, programmes, was):
             return None, wrong
         code = C.code(pre_read["course"]["course_code"])
         title = C.title(pre_read["course"]["course_title"]) or code
-        if not code:
-            return None, "No course code was found in that file. Please choose the course or enter it below."
+        if not code or len(code) > 25 or " " in pre_read["course"]["course_code"].strip():
+            return None, "No clean course code was found in that file. Please choose or enter the course below, then re-select the file."
         listed_match = one("SELECT * FROM courses WHERE dept=? AND programme=? AND code=?", dept["code"], p["code"], code)
         semester = listed_match["semester"] if listed_match else _detect_semester(pre_read, p)
         if not semester:
