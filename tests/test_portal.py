@@ -182,13 +182,70 @@ def test_stale_revision_conflict(app, cse):
     assert cse.post(f"/api/dept/tlep/{key}/save", json={"data": F.blank(), "rev": 1}).status_code == 409
 
 
-def test_submit_blocks_when_incomplete(app, cse):
+def test_a_wrong_value_stops_submitting(app, cse):
     key = open_tlep(cse).json["id"]
     bad = filled()
     bad["course"]["email"] = "not-an-email"
     cse.post(f"/api/dept/tlep/{key}/save", json={"data": bad, "rev": 1})
     r = cse.post(f"/api/dept/tlep/{key}/submit", json={"rev": tlep_row(app, key)["rev"]})
     assert r.status_code == 400 and "cannot be submitted" in r.json["error"]
+
+
+def test_empty_boxes_warn_but_do_not_stop_it(app, cse, office):
+    key = open_tlep(cse).json["id"]
+    url = f"/api/dept/tlep/{key}/"
+    r = cse.post(url + "submit", json={"rev": 1})                                      # an empty form
+    assert r.status_code == 400 and "no course outcomes" in r.json["error"]
+    d = filled()
+    d["course"].update(coordinator="", ai_use="")
+    d["books"] = []
+    assert len(cse.post(url + "save", json={"data": d, "rev": 1}).json["gaps"]) == 3
+    assert cse.post(url + "submit", json={"rev": 2}).json["ok"] is True
+    row = tlep_row(app, key)
+    said = row["review"]["answers"]
+    assert row["sent_at"] and row["todo"] == 3 and said["6"]["status"] == said["52"]["status"] == "no"
+    assert "No book or reference is added" in said["21"]["note"] and said["21"]["status"] == "partially"
+    points = {p["item_no"]: p["status"] for p in office.get(f"/api/office/department/CSE/tlep/{key}").json["points"]}
+    assert points[6] == points[52] == "no"
+
+
+def test_every_empty_box_is_seen_in_the_53_points():
+    facts, full = {"code": "CSE201", "semester": 2}, filled()
+    before = V.review(full, facts)
+    blanks = [("course", k) for k, _, needed in F.COURSE if needed]
+    for sec in F.ROWS:
+        blanks += [(sec, None)] + [(sec, k) for k in (full[sec][0] if full[sec] else {})]
+    for sec, k in blanks:
+        d = json.loads(json.dumps(full))
+        if sec == "course":
+            d["course"][k] = ""
+        elif k is None:
+            d[sec] = []
+        else:
+            d[sec][0][k] = {} if isinstance(d[sec][0][k], dict) else ""
+            if k == "cos":
+                d[sec][0]["co"] = {}
+        d = F.clean(d)
+        if F.gaps(d):
+            after = V.review(d, facts)
+            assert any(after[n][0] in ("no", "partially") and after[n] != before[n] for n in after), (sec, k)
+
+
+def test_l_t_p_without_e_is_a_part_not_filled():
+    d = filled()
+    d["course"]["ltpe"] = "3-0-0"
+    assert F.checks(d) == [] and [g["path"] for g in F.gaps(d)] == ["course.ltpe"]
+    assert V.review(d, {"code": "CSE201", "semester": 2})[10][0] == "partially"
+    d["course"]["ltpe"] = "3-0"
+    assert len(F.checks(d)) == 1
+
+
+def test_a_short_form_is_read_in_the_words_of_the_tlep_s_own_list():
+    d = word("BoS Approved Dimensions", [["Sr No", "Approved Dimension"], ["1", "Critical Thinking & Analytical Reasoning"]], COS,
+             [["CO", "Pedagogy", "Skill", "Learning Activity", "Dimension", "LO"], ["CO1", "Lecture", "Recording", "Ledger", "CT", "LO1"],
+              ["CO2", "Lecture", "Recording", "Ledger", "Critical Thinking", "LO1"], ["CO2", "Lecture", "Recording", "Ledger", "Personal Effectiveness & Adaptive Capability", "LO1"]])
+    assert d["activities"][0]["dimension"] == "Critical Thinking & Analytical Reasoning"
+    assert [c["text"] for c in F.checks(d)] == ["Row 3: Personal Effectiveness & Adaptive Capability is not in the approved dimensions"]
 
 
 def test_submitted_locked_until_reopened(app, cse):
@@ -233,6 +290,204 @@ def test_send_back_emails_spoc_and_hod(app, cse, office, monkeypatch):
     assert r.status_code == 200 and r.json["returned"] is True
     assert [(m["To"], m["Cc"]) for m in sent] == [("spoc@example.edu", "hod@example.edu")]
     assert not tlep_row(app, key)["sent_at"]
+
+
+# ---- undo an approval, and mail again
+YES = {str(it["item_no"]): {"status": "yes", "note": ""} for it in V.POINTS}
+
+
+def review(c, app, key, what, **more):
+    return c.post(f"/api/office/department/CSE/tlep/{key}/review", json={"rev": tlep_row(app, key)["rev"], "what": what, "answers": YES, **more})
+
+
+def test_an_approval_can_be_undone_and_the_tlep_sent_back(app, cse, office):
+    key, url = submitted(cse, app), "/api/office/department/CSE/tlep/{}/unapprove"
+    rev = tlep_row(app, key)["rev"]
+    assert office.post(url.format(key), json={"rev": rev}).status_code == 409          # not approved yet
+    review(office, app, key, "approve")
+    assert cse.post(f"/api/dept/tlep/{key}/reopen").status_code == 409                 # the department cannot undo it
+    assert cse.post(url.format(key), json={"rev": rev}).status_code == 403 and tlep_row(app, key)["approved_at"]
+    assert office.post(url.format(key), json={"rev": rev + 1}).status_code == 409
+    assert office.post(url.format(key), json={"rev": rev}).status_code == 200
+    row = tlep_row(app, key)
+    assert row["sent_at"] and not row["approved_at"] and row["review"]["answers"] == YES
+    r = review(office, app, key, "return", answers={**YES, "7": {"status": "no", "note": "Fix credits"}}, send=True)
+    assert r.json["returned"] is True and tlep_row(app, key)["returned"]
+
+
+def test_a_mail_that_failed_says_why_and_can_go_again(app, cse, office, monkeypatch):
+    key = submitted(cse, app)
+    url = f"/api/office/department/CSE/tlep/{key}/mail"
+    body = {"spoc": "spoc@example.edu", "hod": "hod@example.edu", "text": "Reasons"}
+    assert office.post(url, json={**body, "rev": tlep_row(app, key)["rev"]}).status_code == 409      # not sent back yet
+    r = review(office, app, key, "return", answers={**YES, "7": {"status": "no", "note": ""}}, send=True)
+    assert "not set up" in r.json["mail_error"] and "not set up" in tlep_row(app, key)["returned"]["mail"]["why"]
+    sent, rev = [], tlep_row(app, key)["rev"]
+    monkeypatch.setattr(mailer, "send", lambda *a: sent.append(a) or "")
+    assert office.post(url, json={**body, "rev": rev, "spoc": "no address"}).status_code == 400 and not sent
+    assert office.post(url, json={**body, "rev": rev}).json["mail_error"] == ""
+    assert sent[0][:2] == ("spoc@example.edu", "hod@example.edu") and "Reasons" in sent[0][3]
+    assert tlep_row(app, key)["returned"]["mail"]["why"] == "" and tlep_row(app, key)["returned"]["text"] == "Reasons"
+    assert cse.post(url, json={**body, "rev": rev}).status_code == 403
+
+
+# ---- what an upload says
+def test_an_upload_says_what_happened_to_the_document(app, cse):
+    doc = lambda *a: (io.BytesIO(F.make_docx(filled(*a))), "tlep.docx")
+    said = lambda r: " ".join(m["text"] for m in r.json["messages"])
+    assert "Filled from the document" in said(open_tlep(cse, "", file=doc()))
+    assert "already has a TLEP" in (t := said(open_tlep(cse, "", file=doc()))) and "was not read" in t
+    assert "The document is for CSE201, not CSE801" in said(open_tlep(cse, "CSE801", file=doc()))
+    assert open_tlep(cse, "CSE801").json["messages"][0]["text"].count("already has a TLEP") == 1     # said once, not kept
+
+
+def test_the_semester_is_asked_when_the_file_does_not_say_it(app, cse):
+    doc = lambda: (io.BytesIO(F.make_docx(filled("XYZ999", "Other Course"))), "tlep.docx")
+    r = open_tlep(cse, "", file=doc())
+    assert r.status_code == 400 and r.json["need"] == "semester" and not sql(app, "SELECT * FROM tleps")
+    r = open_tlep(cse, "other", semester="4", course_code=r.json["course_code"], course_title=r.json["course_title"], file=doc())
+    assert tlep_row(app, r.json["id"])["semester"] == 4 and tlep_row(app, r.json["id"])["data"]["cos"]
+
+
+# ---- the live news
+def test_the_news_tells_the_office_and_the_department(app, cse, office):
+    assert office.get("/api/news").json["items"] == [] == cse.get("/api/news").json["items"]
+    key = submitted(cse, app)
+    news = office.get("/api/news").json
+    assert news["count"] == 1 and "CSE201" in news["items"][0]["text"] and cse.get("/api/news").json["items"] == []
+    review(office, app, key, "approve")
+    assert office.get("/api/news").json["count"] == 0 and "approved" in cse.get("/api/news").json["items"][0]["text"]
+    assert enter(app, "com", "department", "COM").get("/api/news").json["items"] == []
+
+
+# ---- reports
+@pytest.mark.parametrize("kind", ["tlep", "dept"])
+def test_a_report_opens_by_its_link_only_while_the_link_is_on(app, cse, office, kind):
+    key, anyone = submitted(cse, app), app.test_client()
+    ref = key if kind == "tlep" else "CSE"
+    review(office, app, key, "save", answers={**YES, "11": {"status": "no", "note": "Write to someone@example.edu"}})
+    url = f"/api/office/report/{kind}/{ref}"
+    assert anyone.get(url).status_code == 401 and cse.get(url).status_code == 403
+    assert anyone.post(url + "/link", json={"on": True}).status_code == 401 and cse.post(url + "/link", json={"on": True}).status_code == 403
+    assert office.get(url).json["link"] == "" and not sql(app, "SELECT * FROM shares")
+    link = office.post(url + "/link", json={"on": True}).json["link"]
+    assert link == office.get(url).json["link"] and link.startswith("http://localhost/office/shared/")
+    page = link.removeprefix("http://localhost")
+    r = anyone.get(page.replace("/office/", "/api/"))
+    assert r.status_code == 200 and "CSE201" in r.text and "noindex" in r.headers["X-Robots-Tag"]
+    assert "@" not in r.text and "Cse" not in r.text and "Prepare accounts" not in r.text        # no address, person or text of the TLEP
+    shell = anyone.get(page)
+    assert shell.status_code == 200 and "noindex" in shell.headers["X-Robots-Tag"] and shell.headers["Referrer-Policy"] == "no-referrer"
+    office.post(url + "/link", json={"on": False})
+    assert anyone.get(page).status_code == 404 and anyone.get(page.replace("/office/", "/api/")).status_code == 404
+    assert office.post(url + "/link", json={"on": True}).json["link"] != link                    # a new link, not the old one
+
+
+def test_a_department_reads_the_report_of_its_own_tlep_only(app, cse):
+    key = open_tlep(cse).json["id"]
+    assert cse.get(f"/api/dept/tlep/{key}/report").status_code == 404                            # not submitted yet
+    cse.post(f"/api/dept/tlep/{key}/save", json={"data": filled(), "rev": 1})
+    cse.post(f"/api/dept/tlep/{key}/submit", json={"rev": 2})
+    r = cse.get(f"/api/dept/tlep/{key}/report").json["report"]
+    assert r["score"]["all"] == 53 == sum(len(s["points"]) for s in r["sections"])
+    assert enter(app, "com", "department", "COM").get(f"/api/dept/tlep/{key}/report").status_code == 404
+
+
+# ---- what the University's Word format gives, and what it does not
+def word(*blocks):
+    """A Word file with these lines (text) and tables (lists of rows)."""
+    import docx
+    doc, buf = docx.Document(), io.BytesIO()
+    for b in blocks:
+        if isinstance(b, str):
+            doc.add_paragraph(b)
+        else:
+            t = doc.add_table(rows=0, cols=len(b[0]))
+            for r in b:
+                for cell, v in zip(t.add_row().cells, r):
+                    cell.text = v
+            doc.add_paragraph("")
+    doc.save(buf)
+    return F.read_document(buf.getvalue(), "tlep.docx")[0]
+
+
+COS = [["CO#", "Course Outcome statement", "Blooms Level"], ["CO1", "Prepare accounts", "Apply"], ["CO2", "Explain a ledger", "Understand"]]
+
+
+def test_the_cos_assessed_are_enough_and_marks_are_optional():
+    d = filled()
+    said = lambda: [g["text"] for g in F.gaps(d) + F.checks(d)]
+    d["assessments"][0].update(co={}, cos="CO1")
+    d = F.clean(d)
+    assert d["assessments"][0]["cos"] == "CO01" and said() == []
+    d["assessments"][0]["cos"] = ""
+    assert said() == ["CA-1: COs assessed is not filled"]
+    d["assessments"][0]["co"] = {"CO01": "15"}                  # given, so they must be right
+    assert said() == ["CA-1: the CO marks add up to 15, but the weightage is 40"]
+    assert F.clean(d)["assessments"][0]["cos"] == "CO01"        # a TLEP saved before, with marks only
+
+
+def test_the_word_format_s_cos_assessed_are_read():
+    d = word(COS, "Formative Assessments", [["Assessment Tool", "Weightage", "Frequency", "COs Assessed", "Individualization"],
+             ["CA-1: Quiz", "20", "2", "CO1-CO2", "Individual"], ["CA-2: Case study", "30", "1", "CO2", "Group"]])
+    assert [(r["code"], r["weight"], r["cos"], r["co"]) for r in d["assessments"]] == [
+        ("CA-1", "20", "CO01, CO02", {}), ("CA-2", "30", "CO02", {})]
+    assert not [c for c in F.checks(d) if "CO marks" in c["text"]]
+
+
+def test_a_place_left_unused_in_the_format_is_no_assessment():
+    d = word(COS, [["Component", "Assessment Type", "Weightage", "Week", "Dimension"], ["CA-1", "Quiz", "20", "3", "CT"],
+                   ["CA-2", "Not applicable", "\u2014", "\u2014", "\u2014"]])
+    assert [(r["code"], r["when"], r["dimension"]) for r in d["assessments"]] == [("CA-1", "3", "Critical Thinking")]
+
+
+def test_a_dimension_with_and_in_its_name_stays_whole():
+    d = word("BoS Approved Dimensions", [["Sr No", "Approved Dimension"], ["1", "Professional & Interpersonal Effectiveness"], ["2", "Critical Thinking"]], COS,
+             [["CO", "Pedagogy", "Skill", "Learning Activity", "Dimension", "LO"], ["CO1", "Lecture", "Recording", "Ledger", "Critical Thinking & Professional & Interpersonal Effectiveness", "LO1"]])
+    assert d["activities"][0]["dimension"] == "Critical Thinking, Professional & Interpersonal Effectiveness"
+    assert not [c for c in F.checks(d) if "approved dimensions" in c["text"]]
+
+
+def test_a_co_name_or_a_tick_is_not_a_mark():
+    d = word(COS, [["Sl. No.", "Assessment Instrument", "Weightage", "CO1", "CO2"], ["1", "Quiz", "10", "CO1", ""],
+                   ["2", "Seminar", "15", "\u2713", "\u2713"], ["3", "Test", "25", "10", "15"]])
+    assert [(r["cos"], r["co"]) for r in d["assessments"]] == [
+        ("CO01", {}), ("CO01, CO02", {}), ("CO01, CO02", {"CO01": "10", "CO02": "15"})]
+
+
+def test_the_facts_written_on_one_line_are_read():
+    c = word("Course Code: 24BCA4C02 Course Title: Web Technology Credits Units: 03 Contact Hours: 45 L-T-P-E: 2-0-1-2",
+             "CA: UE Weightage \u2013 50: 50 Pass Marks (CA and UE): 0 and 40% Aggregate Pass Marks: 40%", "UE Question Paper Marks: 100", COS)["course"]
+    assert (c["course_code"], c["course_title"], c["credits"], c["contact_hours"], c["ltpe"]) == ("24BCA4C02", "Web Technology", "3", "45", "2-0-1-2")
+    assert (c["ca_max"], c["ue_max"], c["ca_min"], c["ue_pass"], c["passing_marks"], c["question_paper_marks"]) == ("50", "50", "0%", "40%", "40", "100")
+    c = word("Pass Marks - CA: ESE - 0:40", "L-T-P: 3-0-0", COS)["course"]
+    assert c["ca_max"] == c["ue_max"] == "" and c["ltpe"] == "3-0-0"      # passing marks are not the shares; no E is made up
+
+
+def test_modules_books_and_roman_numbers_are_read():
+    d = word(COS, [["Module", "Details", "Contact Hours (45)", "COs"], ["I", "Basics: Journal and ledger", "8", "CO1"], ["II", "Accounts: Final accounts", "9 hours", "CO2"]],
+             "Reference Books:", [["R1", "Accounts for all, 2nd edition"], ["T1", "Ledger and journal, 3rd edition"]], "Session Plan",
+             [["Module", "Session", "Topic", "Readings and References", "Pedagogy/ Activity Planned", "CO", "Mode of Delivery"],
+              ["I", "1", "Journal", "R1", "Lecture", "CO1", "Offline"], ["", "2", "Ledger", "R1", "Lecture", "CO1", "Offline"], ["II", "3", "Accounts", "T1", "Lecture", "CO2", "Offline"]])
+    assert [(m["no"], m["title"], m["hours"], m["topics"]) for m in d["modules"]] == [("1", "Basics", "8", "Journal and ledger"), ("2", "Accounts", "9", "Final accounts")]
+    assert [b["kind"] for b in d["books"]] == ["Reference Book", "Text Book"]
+    assert [s["module"] for s in d["sessions"]] == ["1", "1", "2"]
+
+
+def test_a_course_with_no_final_exam_needs_no_question_paper():
+    d = filled()
+    d["course"].update(ca_max="100", ue_max="0", ue_pass="", question_paper_marks="")
+    d["assessments"][0].update(weight="100", co={}, cos="CO01")
+    assert F.gaps(d) == [] == F.checks(d) and V.review(d, {"code": "CSE201", "semester": 2})[25][0] == "na"
+    d["course"]["ue_max"] = "60"
+    assert len(F.gaps(d)) == 2
+
+
+def test_the_word_file_we_give_keeps_the_cos_assessed():
+    d = filled()
+    d["assessments"][0].update(co={}, cos="CO01")
+    back = F.read_document(F.make_docx(d), "t.docx")[0]["assessments"][0]
+    assert back["cos"] == "CO01" and back["co"] == {} and back["when"] == "Week 5"
 
 
 def test_word_export_and_template_downloads(app, cse, office):

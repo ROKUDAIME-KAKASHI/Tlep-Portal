@@ -2,7 +2,7 @@ import * as React from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { api, type Term, type User } from "@/lib/api";
-import { AppContext, AppShell } from "@/components/AppShell";
+import { AppContext, AppShell, PublicPage } from "@/components/AppShell";
 import { ToastStack, type ToastItem } from "@/components/ui/toast";
 import LoginPage from "@/pages/LoginPage";
 import PasswordPage from "@/pages/PasswordPage";
@@ -14,6 +14,7 @@ import OfficeDeptPage from "@/pages/OfficeDeptPage";
 import OfficeTlepPage from "@/pages/OfficeTlepPage";
 import OfficeCoursesPage from "@/pages/OfficeCoursesPage";
 import OfficeLoginsPage from "@/pages/OfficeLoginsPage";
+import ReportPage from "@/pages/ReportPage";
 
 export default function App() {
   const [loading, setLoading] = React.useState(true);
@@ -66,11 +67,16 @@ export default function App() {
           <Route path="/department" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "department" ? <Navigate to="/office" replace /> : <AppShell><DeptHomePage /></AppShell>} />
           <Route path="/department/programme/:code" element={!user ? <Navigate to="/login" replace /> : <AppShell><DeptProgrammePage /></AppShell>} />
           <Route path="/department/tlep/:id" element={!user ? <Navigate to="/login" replace /> : <AppShell><TlepEditorPage /></AppShell>} />
+          <Route path="/department/tlep/:id/report" element={!user ? <Navigate to="/login" replace /> : <AppShell><ReportPage from="department" /></AppShell>} />
 
           {/* Office */}
           <Route path="/office" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeHomePage /></AppShell>} />
           <Route path="/office/department/:code" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeDeptPage /></AppShell>} />
           <Route path="/office/department/:code/tlep/:id" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeTlepPage /></AppShell>} />
+          <Route path="/office/department/:code/report" element={!user ? <Navigate to="/login" replace /> : <AppShell><ReportPage from="office" /></AppShell>} />
+          <Route path="/office/department/:code/tlep/:id/report" element={!user ? <Navigate to="/login" replace /> : <AppShell><ReportPage from="office" /></AppShell>} />
+          {/* a shared report: opens for anyone, with nothing of the portal around it */}
+          <Route path="/office/shared/:token" element={<PublicPage><ReportPage from="shared" /></PublicPage>} />
           <Route path="/office/courses" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeCoursesPage /></AppShell>} />
           <Route path="/office/logins" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeLoginsPage /></AppShell>} />
 

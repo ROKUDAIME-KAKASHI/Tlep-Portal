@@ -2,8 +2,8 @@ import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Search, Sparkles } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
-import { useApp } from "@/components/AppShell";
+import { api, ApiError, type Message } from "@/lib/api";
+import { useApp, useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
@@ -50,6 +50,7 @@ export default function DeptHomePage() {
   }, [prog]);
 
   React.useEffect(() => { load(); }, [load]);
+  useNews(() => { api<DeptHome>("/api/dept/home").then(setData).catch(() => {}); });   // only the lists: what is being typed stays
 
   if (!data) return <div className="py-12 text-sm text-slate-500">Loading dashboard…</div>;
 
@@ -65,15 +66,19 @@ export default function DeptHomePage() {
     try {
       const fd = new FormData();
       fd.append("programme", prog);
-      fd.append("course", file ? course : course);
+      fd.append("course", course);
       fd.append("semester", sem);
       fd.append("course_code", cCode);
       fd.append("course_title", cTitle);
       if (file) fd.append("file", file);
-      const r = await api<{ id: number }>("/api/dept/open", { form: fd });
-      toast(file ? "Document read and TLEP opened!" : "TLEP opened.", "success");
-      nav(`/department/tlep/${r.id}`);
+      const r = await api<{ id: number; messages: Message[] }>("/api/dept/open", { form: fd });
+      nav(`/department/tlep/${r.id}`, { state: { messages: r.messages } });
     } catch (ex) {
+      if (ex instanceof ApiError && ex.data.need === "semester") {      // the file is kept; only the semester is asked
+        setCourse("other");
+        setCCode(String(ex.data.course_code || ""));
+        setCTitle(String(ex.data.course_title || ""));
+      }
       toast(ex instanceof ApiError ? ex.message : "Could not open TLEP.", "error");
     } finally {
       setBusy(false);

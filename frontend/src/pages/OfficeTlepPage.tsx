@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, CheckCircle2, Info, RotateCcw, Send } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Info, RotateCcw, Send, Share2, Undo2 } from "lucide-react";
 import { api, ApiError, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { TlepEditor, type Gap, type TlepData, type TlepSpec } from "@/components/TlepEditor";
@@ -14,7 +14,7 @@ import { Modal } from "@/components/ui/modal";
 interface Point { item_no: number; section: string; component: string; kind: string; status: string; note: string; hint: string; }
 interface Payload {
   dept: { code: string; name: string; spoc: string; hod: string };
-  row: { id: number; rev: number; course_code: string; course_title: string; programme_name: string; semester: number; data: TlepData; sent_at?: string; sent_by?: string; approved_at?: string; approved_by?: string; returned?: { at: string; text: string } };
+  row: { id: number; rev: number; course_code: string; course_title: string; programme_name: string; semester: number; data: TlepData; sent_at?: string; sent_by?: string; approved_at?: string; approved_by?: string; returned?: { at: string; by: string; text: string; mail?: { at: string; why: string } }; review?: unknown };
   state: string;
   points: Point[];
   statuses: Record<string, string>;
@@ -51,6 +51,15 @@ export default function OfficeTlepPage() {
   const [spoc, setSpoc] = React.useState("");
   const [hod, setHod] = React.useState("");
   const [letter, setLetter] = React.useState("");
+  const [undoOpen, setUndoOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const changed = React.useRef(false);                     // answers not saved yet
+
+  React.useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => { if (changed.current) e.preventDefault(); };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, []);
 
   const load = React.useCallback(async () => {
     const r = await api<Payload>(`/api/office/department/${code}/tlep/${id}`);
@@ -60,6 +69,7 @@ export default function OfficeTlepPage() {
     const init: Record<string, { status: string; note: string }> = {};
     for (const pt of r.points) init[String(pt.item_no)] = { status: pt.status, note: pt.note };
     setAnswers(init);
+    changed.current = false;
     if (r.points.length) setTab("checklist");
   }, [code, id]);
 
@@ -69,6 +79,7 @@ export default function OfficeTlepPage() {
 
   const edit = p.state === "submitted";
   const setA = (no: number, patch: Partial<{ status: string; note: string }>) => {
+    changed.current = true;
     setAnswers((prev) => ({ ...prev, [String(no)]: { status: prev[String(no)]?.status || "", note: prev[String(no)]?.note || "", ...patch } }));
   };
 
@@ -78,6 +89,7 @@ export default function OfficeTlepPage() {
         `/api/office/department/${code}/tlep/${id}/review`,
         { body: { rev: p!.row.rev, what, answers, send, spoc, hod, text: letter } }
       );
+      changed.current = false;
       if (what === "return" && !send && r.draft_letter) {
         setLetter(r.draft_letter);
         setSpoc(r.spoc || spoc);
@@ -91,6 +103,22 @@ export default function OfficeTlepPage() {
       else load();
     } catch (ex) {
       toast(ex instanceof ApiError ? ex.message : "Action failed.", "error");
+    }
+  }
+
+  /** Undo an approval, or mail the reasons once more. */
+  async function also(what: "unapprove" | "mail", body: Record<string, unknown> = {}) {
+    setBusy(true);
+    try {
+      const r = await api<{ message: string; mail_error?: string }>(`/api/office/department/${code}/tlep/${id}/${what}`, { body: { rev: p!.row.rev, ...body } });
+      toast(r.message, r.mail_error ? "error" : "success");
+      setUndoOpen(false);
+      setMailOpen(false);
+      load();
+    } catch (ex) {
+      toast(ex instanceof ApiError ? ex.message : "That did not work. Please try again.", "error");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -116,13 +144,33 @@ export default function OfficeTlepPage() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{p.row.course_code} · {p.row.course_title}</h1>
           <p className="text-sm text-slate-500">{p.row.programme_name} · Semester {p.row.semester}</p>
         </div>
-        <StatusPill state={p.state} />
+        <div className="flex flex-wrap items-center gap-2">
+          {!!p.row.review && (
+            <Link to={`/office/department/${p.dept.code}/tlep/${p.row.id}/report`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+              <Share2 className="h-3.5 w-3.5" /> Report to share
+            </Link>
+          )}
+          <StatusPill state={p.state} />
+        </div>
       </div>
 
       {/* Clear "What to do next" banner */}
       {p.state === "approved" && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm text-emerald-900">
-          <strong>Approved</strong> by {p.row.approved_by}, {fmtWhen(p.row.approved_at)}. All {p.points.length} points met.
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm text-emerald-900">
+          <span><strong>Approved</strong> by {p.row.approved_by}, {fmtWhen(p.row.approved_at)}. All {p.points.length} points met.</span>
+          <Button variant="ghost" size="sm" onClick={() => setUndoOpen(true)}><Undo2 className="h-3.5 w-3.5" /> Undo approval…</Button>
+        </div>
+      )}
+      {p.state === "returned" && p.row.returned && (
+        <div className="grid gap-2 rounded-xl border border-orange-200 bg-orange-50 px-5 py-3.5 text-sm text-orange-950">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span><strong>Sent back</strong> by {p.row.returned.by}, {fmtWhen(p.row.returned.at)}.{" "}
+              {p.row.returned.mail && (p.row.returned.mail.why
+                ? <strong className="text-red-800">The mail did not go: {p.row.returned.mail.why}</strong>
+                : "Mailed to the SPOC, with the HoD in copy.")}</span>
+            <Button variant="ghost" size="sm" onClick={() => { setLetter(p.row.returned!.text); setMailOpen(true); }}><Send className="h-3.5 w-3.5" /> Mail it again…</Button>
+          </div>
+          <pre className="max-h-60 overflow-y-auto whitespace-pre-wrap font-sans text-xs text-slate-800">{p.row.returned.text}</pre>
         </div>
       )}
       {p.state === "submitted" && (
@@ -288,14 +336,25 @@ export default function OfficeTlepPage() {
         </div>
       )}
 
-      <Modal open={mailOpen} onClose={() => setMailOpen(false)} title={`Send back ${p.row.course_code}`}>
+      <Modal open={mailOpen} onClose={() => setMailOpen(false)} title={`${edit ? "Send back" : "Mail again:"} ${p.row.course_code}`}>
         <div className="grid gap-3 text-sm">
           <label className="grid gap-1 text-xs font-semibold text-slate-600">To (SPOC email)<Input value={spoc} onChange={(e) => setSpoc(e.target.value)} /></label>
           <label className="grid gap-1 text-xs font-semibold text-slate-600">Cc (HoD email)<Input value={hod} onChange={(e) => setHod(e.target.value)} /></label>
           <label className="grid gap-1 text-xs font-semibold text-slate-600">Message<Textarea rows={10} value={letter} onChange={(e) => setLetter(e.target.value)} /></label>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setMailOpen(false)}>Cancel</Button>
-            <Button onClick={() => act("return", true)}><Send className="h-3.5 w-3.5" /> Send back and mail</Button>
+            <Button disabled={busy} onClick={() => edit ? act("return", true) : also("mail", { spoc, hod, text: letter })}>
+              <Send className="h-3.5 w-3.5" /> {edit ? "Send back and mail" : "Mail it again"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={undoOpen} onClose={() => setUndoOpen(false)} title={`Undo the approval of ${p.row.course_code}?`}>
+        <div className="grid gap-4 text-sm">
+          <p className="text-slate-600">It goes back to “To review” with its checklist as it is. You can then change an answer, and approve it again or send it back. No mail goes now.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setUndoOpen(false)}>Keep it approved</Button>
+            <Button disabled={busy} onClick={() => also("unapprove")}><Undo2 className="h-3.5 w-3.5" /> Undo approval</Button>
           </div>
         </div>
       </Modal>

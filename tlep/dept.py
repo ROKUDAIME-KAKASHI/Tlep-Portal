@@ -134,15 +134,18 @@ def programme(code):
     return render_template("dept/programme.html", dept=department(), p=p)
 
 
+ASK_SEMESTER = "The file does not say which semester this course is in, and the course is not in the list. Please choose the semester."
+
+
 def _detect_semester(read, p):
-    """Best-guess semester from a scraped TLEP's cohort or fallback to the programme's first semester."""
+    """The semester the TLEP's cohort gives, or the only one there is; None when it is not known (it is asked, never guessed)."""
     sems = [s["semester"] for s in p["sems"]]
     if not sems:
         return None
     m = re.search(r"sem(?:ester)?\s*(\d+)", read["course"].get("cohort", ""), re.I)
     if m and int(m.group(1)) in sems:
         return int(m.group(1))
-    return sems[0]
+    return sems[0] if len(sems) == 1 else None
 
 
 def _open(dept, programmes, was):
@@ -171,7 +174,8 @@ def _open(dept, programmes, was):
         listed_match = one("SELECT * FROM courses WHERE dept=? AND programme=? AND code=?", dept["code"], p["code"], code)
         semester = listed_match["semester"] if listed_match else _detect_semester(pre_read, p)
         if not semester:
-            return None, "Could not determine the semester. Please choose it below."
+            was.update(course_code=code, course_title=title)
+            return None, ASK_SEMESTER
     else:
         code = was["course"]
         r = next((r for s in p["sems"] for r in s["rows"] if r["course_code"] == code), None)
@@ -227,15 +231,6 @@ def tlep(key):
     urls = {"save": url_for("dept.save", key=key), "read": url_for("dept.read", key=key),
             "word": url_for("dept.as_word", key=key), "submit": url_for("dept.submit", key=key)}
     return render_template("dept/tlep.html", dept=dept, row=row, state=C.state(row), form=form_page(row, dept, **urls), score=C.score(row))
-
-
-@bp.route("/tlep/<int:key>/report")
-@needs("department")
-def report(key):
-    row = course(me()["dept"], key)
-    if not row["review"]:
-        abort(404)
-    return render_template("report/tlep.html", **tlep_report(row))
 
 
 def tlep_report(row):
@@ -298,20 +293,24 @@ def as_word(key):
 @bp.post("/tlep/<int:key>/submit")
 @needs("department")
 def submit(key):
-    """Body {rev}: what the person saw is what is submitted, and only when it is complete."""
+    """Body {rev}: what the person saw is what is submitted. Empty boxes do not stop it: the 53 points show them as not met.
+    A wrong value does (marks that do not add up, an email address that is not one), and so does a TLEP with nothing in it."""
     dept, row, body = department(), course(me()["dept"], key), request.get_json(silent=True)
     data = F.clean(row["data"])
-    left = F.gaps(data) + wrong_in(data, dept)
+    left = wrong_in(data, dept)
     if left:
-        return _refuse(f"It cannot be submitted yet: {len(left)} to complete. First: {left[0]['text']}.")
+        return _refuse(f"It cannot be submitted yet: {len(left)} to correct. First: {left[0]['text']}.")
+    if not F.has_content(data):
+        return _refuse("It cannot be submitted yet: it has no course outcomes, contents, sessions or assessments.")
+    empty = len(F.gaps(data))
     if not dept["spoc"] or not dept["hod"]:
         return _refuse("Add the SPOC's and the HoD's email address on the TLEP page first. The Office's reply goes there.")
     at = now()                                # the 53 points are checked at once; the Office sees the result with the TLEP
     checked = {"answers": V.answers_of(V.checklist({**row, "sent_at": at, "rev": row["rev"]})), "by": "Automatic check", "at": at, "rev": row["rev"]}
-    if not run("""UPDATE tleps SET sent_at=?, sent_by=?, todo=0, seen_at=NULL, review=? WHERE id=? AND rev=? AND sent_at IS NULL""",
-               at, me()["name"], dump(checked), key, body.get("rev") if isinstance(body, dict) else None):
+    if not run("""UPDATE tleps SET sent_at=?, sent_by=?, todo=?, seen_at=NULL, review=? WHERE id=? AND rev=? AND sent_at IS NULL""",
+               at, me()["name"], empty, dump(checked), key, body.get("rev") if isinstance(body, dict) else None):
         return _refuse("This TLEP has changed since the page was opened. Reload the page and submit again.", 409)
-    log(me()["username"], "TLEP submitted", f"{row['programme']} {row['course_code']}")
+    log(me()["username"], "TLEP submitted", f"{row['programme']} {row['course_code']}" + (f", {empty} empty" if empty else ""))
     return jsonify(ok=True, next=f"/department/tlep/{key}")
 
 

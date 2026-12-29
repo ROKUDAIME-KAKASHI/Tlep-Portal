@@ -28,3 +28,11 @@
 }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
+
+@media print {
+  .no-print, header { display: none !important; }
+  body { background: #fff; }
+  main { width: 100% !important; padding: 0 !important; }
+  details, li, section { break-inside: avoid; }
+  * { box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

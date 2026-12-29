@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, RotateCcw } from "lucide-react";
-import { api, ApiError, fmtWhen } from "@/lib/api";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Check, FileText, Info, RotateCcw, X } from "lucide-react";
+import { api, ApiError, fmtWhen, type Message } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { TlepEditor, type Gap, type TlepData, type TlepSpec } from "@/components/TlepEditor";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
@@ -28,41 +28,84 @@ export default function TlepEditorPage() {
   const { term, toast } = useApp();
   const [p, setP] = React.useState<Payload | null>(null);
   const [data, setData] = React.useState<TlepData | null>(null);
-  const [rev, setRev] = React.useState(1);
   const [gaps, setGaps] = React.useState<Gap[]>([]);
   const [checks, setChecks] = React.useState<Gap[]>([]);
   const [points, setPoints] = React.useState<string[]>([]);
   const [savedText, setSavedText] = React.useState("");
   const [dlg, setDlg] = React.useState(false);
-  const timer = React.useRef<number | null>(null);
+  const loc = useLocation(), nav = useNavigate();
+  const [messages, setMessages] = React.useState<Message[]>((loc.state as { messages?: Message[] } | null)?.messages || []);
+  const timer = React.useRef<number | undefined>(undefined);
+  const now = React.useRef<TlepData | null>(null);              // the form as it is on the page
+  const rev = React.useRef(1);                                  // the version the portal has
+  const unsaved = React.useRef(false);
+  const saving = React.useRef<Promise<boolean> | null>(null);
 
   const load = React.useCallback(async () => {
     const r = await api<Payload>(`/api/dept/tlep/${id}`);
-    setP(r); setData(r.row.data); setRev(r.rev); setGaps(r.gaps); setChecks(r.checks); setPoints(r.points);
+    setP(r); setData(r.row.data); now.current = r.row.data; rev.current = r.rev; unsaved.current = false; setGaps(r.gaps); setChecks(r.checks); setPoints(r.points);
     setSavedText(r.read_only ? `${r.gaps.length + r.checks.length} left` : "All changes autosave.");
   }, [id]);
 
   React.useEffect(() => { load(); }, [load]);
 
-  async function saveNow(next: TlepData) {
-    setSavedText("Saving…");
-    try {
-      const r = await api<{ rev: number; gaps: Gap[]; checks: Gap[]; points: string[] }>(`/api/dept/tlep/${id}/save`, {
-        body: { data: next, rev },
-      });
-      setRev(r.rev); setGaps(r.gaps); setChecks(r.checks); setPoints(r.points);
-      setSavedText(`Saved · ${r.gaps.length + r.checks.length === 0 ? "Ready to submit" : `${r.gaps.length + r.checks.length} left`}`);
-    } catch (ex) {
-      setSavedText(ex instanceof ApiError ? ex.message : "Save failed.");
-      toast(ex instanceof ApiError ? ex.message : "Could not save.", "error");
+  /** Saves what is on the page. One save at a time: what is typed during a save goes in the next. False: not saved. */
+  function save(): Promise<boolean> {
+    window.clearTimeout(timer.current);
+    if (!saving.current) saving.current = saveAll().finally(() => { saving.current = null; });
+    return saving.current;
+  }
+
+  async function saveAll() {
+    while (unsaved.current && now.current) {
+      unsaved.current = false;
+      setSavedText("Saving…");
+      try {
+        const r = await api<{ rev: number; gaps: Gap[]; checks: Gap[]; points: string[] }>(`/api/dept/tlep/${id}/save`, {
+          body: { data: now.current, rev: rev.current },
+        });
+        rev.current = r.rev;
+        setGaps(r.gaps); setChecks(r.checks); setPoints(r.points);
+        setSavedText(`Saved · ${r.checks.length ? `${r.checks.length} to correct before submitting` : r.gaps.length ? `${r.gaps.length} empty, you can still submit` : "Ready to submit"}`);
+      } catch (ex) {
+        unsaved.current = true;
+        if (ex instanceof ApiError && ex.status < 500) {        // it would be refused again
+          setSavedText(`Not saved. ${ex.message}`);
+          toast(ex.message, "error");
+        } else {
+          setSavedText("Not saved: no connection. Trying again…");
+          timer.current = window.setTimeout(save, 5000);
+        }
+        return false;
+      }
     }
+    return true;
   }
 
   function onChange(next: TlepData) {
     setData(next);
+    now.current = next;
+    unsaved.current = true;
     setSavedText("Saving…");
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => saveNow(next), 900);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(save, 900);
+  }
+
+  const leave = React.useRef(save);
+  leave.current = save;
+  React.useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => { if (unsaved.current || saving.current) e.preventDefault(); };
+    window.addEventListener("beforeunload", ask);
+    return () => {                                              // to another page of the portal: save first
+      window.removeEventListener("beforeunload", ask);
+      window.clearTimeout(timer.current);
+      if (unsaved.current) leave.current();
+    };
+  }, []);
+
+  function hide() {
+    setMessages([]);
+    nav(loc.pathname, { replace: true, state: null });
   }
 
   async function onUpload(file: File) {
@@ -71,23 +114,25 @@ export default function TlepEditorPage() {
     try {
       const r = await api<{ data: TlepData; warning?: string; not_found: string[] }>(`/api/dept/tlep/${id}/read`, { form: fd });
       if (r.warning && !window.confirm(`${r.warning}\n\nMerge into this form anyway?`)) return;
-      if (!data) return;
-      const merged = structuredClone(data);
+      if (!now.current) return;
+      const merged = structuredClone(now.current);
       for (const [k, v] of Object.entries(r.data.course)) if (v && !merged.course[k]) merged.course[k] = v;
       (["pos", "wks", "los", "dimensions", "cos", "activities", "modules", "books", "sessions", "assessments"] as const).forEach((k) => {
         if (!merged[k].length && r.data[k].length) (merged as unknown as Record<string, unknown>)[k] = r.data[k];
       });
-      setData(merged);
-      await saveNow(merged);
-      toast(`Merged data from ${file.name}.`, "success");
+      onChange(merged);
+      await save();
+      setMessages([{ kind: r.not_found.length ? "warning" : "success", text: `The empty boxes are filled from ${file.name}; what was already filled is kept.`
+        + (r.not_found.length ? ` Not found in it: ${r.not_found.join(", ")}.` : "") + " Please read it through." }]);
     } catch (ex) {
       toast(ex instanceof ApiError ? ex.message : "Could not read file.", "error");
     }
   }
 
   async function submit() {
+    if (!(await save())) return;
     try {
-      await api(`/api/dept/tlep/${id}/submit`, { body: { rev } });
+      await api(`/api/dept/tlep/${id}/submit`, { body: { rev: rev.current } });
       setDlg(false);
       toast("TLEP submitted and checked against all 53 points!", "success");
       load();
@@ -97,14 +142,17 @@ export default function TlepEditorPage() {
   }
 
   async function reopen() {
-    await api(`/api/dept/tlep/${id}/reopen`, { method: "POST" });
-    toast("Reopened for editing.", "info");
+    try {
+      await api(`/api/dept/tlep/${id}/reopen`, { method: "POST" });
+      toast("Reopened for editing.", "info");
+    } catch (ex) {
+      toast(ex instanceof ApiError ? ex.message : "Could not reopen.", "error");
+    }
     load();
   }
 
   if (!p || !data) return <div className="py-12 text-sm text-slate-500">Opening form…</div>;
   const at = { draft: 0, returned: 3, submitted: 3, approved: 5 }[p.state] ?? 0;
-  const totalBad = gaps.length + checks.length;
 
   return (
     <div className="grid gap-5">
@@ -115,6 +163,15 @@ export default function TlepEditorPage() {
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{p.row.course_code} · {p.row.course_title}</h1>
         <p className="text-sm text-slate-500">{p.row.programme_name} · Semester {p.row.semester} · {term.year}</p>
       </div>
+
+      {messages.map((m) => (
+        <div key={m.text} role="status" className={`flex items-start gap-2.5 rounded-xl border px-5 py-3 text-sm ${
+          m.kind === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-950"}`}>
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="flex-1">{m.text}</span>
+          <button type="button" onClick={hide} aria-label="Hide this message" className="rounded p-0.5 opacity-70 hover:opacity-100"><X className="h-4 w-4" /></button>
+        </div>
+      ))}
 
       {/* Stepper */}
       <ol className="flex items-center">
@@ -148,6 +205,7 @@ export default function TlepEditorPage() {
         <div className="rounded-xl border border-[#dce3ee] bg-white px-5 py-4 shadow-xs">
           <h3 className="mb-2 text-sm font-bold text-[#0b244f]">Checked against the University&apos;s {p.score.all} points</h3>
           <ScoreBar score={p.score} big />
+          <Link to={`/department/tlep/${p.row.id}/report`} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline"><FileText className="h-3.5 w-3.5" /> See the report</Link>
         </div>
       )}
 
@@ -162,30 +220,40 @@ export default function TlepEditorPage() {
         wordUrl={p.word_url}
         onChange={onChange}
         onUpload={onUpload}
-        onSubmitClick={() => setDlg(true)}
+        onSubmitClick={async () => { if (await save()) setDlg(true); }}
       />
 
-      <Modal open={dlg} onClose={() => setDlg(false)} title={totalBad ? `${totalBad} items left to complete` : "Submit this TLEP to the Office?"}>
-        {totalBad > 0 ? (
+      <Modal open={dlg} onClose={() => setDlg(false)} title={checks.length ? `${checks.length} to correct first` : "Submit this TLEP to the Office?"}>
+        {checks.length > 0 ? (
           <div className="grid gap-3 text-sm">
-            <p className="text-slate-600">Fix the highlighted items on the form before submitting:</p>
+            <p className="text-slate-600">These values do not agree or are not right. Correct them, then submit:</p>
             <ul className="max-h-60 list-disc space-y-1 overflow-y-auto pl-5 text-xs text-red-700">
-              {[...gaps, ...checks].slice(0, 20).map((g, i) => <li key={i}>{g.text}</li>)}
+              {checks.slice(0, 20).map((g, i) => <li key={i}>{g.text}</li>)}
             </ul>
             <Button onClick={() => setDlg(false)}>Go back to form</Button>
           </div>
         ) : (
           <div className="grid gap-4 text-sm">
-            <p className="text-slate-600">Everything required is filled. Submitting runs the 53-point automatic check and sends it to the Office.</p>
-            {points.length > 0 && (
+            {gaps.length > 0 ? (
+              <div className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-xs text-orange-900">
+                <strong>{gaps.length} {gaps.length === 1 ? "box is" : "boxes are"} still empty.</strong> You can submit, but the Office will see {gaps.length === 1 ? "it" : "them"} as not met and may send the TLEP back.
+                <ul className="mt-1.5 max-h-44 list-disc space-y-0.5 overflow-y-auto pl-4">
+                  {gaps.slice(0, 40).map((g, i) => <li key={i}>{g.text}</li>)}
+                  {gaps.length > 40 && <li>and {gaps.length - 40} more</li>}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-slate-600">Everything required is filled. Submitting runs the 53-point automatic check and sends it to the Office.</p>
+            )}
+            {!gaps.length && points.length > 0 && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <strong>The checklist may flag:</strong>
                 <ul className="mt-1 list-disc pl-4">{points.slice(0, 8).map((pt) => <li key={pt}>{pt}</li>)}</ul>
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setDlg(false)}>Keep editing</Button>
-              <Button onClick={submit}>Submit TLEP</Button>
+              <Button variant="ghost" onClick={() => setDlg(false)}>{gaps.length ? "Fill the empty boxes" : "Keep editing"}</Button>
+              <Button onClick={submit}>{gaps.length ? "Submit anyway" : "Submit TLEP"}</Button>
             </div>
           </div>
         )}

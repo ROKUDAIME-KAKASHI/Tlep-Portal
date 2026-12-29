@@ -29,7 +29,7 @@ ROWS = {  # section: (row boxes, most rows)
     "dimensions": (("name",), 40), "activities": (("co", "pedagogy", "skill", "activity", "dimension", "lo"), 60), "cos": (("code", "text", "level"), 15),
     "modules": (("no", "title", "hours", "topics"), 20), "books": (("kind", "title"), 80),
     "sessions": (("module", "session", "topic", "references", "pedagogy", "co", "mode"), 250),
-    "assessments": (("code", "name", "weight", "dimension", "when"), 25),
+    "assessments": (("code", "name", "weight", "dimension", "when", "cos"), 25),
 }
 SECTIONS = [("course", "Course details"), ("pos", "Programme outcomes"),
             ("wks", "Knowledge and attitude profile (WK)"), ("los", "Year-wise learning outcomes"),
@@ -60,7 +60,7 @@ def _s(v, limit=3000):
 def _one(v, limit=3000):
     """One line; also empties the print's own markers for 'nothing here'."""
     t = re.sub(r"\s+", " ", _s(v, limit)).strip()
-    return "" if t.upper() in ("NVL", "NULL", "-", "--", "\u2013", "NONE") else t
+    return "" if t.upper() in ("NVL", "NULL", "-", "--", "\u2013", "\u2014", "NONE") else t
 
 
 def _key(v):
@@ -147,6 +147,8 @@ def clean(data):
         r["weight"] = number(r["weight"])
         marks = given.get("co") if isinstance(given.get("co"), dict) else {}
         r["co"] = {c: number(marks.get(c)) for c in cos if number(marks.get(c))}
+        said = cos if re.search(r"\ball\b", r["cos"], re.I) else co_codes(r["cos"])
+        r["cos"] = ", ".join(c for c in cos if c in said or c in r["co"])  # the COs it measures; marks for each are optional
     return out
 
 
@@ -160,6 +162,9 @@ def averages(d):
 
 
 # ---- what is not filled, and what does not add up
+FINAL_EXAM = re.compile(r"\b(ESE|UE|SEE|ESA|SEA)\b|end[ -]*(sem|term)", re.I)
+
+
 def is_assessment(row):
     return bool(re.match(r"(CA|UT|IA)\b", row["mode"].strip(), re.I))
 
@@ -170,9 +175,12 @@ def gaps(d):
 
     def add(section, path, text):
         out.append({"section": section, "path": path, "text": text})
+    no_exam = number(d["course"]["ue_max"]) == "0"  # 100% continuous assessment: no question paper and no passing marks
     for k, label, needed in COURSE:
-        if needed and not d["course"][k]:
+        if needed and not d["course"][k] and not (no_exam and k in ("ue_pass", "question_paper_marks")):
             add("course", f"course.{k}", f"{label} is not filled")
+    if re.fullmatch(LTP, d["course"]["ltpe"]):
+        add("course", "course.ltpe", "L - T - P - E: the E is not given (0 if there is none)")
     if not d["pos"]:
         add("pos", "", "No programme outcome is added")
     for i, r in enumerate(d["pos"]):
@@ -247,17 +255,21 @@ def gaps(d):
         for k, label in (("dimension", "dimension"), ("when", "date or week")):
             if not r[k]:
                 add("assessments", f"assessments.{i}.{k}", f"{r['code'] or 'Assessment ' + str(i + 1)}: {label} is not filled")
+        if d["cos"] and not r["cos"] and not r["co"]:
+            add("assessments", f"assessments.{i}.cos", f"{r['code'] or 'Assessment ' + str(i + 1)}: COs assessed is not filled")
     return out
 
 
+LTP = r"\d+(\.\d+)?(\s*[-:\u2013]\s*\d+(\.\d+)?){2}"  # the older format, without E
 LTPE = r"\d+(\.\d+)?(\s*[-:\u2013]\s*\d+(\.\d+)?){3}"
 NUMBERS = ("credits", "contact_hours", "passing_marks", "ca_max", "ca_min", "ue_max", "ue_pass", "question_paper_marks",
            "notional_hours")
 
 
-def checks(d, credit_rule=True, require_co_marks=True):
+def checks(d, credit_rule=True):
     """Filled, but not right: a box that is not a number or an email address, or numbers that do not agree:
-    [{section, path, text}]. credit_rule=False: a department whose credits do not follow L-T-P-E (No UGC)."""
+    [{section, path, text}]. credit_rule=False: a department whose credits do not follow L-T-P-E (No UGC).
+    The University's Word format says which COs an assessment measures, not the marks of each: those are checked only when given."""
     out = []
     c = d["course"]
     label = {k: v for k, v, _ in COURSE}
@@ -271,10 +283,10 @@ def checks(d, credit_rule=True, require_co_marks=True):
         wrong("credits", "Credits cannot be 0")
     if c["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s.]+", c["email"]):
         wrong("email", "Faculty email ID is not an email address")
-    if c["ltpe"] and not re.fullmatch(LTPE, c["ltpe"]):
+    if c["ltpe"] and not re.fullmatch(LTPE, c["ltpe"]) and not re.fullmatch(LTP, c["ltpe"]):
         wrong("ltpe", "L - T - P - E must be four numbers, for example 3-0-0-0")
     for low, high in (("ca_min", "ca_max"), ("ue_pass", "ue_max")):
-        if number(c[low]) and number(c[high]) and float(number(c[low])) > float(number(c[high])):
+        if "%" not in c[low] and number(c[low]) and number(c[high]) and float(number(c[low])) > float(number(c[high])):
             wrong(low, f"{label[low]} is more than the maximum")
     for i, r in enumerate(d["modules"]):
         if r["hours"] and not re.fullmatch(r"\d+(\.\d+)?\s*(h|hrs?|hours?)?\.?", r["hours"], re.I):
@@ -287,21 +299,22 @@ def checks(d, credit_rule=True, require_co_marks=True):
                         "text": f"L-T-P-E {c['ltpe']} comes to {worth:.4g} credits, but Credits says {c['credits']}"})
     # the end-semester examination has its own marks (UE), so it is not part of the CA total
     weights = [float(r["weight"]) for r in d["assessments"]
-               if r["weight"] and not re.search(r"\b(ESE|UE)\b|end[ -]sem", r["code"] + " " + r["name"], re.I)]
+               if r["weight"] and not FINAL_EXAM.search(r["code"] + " " + r["name"])]
     if weights and number(c["ca_max"]) and abs(sum(weights) - float(number(c["ca_max"]))) > 0.01:
         out.append({"section": "assessments", "path": "",
                     "text": f"The weightages add up to {sum(weights):g}, but the CA maximum is {c['ca_max']}"})
     for i, r in enumerate(d["assessments"]):
         got = sum(float(v) for v in r["co"].values())
-        if r["weight"] and (require_co_marks or r["co"]) and abs(got - float(r["weight"])) > 0.01:
+        if r["weight"] and r["co"] and abs(got - float(r["weight"])) > 0.01:
             out.append({"section": "assessments", "path": f"assessments.{i}.weight",
                         "text": f"{r['code'] or 'Assessment ' + str(i + 1)}: the CO marks add up to {got:g}, but the weightage is {r['weight']}"})
     listed = {_key(r["name"]) for r in d["dimensions"] if r["name"] and not re.search(r"\btarget\s*:", r["name"], re.I)}
     if listed:
         for sec, name in (("activities", "Row"), ("assessments", "Assessment")):
             for i, r in enumerate(d[sec]):
-                other = [x for x in dimensions(r["dimension"]) if _key(x) not in listed]
-                if other and _key(r["dimension"]) not in listed:
+                other = [x for x in dimensions(r["dimension"]) if _key(x) not in listed
+                         and not (len(_key(x)) > 9 and any(n.startswith(_key(x)) for n in listed))]  # "Critical Thinking" of "Critical Thinking & …"
+                if other and _key(r["dimension"]) not in listed and r["dimension"] != "As in the dimension distribution":
                     out.append({"section": sec, "path": f"{sec}.{i}.dimension",
                                 "text": f"{r.get('code') or f'{name} {i + 1}'}: {', '.join(other)} is not in the approved dimensions"})
     return out
@@ -477,19 +490,25 @@ def _pdf_blocks(contents, found):
 _LABELS = [  # what a label looks like once spaces and signs are gone
     ("course_code", r"(course|subject)code"), ("course_title", r"(course|subject)(title|name)|nameofthecourse"),
     ("credits", r"(total|course|no(of)?|numberof)?credits?(values?|points?)?"), ("ltpe", r"ltpe?(distribution|structure|ratio|pattern|ltpe)*|(distribution|structure)ltpe"),
-    ("contact_hours", r"(total)?contacthours"), ("notional_hours", r"(total)?(no(of)?)?notionalhours(available)?"),
-    ("email", r"(faculty)?e?mail(id|address)?"), ("coordinator", r"(faculty|course|programme?)?coordinator(name)?"),
+    ("contact_hours", r"(total)?contacthours"), ("notional_hours", r"(total)?(no(of)?)?notional(learning)?hours(available)?"),
+    ("email", r"(faculty(member)?)?e?mail(id|address)?"), ("coordinator", r"(faculty|course|programme?)?coordinator(name)?"),
     ("course_incharge", r"courseincharge(name)?|coursefacilitators?(name)?"), ("description", r"course(description|overview)|descriptionofthecourse"),
     ("real_world", r"realworldapplication(assessment)?"), ("ai_use", r"useofai(inthecourse)?|aiusage"), ("passing_marks", r"coursepassingmarks"),
     ("ca", r"ca(marks)?maxmin"), ("ue", r"uemarksmaxpassing"), ("question_paper_marks", r"marksforquestionpaper"),
     ("exam_fees", r"specialexaminationfees"), ("cohort", r"cohort"),
-    ("faculty_name", r"(faculty|instructor)(s)?(name|incharge)|nameofthe(course)?(faculty|instructor)|courseinstructor"),
+    ("faculty_name", r"(faculty|instructor)(s|member)?(name|incharge)|nameofthe(course)?(faculty|instructor)|courseinstructor"),
     ("prerequisites", r"prerequisites?"), ("objective", r"courseobjectives?"), ("programme", r"program(me)?(name)?"),
 ]
 
 
+_NEXT = re.compile(r"\s+(?:(?:total\s+)?credits?(?:\s*units?)?|(?:total\s+)?contact\s*h(?:ou)?rs?|L\s*-?\s*T\s*-?\s*P(?:\s*-?\s*E)?|"
+                   r"(?:CA|IA|CIA)\s*:\s*(?:UE|SEE|ESE)(?:\s*weightage)?|(?:total\s+)?notional\s*hours)\s*[:\u2013-]", re.I)
+
+
 def _label(course, label, value):
     k, v = _key(label), _one(value).lstrip(": ")
+    if len(v) < 400:  # several facts on one line: this one ends where the next label begins
+        v = _NEXT.split(v, maxsplit=1)[0].strip()
     if not v or len(k) > 40:
         return
     if re.fullmatch(r"(course|subject)(code(and)?(title|name)|(title|name)(and)?code)", k):  # both in one box
@@ -611,7 +630,7 @@ def _table(rows, found, state, repeat_blank):
         marks = {n: co_codes(c)[0] for n, c in enumerate(row) if re.fullmatch(r"co?0?\d+", _key(c)) and co_codes(c)}
         if weight is not None and marks:
             name, about = _col(head, r"instrument", r"^assessmenttype"), _col(head, r"^briefdescription")
-            code = _col(head, r"^continuousassessment$", r"^s(r|l)?no$")
+            code, said = _col(head, r"^continuousassessment$", r"^s(r|l)?no$"), _col(head, r"^cosassessed$")
             dim, when = _col(head, r"^dimension"), _col(head, r"^(when|date|week|schedule)")
             for r in body:
                 nm = " - ".join(x for x in (_one(_cell(r, name)), _one(_cell(r, about), 400)) if x)
@@ -620,7 +639,9 @@ def _table(rows, found, state, repeat_blank):
                     c = re.sub(r"^CA\s*-?\s*(\d+)$", r"CA-\1", _one(_cell(r, code)))
                     found["assessments"].append({"code": c, "name": nm, "weight": w,
                                                  "dimension": _one(_cell(r, dim)), "when": _one(_cell(r, when)),
-                                                 "co": {k: number(_cell(r, n)) for n, k in marks.items() if number(_cell(r, n))}})
+                                                 "co": {k: number(_cell(r, n)) for n, k in marks.items() if re.match(r"\s*\d", _cell(r, n))},
+                                                 "cos": _one(_cell(r, said)) or ", ".join(
+                                                     k for n, k in marks.items() if re.search(r"[^\s\-\u2013\u2014]", _cell(r, n)))})
             return
         pcols = {n: po_code(c) for n, c in enumerate(row) if po_code(c)}
         if len(pcols) >= 3 or (pcols and head[0] in ("co", "cocode")):
@@ -642,7 +663,8 @@ def _table(rows, found, state, repeat_blank):
                 if t:
                     found["books"].append({"kind": _one(_cell(r, kind)) or "Reference", "title": t})
             return
-    if state.get("cols") and len(rows[0]) == state["width"] and state["fresh"]:  # the session plan goes on, on the next page
+    if state.get("cols") and len(rows[0]) == state["width"] and state["fresh"] \
+            and not re.search(r"weightage|formative|instrument", " ".join(_key(c) for r in rows[:2] for c in r)):  # the session plan goes on, on the next page
         state["module"] = _session_rows(rows, state["cols"], found, state["module"], repeat_blank)
         return
     for r in rows:
@@ -664,7 +686,7 @@ def _po(found, code, text):
         found["pos"].append({"code": c, "text": t})
 
 
-_MODULE = re.compile(r"Module\s*[-:]?\s*0*(\d{1,2})\b\s*[:.\-\u2013]*\s*(.*)$", re.I | re.S)
+_MODULE = re.compile(r"(?:Module|Unit)\s*[-:\u2013]?\s*0*(\d{1,2}|[IVX]{1,4})\b\s*[:.\-\u2013]*\s*(.*)$", re.I | re.S)
 
 
 def _module(found, text):
@@ -673,14 +695,16 @@ def _module(found, text):
     m = _MODULE.match(first)
     if not m:
         return None
-    if any(x["no"] == m.group(1) for x in found["modules"]):
+    from .layouts import ROMAN
+    no = str(ROMAN.get(m.group(1).upper(), m.group(1)))
+    if any(x["no"] == no for x in found["modules"]):
         return None
     title, h = m.group(2), (
         re.search(r"contact hours\s*:\s*(\d*)", m.group(2), re.I)
         or re.search(r"\(?\s*(\d+)\s*(hours?|hrs?)\.?\s*\)?", m.group(2), re.I))
     if h:
         title = title.replace(h.group(0), " ")
-    row = {"no": m.group(1), "title": _one(title).strip(" -:\u2013"), "hours": h.group(1) if h else "", "topics": _one(rest)}
+    row = {"no": no, "title": _one(title).strip(" -:\u2013"), "hours": h.group(1) if h else "", "topics": _one(rest)}
     found["modules"].append(row)
     return row
 
@@ -737,6 +761,10 @@ def read_document(contents, filename):
         for kind, b in blocks:
             seen = True
             if kind == "t":
+                layouts.facts("\n".join(" | ".join(dict.fromkeys(_one(c) for c in r if c)) for r in b), found["course"])
+                if layouts.books(b, found, books) or layouts.modules(b, found):
+                    module, want, state["fresh"] = None, "", False
+                    continue
                 books, module, want = "", None, ""
                 _table(b, found, state, not is_pdf)
                 state["fresh"] = True
@@ -745,6 +773,7 @@ def read_document(contents, filename):
                 state["fresh"] = False
             t = _one(b)
             layouts.line(b, found, state)
+            layouts.facts(t, found["course"])
             if want:
                 found["course"][want] = found["course"][want] or t
                 want = ""
@@ -757,7 +786,7 @@ def read_document(contents, filename):
             if state.get("part") in ("description", "objective"):
                 books, module = "", None
                 continue
-            if re.match(r"(text|reference)s?\s*(books?|s)?\b.{0,25}:?$", t, re.I) and len(t) < 45:
+            if re.match(r"(text|reference)s?\s*(books?|s)?\b.{0,32}:?$", t, re.I) and len(t) < 45:
                 books, module = ("Text Book" if t.lower().startswith("text") else "Reference Book"), None
                 continue
             if _MODULE.match(t):
@@ -766,7 +795,9 @@ def read_document(contents, filename):
             if re.match(r"(session|assessment|course outcome|syllabus|program|mapping|co-)", t, re.I) and len(t) < 90:
                 books, module = "", None
             elif books:
-                found["books"].append({"kind": books, "title": re.sub(r"^\d+\s*[.)]\s*", "", t)})
+                m = re.match(r"([TRW])B?\s*-?\s*\d{1,2}\b[\s.:)-]*", t)
+                found["books"].append({"kind": {"T": "Text Book", "R": "Reference Book"}.get(m.group(1), books) if m else books,
+                                       "title": t[m.end():] if m else re.sub(r"^\d+\s*[.)]\s*", "", t)})
             elif module:
                 module["topics"] = (module["topics"] + ", " + t).strip(", ")
             else:
@@ -801,8 +832,11 @@ def read_document(contents, filename):
 
 def _module_no(text, modules):
     """A module's number, from its number or from its (sometimes cut) title."""
-    if re.fullmatch(r"(module)?\s*0*\d{1,2}", text, re.I):
-        return str(int(re.search(r"\d+", text).group()))
+    from .layouts import ROMAN
+    m = re.fullmatch(r"(?:module|unit)?\s*[-:\u2013]?\s*0*(\d{1,2}|[IVX]{1,4})\s*[.:)]?", text, re.I) or \
+        re.match(r"(?:module|unit)\s*[-:\u2013]?\s*0*(\d{1,2}|[IVX]{1,4})\b", text, re.I)
+    if m and (m.group(1).isdigit() or m.group(1).upper() in ROMAN):
+        return str(ROMAN.get(m.group(1).upper()) or int(m.group(1)))
     n = re.match(r"0*(\d{1,2})\s*\.", text)  # "2. Functions", as the Word file here prints it
     if n and any(m["no"] == n.group(1) for m in modules):
         return n.group(1)
@@ -914,9 +948,9 @@ def make_docx(d):
             s["pedagogy"], s["co"], s["mode"]] for s in d["sessions"]], [40, 17, 55, 50, 55, 17, 33])
     heading("Assessment Plan")
     cos = [o["code"] for o in d["cos"]]
-    table(["S.No.", "Assessment Instrument", "Weightage", "Dimension", "When"] + cos,
-          [[a["code"], a["name"], a["weight"], a["dimension"], a["when"]] + [a["co"].get(k, "-") for k in cos] for a in d["assessments"]],
-          [20, 75, 24, 38, 30] + [80 / max(1, len(cos))] * len(cos))
+    table(["S.No.", "Assessment Instrument", "Weightage", "Dimension", "When", "COs Assessed"] + cos,
+          [[a["code"], a["name"], a["weight"], a["dimension"], a["when"], a["cos"]] + [a["co"].get(k, "-") for k in cos] for a in d["assessments"]],
+          [20, 60, 24, 36, 27, 30] + [70 / max(1, len(cos))] * len(cos))
     para(f"Real-world Application Assessment : {c['real_world']}", before=8)
     para(f"Use of AI in the Course : {c['ai_use']}")
     buf = io.BytesIO()

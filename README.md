@@ -15,12 +15,23 @@ The Office's first login is in `instance\first-login.txt`; the file is deleted w
 3. **TLEPs**: how far each department is, each department's analysis, the checklist, approve or send back.
 
 ## What happens to a TLEP
-1. The department fills it or uploads a file. It cannot be submitted while anything is missing.
+1. The department fills it or uploads a file. It can be submitted with empty boxes, after a warning; the 53 points
+   show them as not met. A wrong value (marks that do not add up, for example) must be corrected first.
 2. On submitting, the 53 points are checked at once (`tlep/review.py`). What a TLEP cannot show by itself (approved lists,
    Bloom's levels, number of COs and sessions for the credits) is left for the Office.
-3. The Office sees it within 20 seconds, on any open page (`static/live.js`), under **Waiting for you**.
-4. The Office answers the rest, then approves it or sends it back. The department is told on its open page.
+3. The Office sees it within 20 seconds, on any open page, under **Waiting for you**.
+4. The Office answers the rest, then approves it or sends it back. An approval can be undone; a mail that failed can go again.
+   The department is told on its open page.
 5. **Report to share** gives a report of a TLEP or of a department. Its link opens without a login until it is stopped. No email address is in it.
+
+## The screens
+They are in `frontend/` (React). After a change there: `cd frontend`, `npm install` (first time), `npm run build`. The portal serves
+`frontend/dist`. What the screens ask the portal for is in `tlep/api.py`; the shared reports are in `tlep/reports.py`.
+
+## Reading an uploaded file
+`tlep/form.py` and `tlep/layouts.py` read it. The University's Word format says which COs an assessment measures ("COs assessed"),
+not the marks of each. So the marks for each CO are optional; when given, they must add up to the weightage. A value is never made up:
+what the file does not say is left empty for the department.
 
 ## Settings
 - Links: set `PUBLIC_URL` to the portal's address. Without it a link has the address the Office opened the portal with; `localhost` opens on this computer only.

@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, ArrowRight, Building2, CheckCircle2, ClipboardCheck, Inbox, Search, X } from "lucide-react";
 import { api, fmtWhen } from "@/lib/api";
-import { useApp } from "@/components/AppShell";
+import { useApp, useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
@@ -24,7 +24,9 @@ export default function OfficeHomePage() {
   const [find, setFind] = React.useState("");
   const [filter, setFilter] = React.useState<FilterKey>("all");
 
-  React.useEffect(() => { api<OfficeHome>("/api/office/home").then(setData); }, []);
+  const load = () => api<OfficeHome>("/api/office/home").then(setData).catch(() => { /* the next news tries again */ });
+  React.useEffect(() => { load(); }, []);
+  useNews(load);
 
   if (!data) return <div className="py-12 text-sm text-slate-500">Loading Office dashboard…</div>;
 

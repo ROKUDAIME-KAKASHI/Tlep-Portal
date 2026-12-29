@@ -13,6 +13,9 @@ export interface Term {
   name: string;
 }
 
+/** Something the portal says about what it has just done. */
+export interface Message { kind: "success" | "info" | "warning" | "error"; text: string; }
+
 export class ApiError extends Error {
   status: number;
   data: Record<string, unknown>;

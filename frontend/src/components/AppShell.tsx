@@ -24,11 +24,39 @@ export function useApp() {
   return React.useContext(AppContext);
 }
 
+/** The page around a shared report: the University's name, no menu and no login. */
+export function PublicPage({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen">
+      <div className="border-b border-[#dce3ee] bg-white">
+        <div className="mx-auto flex min-h-14 w-[min(1000px,calc(100%-2rem))] items-center gap-2.5 py-2 font-bold tracking-tight text-[#0b244f]">
+          <img src="/jain-logo.png" alt="JAIN University" className="h-7 w-auto" />
+          <span className="border-l border-slate-200 pl-2.5">Teaching Learning Evaluation Plan</span>
+        </div>
+      </div>
+      <main className="mx-auto w-[min(1000px,calc(100%-2rem))] py-6 pb-16">{children}</main>
+    </div>
+  );
+}
+
+/** Runs `fn` when the portal's news has changed: a TLEP came in, was approved or was sent back. */
+export function useNews(fn: () => void) {
+  const last = React.useRef(fn);
+  last.current = fn;
+  React.useEffect(() => {
+    const on = () => last.current();
+    window.addEventListener("tlep-news", on);
+    return () => window.removeEventListener("tlep-news", on);
+  }, []);
+}
+
+// what was already told, and to whom: kept here because each page brings its own AppShell
+let told: { who: string; keys: Set<string> } | null = null;
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, refreshUser, toast } = useApp();
   const nav = useNavigate();
   const [waiting, setWaiting] = React.useState(user?.waiting || 0);
-  const seen = React.useRef<Set<string> | null>(null);
 
   React.useEffect(() => { setWaiting(user?.waiting || 0); }, [user?.waiting]);
 
@@ -42,19 +70,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         const res = await api<{ count?: number; items: { key: string; text: string; url: string }[] }>("/api/news");
         if (!alive) return;
         if (typeof res.count === "number") setWaiting(res.count);
-        if (seen.current) {
-          for (const it of res.items) {
-            if (!seen.current.has(it.key)) {
-              toast(it.text, "info", () => nav(it.url.replace(/#.*$/, "")));
-            }
-          }
+        const keys = new Set(res.items.map((i) => i.key));
+        if (told?.who === user.username) {
+          const before = told.keys, fresh = res.items.filter((i) => !before.has(i.key));
+          for (const it of fresh) toast(it.text, "info", () => nav(it.url.replace(/#.*$/, "")));
+          if (fresh.length || keys.size !== before.size) window.dispatchEvent(new Event("tlep-news"));
         }
-        seen.current = new Set(res.items.map((i) => i.key));
+        told = { who: user.username, keys };
       } catch { /* retry next tick */ }
     };
     poll();
     const id = window.setInterval(poll, 20000);
-    return () => { alive = false; window.clearInterval(id); };
+    document.addEventListener("visibilitychange", poll);
+    return () => { alive = false; window.clearInterval(id); document.removeEventListener("visibilitychange", poll); };
   }, [user, nav, toast]);
 
   async function signOut() {

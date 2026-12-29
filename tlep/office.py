@@ -1,6 +1,4 @@
 """The Office's pages: how far each department is, the checklist, approve or send back, course lists and logins."""
-import secrets
-
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from . import TERM
@@ -9,7 +7,7 @@ from . import mailer
 from . import review as V
 from .auth import me, needs, set_login
 from .db import dump, log, now, one, rows, run
-from .dept import course, department, form_page, save_contacts, tlep_report, typed, word
+from .dept import course, department, form_page, save_contacts, typed, word
 
 bp = Blueprint("office", __name__, url_prefix="/office")
 
@@ -53,59 +51,6 @@ def dept_report(dept):
             sems.setdefault(s["semester"], []).extend(s["rows"])
     return {"dept": dept, "programmes": programmes, "n": C.total(p["n"] for p in programmes),
             "sems": [(s, C.count(r)) for s, r in sorted(sems.items()) if r], "unmet": C.unmet(r for s in sems.values() for r in s)}
-
-
-# ---- reports, and the links that open them without a login
-def _share(kind, ref):
-    s = one("SELECT * FROM shares WHERE kind=? AND ref=?", kind, ref)
-    return s and {**s, "url": (current_app.config["PUBLIC_URL"] or request.host_url.rstrip("/")) + url_for("office.shared", token=s["token"])}
-
-
-@bp.route("/department/<code>/report")
-@needs("office")
-def dept_report_page(code):
-    return render_template("report/department.html", share=_share("dept", code), kind="dept", ref=code, **dept_report(department(code)))
-
-
-@bp.route("/department/<code>/tlep/<int:key>/report")
-@needs("office")
-def report(code, key):
-    row = course(code, key)
-    if not row["review"]:
-        abort(404)
-    return render_template("report/tlep.html", share=_share("tlep", str(key)), kind="tlep", ref=key, **tlep_report(row))
-
-
-@bp.post("/share")
-@needs("office")
-def share():
-    """Make the report's link, or stop it. A link made again is a new one."""
-    kind, ref = request.form.get("kind"), typed("ref")
-    if kind == "dept":
-        back = url_for("office.dept_report_page", code=department(ref)["code"])
-    else:
-        row = one("SELECT id, dept FROM tleps WHERE id=? AND review IS NOT NULL", ref) or abort(404)
-        kind, back = "tlep", url_for("office.report", code=row["dept"], key=row["id"])
-    if request.form.get("what") == "stop":
-        run("DELETE FROM shares WHERE kind=? AND ref=?", kind, ref)
-        flash("The link is stopped. It no longer opens.", "success")
-    else:
-        run("INSERT OR IGNORE INTO shares VALUES (?,?,?,?,?)", secrets.token_urlsafe(18), kind, ref, now(), me()["name"])
-        flash("The link is ready. Anyone who has it can read this report without a login.", "success")
-    log(me()["username"], "report link stopped" if request.form.get("what") == "stop" else "report link made", f"{kind} {ref}")
-    return redirect(back)
-
-
-@bp.route("/shared/<token>")
-def shared(token):
-    """A report opened by its link: read only, as it is now, with no email address."""
-    s = one("SELECT * FROM shares WHERE token=?", token) or abort(404)
-    if s["kind"] == "dept":
-        page = render_template("report/department.html", public=True, **dept_report(department(s["ref"])))
-    else:
-        row = one("SELECT * FROM tleps WHERE id=? AND review IS NOT NULL", s["ref"]) or abort(404)
-        page = render_template("report/tlep.html", public=True, **tlep_report(row))
-    return page, {"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
 
 
 # ---- one TLEP

@@ -1,7 +1,8 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck, Download, Eye, Mail } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck, Download, Eye, Mail, Share2 } from "lucide-react";
 import { api, fmtWhen } from "@/lib/api";
+import { useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
@@ -21,7 +22,9 @@ export default function OfficeDeptPage() {
   const [data, setData] = React.useState<DeptData | null>(null);
   const [filter, setFilter] = React.useState("all");
 
-  React.useEffect(() => { api<DeptData>(`/api/office/department/${code}`).then(setData); }, [code]);
+  const load = () => api<DeptData>(`/api/office/department/${code}`).then(setData).catch(() => { /* the next news tries again */ });
+  React.useEffect(() => { load(); }, [code]);
+  useNews(load);
 
   if (!data) return <div className="py-12 text-sm text-slate-500">Loading department…</div>;
 
@@ -34,6 +37,9 @@ export default function OfficeDeptPage() {
           <Link to="/office" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600"><ArrowLeft className="h-3.5 w-3.5" /> All departments</Link>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{data.dept.name}</h1>
           <p className="text-sm text-slate-500">{data.dept.code} · {data.dept.campus}</p>
+          <Link to={`/office/department/${data.dept.code}/report`} className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+            <Share2 className="h-3.5 w-3.5" /> Report to share
+          </Link>
         </div>
         <div className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs ${missingEmail ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-700"}`}>
           {missingEmail ? <AlertTriangle className="h-4 w-4 text-amber-600" /> : <Mail className="h-4 w-4 text-slate-400" />}

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, redirect, request, send_file, send_from_directory, session
+from flask import Blueprint, current_app, get_flashed_messages, jsonify, redirect, request, send_file, send_from_directory, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import STATES, TERM
@@ -14,6 +14,7 @@ from . import dept as D
 from . import form as F
 from . import mailer
 from . import office as O
+from . import reports as R
 from . import review as V
 from .db import dump, log, now, one, rows, run
 
@@ -88,6 +89,11 @@ def spa(path=""):
         return _err("Not found.", 404)
     if not DIST.exists():
         return "Frontend not built yet. Run `npm run build` in frontend/.", 404
+    if path.startswith("office/shared/"):     # a report's link: the page is there only while the link is on
+        found = one("SELECT 1 FROM shares WHERE token=?", path.removeprefix("office/shared/"))
+        r = send_from_directory(DIST, "index.html")
+        r.headers.update({"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
+        return r, 200 if found else 404
     target = DIST / path
     if path and target.is_file():
         return send_from_directory(DIST, path)
@@ -203,9 +209,11 @@ def dept_open():
     dept, programmes = D.department(), D._programmes()
     was = {k: (request.form.get(k) or "").strip()[:200] for k in ("programme", "course", "semester", "course_code", "course_title")}
     key, wrong = D._open(dept, programmes, was)
+    said = [{"kind": kind, "text": text} for kind, text in get_flashed_messages(with_categories=True)]
     if not key:
-        return _err(wrong, 400)
-    return jsonify(ok=True, id=key)
+        more = {"need": "semester", "course_code": was["course_code"], "course_title": was["course_title"]} if wrong == D.ASK_SEMESTER else {}
+        return _err(wrong, 400, **more)
+    return jsonify(ok=True, id=key, messages=said)
 
 
 @bp.get("/api/dept/programme/<code>")
@@ -251,9 +259,10 @@ def dept_submit(key):
 @_need("department")
 def dept_reopen(key):
     row = D.course(A.me()["dept"], key)
-    if row["sent_at"] and not row["approved_at"]:
-        run("UPDATE tleps SET sent_at=NULL, sent_by=NULL, rev=rev+1 WHERE id=? AND approved_at IS NULL", key)
-        log(A.me()["username"], "TLEP reopened", f"{row['programme']} {row['course_code']}")
+    if not run("UPDATE tleps SET sent_at=NULL, sent_by=NULL, rev=rev+1 WHERE id=? AND sent_at IS NOT NULL AND approved_at IS NULL", key):
+        return _err("An approved TLEP cannot be changed. Ask the Office to send it back." if row["approved_at"]
+                    else "This TLEP is already open for editing. Please reload.", 409)
+    log(A.me()["username"], "TLEP reopened", f"{row['programme']} {row['course_code']}")
     return jsonify(ok=True)
 
 
@@ -263,7 +272,9 @@ def dept_remove(key):
     row = D.course(A.me()["dept"], key)
     if row["sent_at"]:
         return _err("A submitted TLEP cannot be removed.", 409)
-    run("DELETE FROM tleps WHERE id=?", key)
+    if not run("DELETE FROM tleps WHERE id=? AND sent_at IS NULL", key):
+        return _err("A submitted TLEP cannot be removed.", 409)
+    R.stop("tlep", key)
     log(A.me()["username"], "TLEP removed", f"{row['programme']} {row['course_code']}")
     return jsonify(ok=True)
 
@@ -296,6 +307,85 @@ def office_tlep(code, key):
                    points=points, statuses=V.STATUSES, spec=_spec(),
                    gaps=F.gaps(data), checks=D.wrong_in(data, dept),
                    word_url=f"/office/department/{code}/tlep/{key}/word")
+
+
+def _mail(row, spoc, hod, text):
+    """Mail the reasons to the SPOC with the HoD in copy, and keep how it went. "" or why it did not go."""
+    portal = current_app.config["PUBLIC_URL"]
+    why = mailer.send(spoc, hod, f"TLEP sent back: {row['course_code']} {row['course_title']}",
+                      f"Dear SPOC,\n\n{text}\n\nOffice of Academic Affairs" + (f"\n{portal}" if portal else ""))
+    run("UPDATE tleps SET returned=json_set(returned, '$.mail', json(?)) WHERE id=? AND returned IS NOT NULL", dump({"at": now(), "why": why}), row["id"])
+    return why
+
+
+@bp.post("/api/office/department/<code>/tlep/<int:key>/mail")
+@_need("office")
+def office_mail_again(code, key):
+    """The mail of a TLEP already sent back, once more: it did not go, or an address was wrong."""
+    dept, row, body = D.department(code), D.course(code, key), request.get_json(silent=True) or {}
+    if C.state(row) != "returned" or str(body.get("rev")) != str(row["rev"]):
+        return _err("This TLEP has changed since you opened it. Nothing was sent. Please reload.", 409)
+    spoc, hod = str(body.get("spoc") or "").strip()[:200], str(body.get("hod") or "").strip()[:200]
+    text = str(body.get("text") or "").strip()[:8000]
+    wrong = D.save_contacts(dept, spoc, hod) or ("" if text else "Write the reasons.")
+    if wrong:
+        return _err(wrong, 400)
+    run("UPDATE tleps SET returned=json_set(returned, '$.text', ?) WHERE id=? AND rev=?", text, key, row["rev"])
+    why = _mail(row, spoc, hod, text)
+    log(A.me()["username"], "TLEP mailed again", f"{code} {row['programme']} {row['course_code']}" + (" (mail failed)" if why else ""))
+    return jsonify(ok=True, mail_error=why, message=f"The mail did not go: {why}" if why else "Mailed to the SPOC, with the HoD in copy.")
+
+
+@bp.post("/api/office/department/<code>/tlep/<int:key>/unapprove")
+@_need("office")
+def office_unapprove(code, key):
+    """An approval taken back: the TLEP waits for the Office again, with its checklist as it was."""
+    row, body = D.course(code, key), request.get_json(silent=True) or {}
+    if not run("UPDATE tleps SET approved_at=NULL, approved_by=NULL WHERE id=? AND rev=? AND approved_at IS NOT NULL", key, body.get("rev")):
+        return _err("This TLEP has changed since you opened it. Please reload.", 409)
+    log(A.me()["username"], "TLEP approval undone", f"{code} {row['programme']} {row['course_code']}")
+    return jsonify(ok=True, message=f"The approval of {row['course_code']} is undone. It is waiting for you again.")
+
+
+# ---- reports, and the links that open them without a login
+@bp.get("/api/office/report/<kind>/<ref>")
+@_need("office")
+def office_report(kind, ref):
+    of = R.find(kind, ref)
+    if not of:
+        return _err("There is no report here yet. A TLEP has one after it is submitted.", 404)
+    return jsonify(ok=True, report=R.department(of) if kind == "dept" else R.tlep(of), link=R.link(kind, ref),
+                   back=f"/office/department/{of['code'] if kind == 'dept' else of['dept'] + '/tlep/' + str(of['id'])}")
+
+
+@bp.post("/api/office/report/<kind>/<ref>/link")
+@_need("office")
+def office_report_link(kind, ref):
+    """Body {on}: make the report's link, or stop it."""
+    if not R.find(kind, ref):
+        return _err("There is no report here yet.", 404)
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    url = R.make(kind, ref, A.me()["name"]) if on else R.stop(kind, ref)
+    log(A.me()["username"], "report link made" if on else "report link stopped", f"{kind} {ref}")
+    return jsonify(ok=True, link=url or "")
+
+
+@bp.get("/api/dept/tlep/<int:key>/report")
+@_need("department")
+def dept_report(key):
+    row = D.course(A.me()["dept"], key)
+    if not row["review"]:
+        return _err("There is no report here yet. It is made when the TLEP is submitted.", 404)
+    return jsonify(ok=True, report=R.tlep(row), back=f"/department/tlep/{key}")
+
+
+@bp.get("/api/shared/<token>")
+def shared(token):
+    """A report opened by its link: read only, as it is now."""
+    report = R.shared(token)
+    r = jsonify(ok=True, report=report) if report else jsonify(ok=False, error="This link has been stopped, or it is not complete.")
+    r.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return r, 200 if report else 404
 
 
 @bp.post("/api/office/department/<code>/tlep/<int:key>/review")
@@ -332,12 +422,10 @@ def office_review(code, key):
             if wrong:
                 return _err(wrong, 400)
             back = {"at": now(), "by": who, "text": msg}
-            run("UPDATE tleps SET returned=?, sent_at=NULL, approved_at=NULL, approved_by=NULL, rev=rev+1 WHERE id=? AND rev=?",
-                dump(back), key, row["rev"])
-            portal = current_app.config["PUBLIC_URL"]
-            why = mailer.send(spoc, hod, f"TLEP sent back: {row['course_code']} {row['course_title']}",
-                              f"Dear SPOC,\n\n{msg}\n\nOffice of Academic Affairs" + (f"\n{portal}" if portal else ""))
-            run("UPDATE tleps SET returned=json_set(returned, '$.mail', json(?)) WHERE id=?", dump({"at": now(), "why": why}), key)
+            if not run("""UPDATE tleps SET returned=?, sent_at=NULL, approved_at=NULL, approved_by=NULL, rev=rev+1
+                          WHERE id=? AND rev=? AND sent_at IS NOT NULL AND approved_at IS NULL""", dump(back), key, row["rev"]):
+                return _err("This TLEP has changed since you opened it. Nothing was sent. Please reload.", 409)
+            why = _mail(row, spoc, hod, msg)
             log(A.me()["username"], "TLEP sent back", f"{code} {row['programme']} {row['course_code']}")
             return jsonify(ok=True, returned=True, mail_error=why,
                            message=f"{row['course_code']} sent back." + (f" Mail did not go: {why}" if why else " Mail sent to SPOC."))

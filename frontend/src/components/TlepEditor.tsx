@@ -17,7 +17,7 @@ export interface TlepData {
   modules: { no: string; title: string; hours: string; topics: string }[];
   books: { kind: string; title: string }[];
   sessions: { module: string; session: string; topic: string; references: string; pedagogy: string; co: string; mode: string }[];
-  assessments: { code: string; name: string; weight: string; dimension: string; when: string; co: Record<string, string> }[];
+  assessments: { code: string; name: string; weight: string; dimension: string; when: string; cos: string; co: Record<string, string> }[];
 }
 export interface TlepSpec {
   course: [string, string, boolean][];
@@ -127,7 +127,7 @@ export function TlepEditor({
   const errFor = (p: string) => checks.find((c) => c.path === p)?.text;
 
   const doneCount = spec.sections.filter(([k]) => !gaps.some((g) => g.section === k) && !checks.some((c) => c.section === k)).length;
-  const caRows = data.assessments.filter((r) => !/\b(ESE|UE)\b|end[ -]sem/i.test(`${r.code} ${r.name}`));
+  const caRows = data.assessments.filter((r) => !/\b(ESE|UE|SEE|ESA|SEA)\b|end[ -]*(sem|term)/i.test(`${r.code} ${r.name}`));
   const caSum = caRows.reduce((a, r) => a + num(r.weight), 0);
   const caMax = num(data.course.ca_max), ueMax = num(data.course.ue_max);
   const caOk = !caMax || Math.abs(caSum - caMax) < 0.01;
@@ -388,12 +388,14 @@ export function TlepEditor({
                 <div className="text-lg font-bold text-[#0b244f] tabular-nums">{data.assessments.length}</div>
               </div>
             </div>
+            <p className="text-xs text-slate-500">Say which COs each assessment measures. The marks for each CO are optional; if you give them, they must add up to the weightage.</p>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="w-full min-w-[1240px] text-sm">
                 <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500">
                   <tr>
-                    <th className="w-20 px-2 py-2">No.</th><th className="px-2 py-2">Instrument</th><th className="w-20 px-2 py-2">Weight</th>
+                    <th className="w-20 px-2 py-2">No.</th><th className="min-w-[220px] px-2 py-2">Instrument</th><th className="w-20 px-2 py-2">Weight</th>
                     <th className="w-40 px-2 py-2">Dimension</th><th className="w-28 px-2 py-2">When</th>
+                    <th className="w-36 px-2 py-2">COs assessed</th>
                     {data.cos.map((c) => <th key={c.code} className="w-16 px-1.5 py-2 text-center">{c.code}</th>)}
                     <th className="w-20 px-2 py-2 text-center">CO sum</th>{!readOnly && <th className="w-10" />}
                   </tr>
@@ -401,7 +403,7 @@ export function TlepEditor({
                 <tbody className="divide-y divide-slate-100">
                   {data.assessments.map((r, i) => {
                     const w = num(r.weight), cs = Object.values(r.co || {}).reduce((a, b) => a + num(b), 0);
-                    const ok = !w || Math.abs(cs - w) < 0.01;
+                    const ok = !w || Math.abs(cs - w) < 0.01; // marks for each CO are optional
                     return (
                       <tr key={i} className="align-middle">
                         <td className="px-1.5 py-2"><Input value={r.code} readOnly={readOnly} onChange={(e) => update((d) => { d.assessments[i].code = e.target.value; })} /></td>
@@ -409,6 +411,7 @@ export function TlepEditor({
                         <td className="px-1.5 py-2"><Input value={r.weight} readOnly={readOnly} className={`tabular-nums ${gapCls(`assessments.${i}.weight`)}`} onChange={(e) => update((d) => { d.assessments[i].weight = e.target.value; })} /></td>
                         <td className="px-1.5 py-2"><Input value={r.dimension} readOnly={readOnly} list="dims-list" className={gapCls(`assessments.${i}.dimension`)} onChange={(e) => update((d) => { d.assessments[i].dimension = e.target.value; })} /></td>
                         <td className="px-1.5 py-2"><Input value={r.when} readOnly={readOnly} placeholder="Week 6" className={gapCls(`assessments.${i}.when`)} onChange={(e) => update((d) => { d.assessments[i].when = e.target.value; })} /></td>
+                        <td className="px-1.5 py-2"><Input value={r.cos || ""} readOnly={readOnly} placeholder="CO1, CO2" aria-label="COs assessed" className={gapCls(`assessments.${i}.cos`)} onChange={(e) => update((d) => { d.assessments[i].cos = e.target.value; })} /></td>
                         {data.cos.map((c) => (
                           <td key={c.code} className="px-1 py-2">
                             <Input value={r.co?.[c.code] || ""} readOnly={readOnly} className="px-1.5 text-center tabular-nums"
@@ -418,7 +421,7 @@ export function TlepEditor({
                         <td className="px-2 py-2 text-center">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
                             !cs ? "bg-slate-100 text-slate-500" : ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
-                          }`}>{cs}{w ? `/${w}` : ""}</span>
+                          }`}>{cs ? `${cs}${w ? `/${w}` : ""}` : "–"}</span>
                         </td>
                         {!readOnly && <td className="px-1"><Button variant="ghost" size="icon" onClick={() => update((d) => { d.assessments.splice(i, 1); })}><Trash2 className="h-3.5 w-3.5 text-red-600" /></Button></td>}
                       </tr>
@@ -448,13 +451,13 @@ export function TlepEditor({
     modules: [{ label: "Add module", fn: (d) => d.modules.push({ no: String(nextNum(d.modules, "no")), title: "", hours: "", topics: "" }) }],
     books: [{ label: "Add book", fn: (d) => d.books.push({ kind: "Text Book", title: "" }) }],
     sessions: [{ label: "Add session", fn: (d) => { const l = d.sessions[d.sessions.length - 1]; d.sessions.push({ module: l?.module || "", session: String(nextNum(d.sessions, "session")), topic: "", references: "", pedagogy: "", co: "", mode: "" }); } }],
-    assessments: [{ label: "Add assessment", fn: (d) => d.assessments.push({ code: `CA-${nextNum(d.assessments, "code", "CA")}`, name: "", weight: "", dimension: "", when: "", co: {} }) }],
+    assessments: [{ label: "Add assessment", fn: (d) => d.assessments.push({ code: `CA-${nextNum(d.assessments, "code", "CA")}`, name: "", weight: "", dimension: "", when: "", cos: "", co: {} }) }],
   };
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
       {/* Grouped Sticky Sidebar */}
-      <aside className="sticky top-[72px] rounded-xl border border-[#dce3ee] bg-white p-3 shadow-xs">
+      <aside className="top-[72px] lg:sticky rounded-xl border border-[#dce3ee] bg-white p-3 shadow-xs">
         <div className="mb-3 border-b border-slate-100 px-1 pb-2.5">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#0b244f]">
             <span>{doneCount} of {spec.sections.length} done</span>
@@ -496,7 +499,7 @@ export function TlepEditor({
       </aside>
 
       {/* Main Editor Column */}
-      <div className="grid gap-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         {!readOnly && onUpload && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce3ee] bg-white px-5 py-3.5 shadow-xs">
             <div>

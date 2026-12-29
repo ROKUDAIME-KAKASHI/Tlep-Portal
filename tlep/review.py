@@ -35,7 +35,7 @@ _LEAD = re.compile(r"^(?:CO\s*0*\d{1,2}\s*[:.\-\u2013]?\s*|(?:the\s+)?(?:student
 HOURS_A_CREDIT = 30  # notional hours, as in the Office's TLEP checker
 _EXPERIENTIAL = re.compile(r"experien|field\s*(work|visit|trip)|industrial visit|internship", re.I)
 _CLASS_ASSESSMENT = re.compile(r"\b(CA|CIA|IA|UT|quiz|internal\s+test|class\s+test|unit\s+test|mid[- ]?term|written\s+test|viva|assessment)\b", re.I)
-_SUMMATIVE = re.compile(r"\b(ESE|UE)\b|end[ -]sem", re.I)
+_SUMMATIVE = tf.FINAL_EXAM
 
 
 def _names(items, most=6):
@@ -82,7 +82,7 @@ def review(d, facts, sure=True):
     ca = [r for r in d["assessments"] if not _SUMMATIVE.search(r["code"] + " " + r["name"])]
     mapped = [r for r in cos if r["po"]]
     found = tf.gaps(d)
-    wrong = tf.checks(d, require_co_marks=sure)
+    wrong = tf.checks(d)
 
     # ---- completeness
     for n in (1, 3, 8):  # department, semester and year: the TLEP is filed under them
@@ -145,7 +145,7 @@ def review(d, facts, sure=True):
     box(24, "real_world", "Real-world application assessment")
     ue = [label for k, label in (("ue_max", "UE maximum marks"), ("ue_pass", "UE passing marks"),
                                  ("question_paper_marks", "marks for question paper")) if not c[k]]
-    if not sure and c["ue_max"] and float(tf.number(c["ue_max"]) or 0) == 0:
+    if tf.number(c["ue_max"]) == "0":
         put(25, "na", "100% continuous assessment (UE maximum marks is 0).")
     elif len(ue) == 3:
         missing(25, "Nothing is given for the end-semester examination.")
@@ -258,6 +258,26 @@ def review(d, facts, sure=True):
         why = ([f"No date or week for {_names(late)}"] if late else []) + ([f"No session in the plan names {_names(lost)}"] if (sure or late) and lost else [])
         put(50, "partially" if why else "yes", "; ".join(why) + "." if why else "")
     person(51)
+    if sure:  # needed boxes that no point names: each is told under the nearest one, so that none goes unseen
+        def also(n, note):
+            was, said, _ = out[n]
+            put(n, "no" if was == "no" else "partially", " ".join(x for x in (said, note) if x))
+        if re.fullmatch(tf.LTP, c["ltpe"]):
+            also(10, "The E of L-T-P-E is not given.")
+        if not c["contact_hours"]:
+            also(10, "Contact hours is not filled.")
+        if not c["passing_marks"]:
+            also(22, "Course passing marks (%) is not filled.")
+        bad = [r["code"] for r in cos if not r["level"]]
+        if bad:
+            also(38, f"No Bloom's level is chosen for {_names(bad)}.")
+        for sec, name in (("modules", "Course contents"), ("books", "Books and references")):
+            bad = [g["text"] for g in found if g["section"] == sec]
+            if bad:
+                also(21, f"{name}: {'; '.join(bad[:3])}{' and more' if len(bad) > 3 else ''}.")
+        bad = [r["code"] or r["name"] or "one row" for r in rows if not r["cos"] and not r["co"]]
+        if bad and cos:
+            also(51, f"COs assessed is not filled for {_names(bad)}.")
     box(52, "ai_use", "Use of AI in the course")
     skills = [r for r in d["activities"] if r["skill"]]
     put(53, "yes") if skills else missing(53, "No skill is given in the pedagogy, skill and dimension mapping.")
