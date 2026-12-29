@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}TLEP{% endblock %}
+
+{% block header %}
+<div class="page-head">
+      <div class="crumbs">{{ dept.name }}</div>
+      <h1>Teaching Learning Evaluation Plan</h1>
+      <p>{{ term.year }} · {{ term.name }}</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="tlep-totals tiles">
+  <div><b data-count>{{ n.returned }}</b><span>Sent back</span><small>correct and submit again</small></div>
+  <div><b data-count>{{ n.draft }}</b><span>In progress</span><small>being filled</small></div>
+  <div><b data-count>{{ n.submitted }}</b><span>With the Office</span><small>submitted and checked</small></div>
+  <div><b data-count>{{ n.approved }}</b><span>Approved</span><small>of {{ n.all }} course{{ 's' if n.all != 1 }}</small></div>
+</div>
+{% macro card(r) %}
+<a class="work is-{{ r.state }}" href="{{ url_for('dept.tlep', key=r.id) }}">
+  <span class="work-top"><strong>{{ r.course_code }}</strong><span class="pill {{ {'submitted': 'pill-warn', 'returned': 'pill-err', 'draft': 'pill-progress'}[r.state] }}">{{ 'With the Office' if r.state == 'submitted' else states[r.state] }}</span></span>
+  <span class="work-name">{{ r.course_title }}</span>
+  <span class="small muted">{{ r.programme }} · Semester {{ r.semester }}</span>
+  {% if r.state == 'submitted' and r.score %}{% set score = r.score %}{% include "_score.html" %}
+  {% else %}<span class="work-do">{% if r.todo %}{{ r.todo }} to complete{% elif r.state == 'returned' %}See the reasons{% else %}Ready to submit{% endif %} <svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></span>{% endif %}
+</a>{% endmacro %}
+{% if doing or away %}<h2 class="tlep-h">Your TLEPs now</h2><div class="works">{% for r in doing + away %}{{ card(r) }}{% endfor %}</div>{% endif %}
+{% if choices %}
+<section class="panel">
+  <div class="panel-head"><h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"></use></svg>Fill a TLEP</h3></div>
+  <form class="tlep-add" method="post" enctype="multipart/form-data" id="tlep-add">
+    <label class="is-wide">Programme
+      <select name="programme" id="ta-prog" required>
+        <option value="">Choose the programme</option>
+        {% for p in programmes %}<option value="{{ p.code }}"{% if typed.programme == p.code %} selected{% endif %}>{{ p.name }} ({{ p.code }})</option>{% endfor %}
+      </select></label>
+    <label class="is-wide">Course
+      <select name="course" id="ta-course" required disabled><option value="">Choose the programme first</option></select></label>
+    <div class="tlep-other" id="ta-other" hidden>
+      <label>Semester <select name="semester" id="ta-sem"></select></label>
+      <label>Course code <input type="text" name="course_code" maxlength="40" value="{{ typed.course_code }}"></label>
+      <label class="is-wide">Course title <input type="text" name="course_title" maxlength="200" value="{{ typed.course_title }}"></label>
+    </div>
+    <label class="is-file">TLEP document, if you have one <input type="file" name="file" accept=".docx,.doc,.pdf,.xlsx,.xlsm" aria-describedby="ta-file"></label>
+    <button class="btn" type="submit" id="ta-go"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>Open the TLEP</button>
+    <p class="small muted" id="ta-file">You can type the TLEP, or choose its Word, PDF or Excel file and the form is filled from it.</p>
+    <p class="small muted" id="ta-note" role="status"></p>
+  </form>
+</section>
+<script type="application/json" id="ta-data">{{ choices|tojson }}</script>
+<script type="application/json" id="ta-typed">{{ typed|tojson }}</script>
+{% endif %}
+
+<details class="panel fold"{% if not dept.spoc or not dept.hod %} open{% endif %}>
+  <summary class="panel-head"><h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-mail"></use></svg>Email for the Office's reply</h3><span class="small muted">{{ dept.spoc + ' · ' + dept.hod if dept.spoc and dept.hod else 'Needed before you submit' }}</span></summary>
+  <form class="tlep-add" method="post" action="{{ url_for('dept.contacts') }}">
+    <label class="is-wide">Department SPOC's email <input type="email" name="spoc" maxlength="200" required value="{{ dept.spoc }}"></label>
+    <label class="is-wide">HoD's email <input type="email" name="hod" maxlength="200" required value="{{ dept.hod }}"></label>
+    <button class="btn btn-ghost" type="submit">Save</button>
+    <p class="small muted">If a TLEP is sent back, the reasons are mailed to the SPOC, with the HoD in copy. Both are needed before you submit.</p>
+  </form>
+</details>
+
+<div class="tlep-h prog-head"><h2><svg class="ico ico-sm" aria-hidden="true"><use href="#i-graduation-cap"></use></svg>Programmes</h2>{% if programmes|length > 5 %}<input type="search" id="prog-find" placeholder="Find a programme" aria-label="Find a programme">{% endif %}</div>
+<div class="prog-list">
+  {% for p in programmes %}
+  {% set sent = p.n.submitted + p.n.approved %}
+  <a class="prog-row is-{{ 'new' if p.n.new == p.n.all else 'done' if p.n.approved == p.n.all else 'progress' }}" href="{{ url_for('dept.programme', code=p.code) }}">
+    <span class="prog-code mono">{{ p.code }}</span>
+    <span class="prog-name">{{ p.name }}</span>
+    <span class="prog-progress">
+      <span class="prog-bar"><i style="width:{{ (sent * 100 / p.n.all)|round|int if p.n.all else 0 }}%"></i></span>
+      <small>{{ sent }}/{{ p.n.all }} submitted</small></span>
+    <span class="prog-state">{% if p.n.returned %}{{ p.n.returned }} sent back{% elif p.n.approved %}{{ p.n.approved }} approved{% elif not p.n.all %}No courses yet{% endif %}</span>
+    <span class="prog-go" aria-hidden="true"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span>
+  </a>
+  {% else %}
+  <p class="muted">No programmes yet. Please ask the Office to add them.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var find = document.getElementById("prog-find");
+  if (find) find.addEventListener("input", function () {
+    var w = find.value.trim().toLowerCase();
+    document.querySelectorAll(".prog-row").forEach(function (r) { r.hidden = !!w && r.textContent.toLowerCase().indexOf(w) < 0; });
+  });
+  var add = document.getElementById("tlep-add");
+  if (add) add.addEventListener("submit", function () {
+    var b = document.getElementById("ta-go"); b.classList.add("busy");
+    b.textContent = add.querySelector("[type=file]").files.length ? "Reading the document…" : "Opening…";
+  });
+  window.addEventListener("pageshow", function () { var b = document.getElementById("ta-go"); if (b) { b.classList.remove("busy"); b.textContent = "Open the TLEP"; } });
+})();
+</script>
+{% if choices %}
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("ta-data").textContent), typed = JSON.parse(document.getElementById("ta-typed").textContent);
+  var prog = document.getElementById("ta-prog"), course = document.getElementById("ta-course"), other = document.getElementById("ta-other"),
+      sem = document.getElementById("ta-sem"), note = document.getElementById("ta-note");
+  function option(value, text) { var o = document.createElement("option"); o.value = value; o.textContent = text; return o; }
+  function courses() {
+    var sems = data[prog.value];
+    course.textContent = ""; sem.textContent = ""; note.textContent = "";
+    course.disabled = !sems;
+    if (!sems) { course.append(option("", "Choose the programme first")); return types(); }
+    course.append(option("", "Choose the course"));
+    var none = [];
+    sems.forEach(function (s) {
+      sem.append(option(s.semester, "Semester " + s.semester));
+      if (!s.courses.length) { none.push(s.semester); return; }
+      var g = document.createElement("optgroup");
+      g.label = "Semester " + s.semester + " · Batch " + s.batch;
+      s.courses.forEach(function (c) { g.append(option(c.code, c.code + " " + c.title + (c.state ? " (" + c.state + ")" : ""))); });
+      course.append(g);
+    });
+    course.append(option("other", "My course is not in this list"));
+    note.textContent = none.length ? "There is no course list yet for semester " + none.join(", ") + ": choose “My course is not in this list”." : "";
+    types();
+  }
+  function types() {
+    var on = course.value === "other";
+    other.hidden = !on;
+    other.querySelectorAll("input,select").forEach(function (el) { el.disabled = !on; el.required = on; });
+  }
+  prog.addEventListener("change", courses);
+  course.addEventListener("change", types);
+  courses();
+  if (typed.course && !course.disabled) { course.value = typed.course; types(); if (typed.semester) sem.value = typed.semester; }
+})();
+</script>
+{% endif %}
+{% endblock %}

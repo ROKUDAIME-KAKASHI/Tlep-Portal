@@ -1,0 +1,2815 @@
+[
+ {
+  "code": "AD-KCH",
+  "name": "Department of Art and Design",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "Kochi Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BSINTD",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Interior Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAHDCD",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Communication Design / User Interface and User Experience / Film Making / Fashion Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BACOMD",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Communication Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAUIUX",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in User Interface and User Experience",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAFLMK",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Film Making",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAFADS",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Fashion Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MADCMD",
+    "name": "Master of Arts in Communication Design / Fashion Design / Film and Media",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MACOMD",
+    "name": "Master of Arts in Communication Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAUIUX",
+    "name": "Master of Arts in User Interface and User Experience",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAFLMK",
+    "name": "Master of Arts in Film Making",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MADFAD",
+    "name": "Master of Arts in Fashion Design",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "AD-YLH",
+  "name": "Department of Art and Design",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "Yelahanka Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BSINTD",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Interior Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAHDCD",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Communication Design / User Interface and User Experience / Film Making / Fashion Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BACOMD",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Communication Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAUIUX",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in User Interface and User Experience",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAFLMK",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Film Making",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAFADS",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Fashion Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BFACOM",
+    "name": "Bachelor of Fine Arts (Honours) with specialisation in Applied Art / Painting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BFAADA",
+    "name": "Bachelor of Fine Arts (Honours) in Applied Art",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BFAPNT",
+    "name": "Bachelor of Fine Arts (Honours) in Painting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MADCMD",
+    "name": "Master of Arts in Communication Design / Fashion Design / Film and Media",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MACOMD",
+    "name": "Master of Arts in Communication Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAUIUX",
+    "name": "Master of Arts in User Interface and User Experience",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAFLMK",
+    "name": "Master of Arts in Film Making",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MADFAD",
+    "name": "Master of Arts in Fashion Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSDCOM",
+    "name": "Master of Science in Product Design / Interaction Design / Transportation Design / Brand Identity and Visual Communication Design)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSBVCD",
+    "name": "Master of Science in Brand Identity and Visual Communication Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSITRD",
+    "name": "Master of Science in Interaction Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSPRDD",
+    "name": "Master of Science in Product Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSTRND",
+    "name": "Master of Science in Transportation Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MFACOM",
+    "name": "Master of Fine Arts in Applied Art / Painting",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MFAADA",
+    "name": "Master of Fine Arts in Applied Art",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MFAPNT",
+    "name": "Master of Fine Arts in Painting",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSINTD",
+    "name": "Master of Science in Interior Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BACDAV",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Communication Design - Animation and VFX",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BACDUX",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Communication Design - UI UX",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAFLMD",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Film and Media",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAGADD",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Interactive Game Art, Design and Development",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BFAPGA",
+    "name": "Bachelor of Fine Arts (Honours) in Generative Art",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MADFMM",
+    "name": "Master of Arts (Film and Media)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MADCGD",
+    "name": "Master of Arts (Communication Design - Graphic Design)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MADCAX",
+    "name": "Master of Arts (Communication Design - Animation and VFX)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MADUIX",
+    "name": "Master of Arts (Communication Design - UI UX)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAUIUE",
+    "name": "Master of Arts (User Interface and User Experience)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAGADD",
+    "name": "Master of Arts (Interactive Game Art, Design and Development)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAFM01",
+    "name": "Master of Arts (Film Making)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MFAPGA",
+    "name": "Master of Fine Arts (Generative Art)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BDES01",
+    "name": "Bachelor of Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MDES01",
+    "name": "Master of Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MDHUCD",
+    "name": "Master of Design (with specialisation in Human Centred Design)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "AE-JGC",
+  "name": "Department of Aerospace Engineering",
+  "school": "School of Aerospace Engineering",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTANTE",
+    "name": "Bachelor of Technology (Aeronautical Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTARSE",
+    "name": "Bachelor of Technology (Aerospace Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "MTADYN",
+    "name": "Master of Technology (Aerodynamic Engineering)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MTAEPT",
+    "name": "Master of Technology (Aerospace Propulsion Technology)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MTAESD",
+    "name": "Master of Technology (Aerospace Structures and Design)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "AHS-KCH",
+  "name": "Department of Allied Healthcare and Sciences",
+  "school": "School of Allied Healthcare and Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": false,
+  "programmes": []
+ },
+ {
+  "code": "AHS-TSS",
+  "name": "SSER",
+  "school": "School of Sports Science & Research",
+  "campus": "The Sports School",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BPHEDS",
+    "name": "Bachelor of Physical Education and Sports (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSPSCI",
+    "name": "Bachelor of Sports Science (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MPHEDS",
+    "name": "Master of Physical Education and Sports",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSAPSS",
+    "name": "Master of Science in Applied Sports Science",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "AHS-WHF",
+  "name": "Department of Allied Healthcare and Sciences",
+  "school": "School of Allied Healthcare and Sciences",
+  "campus": "Whitefield Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BSAOTT",
+    "name": "Bachelor in Anaesthesia and Operation Theatre Technology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCBIO",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Cancer Biology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCRTE",
+    "name": "Bachelor of Science (Cardiac Technology)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSNTDI",
+    "name": "Bachelor of Nutrition and Dietetics (Honours)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSMEIT",
+    "name": "Bachelor in Medical Radiology and Imaging Technology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSNMDT",
+    "name": "Bachelor of Science (Nuclear Medicine Technology)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BPTBPT",
+    "name": "Bachelor of Physiotherapy",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSOPTO",
+    "name": "Bachelor of Optometry (B.Optom.)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMLBSC",
+    "name": "Bachelor of Medical Laboratory Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BPSYCH",
+    "name": "Bachelor in Psychology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSCERT",
+    "name": "Master of Science in Clinical Embryology and Assisted Reproductive Technology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSNTDI",
+    "name": "Master of Nutrition and Dietetics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSHOAD",
+    "name": "Master of Science in Hospital Administration",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSMMSC",
+    "name": "Master of Science (Molecular Medicine) with specialisations in i) Cancer Biology and ii) Stem Cell and Regenerative Medicine",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSVRIM",
+    "name": "Master of Science in Virology and Immunology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BAOTTB",
+    "name": "Bachelor in Anesthesia and Operation Theatre Technology (B.AOTT) NCAHP",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BNDIE1",
+    "name": "Bachelor of Nutrition and Dieteics (Honours)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMRITB",
+    "name": "Bachelor in Medical Radiology and Imaging Technology (BMRIT) NCAHP",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSURPT",
+    "name": "Bachelor of Science (Urology and Reproductive Technology)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSRSCT",
+    "name": "Bachelor of Science (Respiratory Care Technology)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BOCCTH",
+    "name": "Bachelor of Occupational Therapy",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MNDIE1",
+    "name": "Master of Nutrition and Dieteics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSCBIO",
+    "name": "Master of Science (Cancer Biology)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSMMCB",
+    "name": "Master of Science in Molecular Medicine with Specialization in 1. Cancer Biology 2. Stem Cell and Regenerative Medicine",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "AVR-JYN",
+  "name": "Department of Animation and Virtual Reality",
+  "school": "School of Computer Science & Information Technology",
+  "campus": "Jayanagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSANIM",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Animation",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSGAMG",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Gaming",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCVCM",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Visual Communication",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSANIM",
+    "name": "Master of Science in Animation and Game Art",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSHAVU",
+    "name": "Bachelor of Science (Honour/ Honours with Research) in Animation with Minor in VFX or UI/UX Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSDLFM",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Digital Filmmaking",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSGUUD",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Gaming with Minor in UI/UX Design or AR/VR",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSVCAB",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Visual Communication with Minor in Advrtising and Brand Communication or Digital Marketing",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "BG-JCR",
+  "name": "Department of Biotechnology and Genetics",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSMRSC",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Marine Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSBIOT",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Biotechnology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSBTECO",
+    "name": "Master of Science in Biotechnology",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "MSBTEC",
+    "name": "Master of Science in Biotechnology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSGENE",
+    "name": "Master of Science in Genetics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSBCGB",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Biochemistry, Genetics and Biotechnology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSBBGD",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Biotechnology with Minor in Biochemistry/ Genetics/ Data Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSBIBM",
+    "name": "Mater of Science in Biotechnology with Specialization in Industrial Biotechnology / Medical Biotechnology (One Year)",
+    "last_semester": 2,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "BG-KCH",
+  "name": "Department of Biotechnology and Genetics",
+  "school": "School of Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSMRSC",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Marine Science",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CB-JCR",
+  "name": "Department of Chemistry and Biochemistry",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "MSBCHM",
+    "name": "Master of Science in Biochemistry",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSCMBG",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Computational Biology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCHEM",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Chemistry",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSBCHM",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Biochemistry",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSCHEM",
+    "name": "Master of Science in Chemistry",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSBBMB",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Biochemistry with Minor in Bioinformatics/ Microbiology/ Biotechnology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCBDS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Computational Biology with Minor in Data Science/ Computer Science/ Chemistry",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCBPR",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Chemistry with Minor in Biotechnogy/ Physics/ Renewable Energy",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CB-KCH",
+  "name": "Department of Chemistry and Biochemistry",
+  "school": "School of Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": []
+ },
+ {
+  "code": "CE-JGC",
+  "name": "Department of Civil Engineering",
+  "school": "School of Engineering & Technology",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTCVES",
+    "name": "Bachelor of Technology (Civil Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCIVE",
+    "name": "Bachelor of Technology (Civil Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCIEG",
+    "name": "Bachelor of Technology (Civil Engineering) with specialisation in Environmental Geotechnology",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCICT",
+    "name": "Bachelor of Technology (Civil Engineering) with specialisation in Construction Technology",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "MTCVSE",
+    "name": "Master of Technology (Civil Engineering - Structural Engineering)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MTCVEN",
+    "name": "Master of Technology (Civil Engineering)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CERS-KCH",
+  "name": "CeRSSE",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "JP Nagar Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "MAPSIR",
+    "name": "Master of Arts (Political Science and International Relations) CeRSSE",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "COMM-JYN",
+  "name": "Department of Commerce",
+  "school": "School of Commerce",
+  "campus": "Jayanagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BCMREG",
+    "name": "Bachelor of Commerce (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHCOF",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Corporate Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHFBA",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Finance and Business Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHFAT",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Finance and Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHFTC",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Financial Technologies",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHIFA",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in International Finance and Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHLSM",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Logistics and Supply Chain Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHRKM",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Risk Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHCAC",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Corporate Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHSGF",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Strategic Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHAPF-AE",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Applied Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHBAF-AE",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Banking and Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MCMREG",
+    "name": "Master of Commerce",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCMREGO",
+    "name": "Master of Commerce",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "MCMFIA",
+    "name": "Master of Commerce in Financial Analysis",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCMIFA",
+    "name": "Master of Commerce in International Finance and Accounting",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCINBF",
+    "name": "Master of Commerce in Banking and Finance",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCOY01",
+    "name": "Master of Commerce (One Year Program)",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "BCBFBS",
+    "name": "Bachelor of Commerce (Honours/ Honours with Research) in Banking and Finance - BFSI Sector Skill Council of India",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAFGT",
+    "name": "Bachelor of Commerce (Honours/ Honours with Research) in Applied Finance - Grant Thornton Bharat LLP",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "COMM-KCH",
+  "name": "Department of Commerce",
+  "school": "School of Commerce",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BCMREG",
+    "name": "Bachelor of Commerce (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHFBA",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Finance and Business Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHFTC",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Financial Technologies",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHIFA",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in International Finance and Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHLSM",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Logistics and Supply Chain Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHRKM",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Risk Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHCAC",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Corporate Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCHSGF",
+    "name": "Bachelor of Commerce (Honours / Honours with Research) in Strategic Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MCMREG",
+    "name": "Master of Commerce",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCMIFA",
+    "name": "Master of Commerce in International Finance and Accounting",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CSE-JGC",
+  "name": "Department of Computer Science and Engineering",
+  "school": "School of Computer Science and Engineering",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTCSES",
+    "name": "Bachelor of Technology (Computer Science and Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSCE",
+    "name": "Bachelor of Technology (Computer Science and Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSAD",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Artificial Intelligence and Data Engineering",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSAM",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Artificial Intelligence and Machine Learning",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSIS",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Cloud Technology and Information Security",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSCT",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Cloud Technology and Mobile Application",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSBC",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Blockchain Technology",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSPS",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Cyber Physical Systems",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSAO",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in AI Driven DevOps",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCPWC",
+    "name": "Bachelor of Technology (Computer Science and Engineering) <in Association with PWC>",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCGAI",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in GenAI",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCESE",
+    "name": "Bachelor of Technology (Computer Engineering - Software Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSBS",
+    "name": "Bachelor of Technology (Computer Science and Business Systems)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSAI",
+    "name": "Bachelor of Technology (Computer Science and Engineering - Artificial Intelligence)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSCS",
+    "name": "Bachelor of Technology (Computer Science and Engineering - Cyber Security)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCDSC",
+    "name": "Bachelor of Technology (Computer Science and Engineering - Data Science)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCIOT",
+    "name": "Bachelor of Technology (Computer Science and Engineering - IoT)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "MTARIN",
+    "name": "Master of Technology (Artificial Intelligence)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MTCSCE",
+    "name": "Master of Technology (Computer Science and Engineering)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MTCYSE",
+    "name": "Master of Technology (Cyber Security)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MTDASC",
+    "name": "Master of Technology (Data Sciences)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CSE-KCH",
+  "name": "Department of Computer Science and Engineering",
+  "school": "School of Computer Science and Engineering",
+  "campus": "Kochi Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTCSES",
+    "name": "Bachelor of Technology (Computer Science and Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSCE",
+    "name": "Bachelor of Technology (Computer Science and Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCSAM",
+    "name": "Bachelor of Technology (Computer Science and Engineering) with specialisation in Artificial Intelligence and Machine Learning",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTCDSC",
+    "name": "Bachelor of Technology (Computer Science and Engineering - Data Science)",
+    "last_semester": 8,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CSI-JYN",
+  "name": "Department of Computer Science and IT",
+  "school": "School of Computer Science & Information Technology",
+  "campus": "Jayanagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BCACOM",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in i Generative AI (GUVI-HCL Partnered) ii Artificial Intelligence and Machine Learning iii Full Stack Development iv Cybersecurity (EC Council partnered) v Cloud Computing vi Data Analytics vii BCA - General",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAREG",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAAIN",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Artificial Intelligence and Machine Learning",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCACYS",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Cyber Security",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCADAA",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Data Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAITH",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in IT for Healthcare",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAGAI",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Generative Artificial Intelligence",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAFSD",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Full Stack Development",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCACLC",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Cloud Computing",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAREG-AE",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCSIT",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Computer Science and IT",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MCACOM",
+    "name": "Master of Computer Applications with specialisation in 1. Artificial Intelligence and Machine Learning 2. Information Security Management Services 3. Storage and Cloud Technology 4. Cyber Security 5. MCA Regular",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCAREG",
+    "name": "Master of Computer Applications",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCAIML",
+    "name": "Master of Computer Applications (with specialisation in Artificial Intelligence and Machine Learning)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCAISM",
+    "name": "Master of Computer Applications (with specialisation in Information Security Management Services)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCASCT",
+    "name": "Master of Computer Applications (with specialisation in Storage and Cloud Technology)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCACYS",
+    "name": "Master of Computer Applications (with specialisation in Cyber Security)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSCSIT",
+    "name": "Master of Science in Computer Science and Information Technology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSCFSD",
+    "name": "Master of Science in Full Stack Development",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BCACIS",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Cloud Technology and Information Security",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAIMA",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Information Security and Mobile Applications",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAIOT",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Internet of Things and Services",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAMCT",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Mobile Applications and Cloud Technology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAGH1",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) - GUVI-HCL",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "CSI-KCH",
+  "name": "Department of Computer Science and IT",
+  "school": "School of Computer Science & Information Technology",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BCACOM",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in i Generative AI (GUVI-HCL Partnered) ii Artificial Intelligence and Machine Learning iii Full Stack Development iv Cybersecurity (EC Council partnered) v Cloud Computing vi Data Analytics vii BCA - General",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAREG",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCAAIN",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Artificial Intelligence and Machine Learning",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCACYS",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Cyber Security",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BCADAA",
+    "name": "Bachelor of Computer Applications (Honours / Honours with Research) with specialisation in Data Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCSIT",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Computer Science and IT",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MCACOM",
+    "name": "Master of Computer Applications with specialisation in 1. Artificial Intelligence and Machine Learning 2. Information Security Management Services 3. Storage and Cloud Technology 4. Cyber Security 5. MCA Regular",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCAREG",
+    "name": "Master of Computer Applications",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCAIML",
+    "name": "Master of Computer Applications (with specialisation in Artificial Intelligence and Machine Learning)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MCACYS",
+    "name": "Master of Computer Applications (with specialisation in Cyber Security)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "DAMS-JCR",
+  "name": "Department of Data Analytics and Mathematical Science",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSHDSA",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Data Science and Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSDSCA",
+    "name": "Master of Science in Data Science and Analytics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSDSAE",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Data Science and Analytics with Minor in Economics/ Digital Business/ Bioinformatics",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "DAMS-KCH",
+  "name": "Department of Data Analytics and Mathematical Science",
+  "school": "School of Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSHDSA",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Data Science and Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSDSCA",
+    "name": "Master of Science in Data Science and Analytics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSDSAE",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Data Science and Analytics with Minor in Economics/ Digital Business/ Bioinformatics",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "DESI-KCH",
+  "name": "Department of Design",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "Kochi Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BDSCOM",
+    "name": "Bachelor of Design with specialisation in Communication Design / Interaction Design / Product Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BDCMDS",
+    "name": "Bachelor of Design (with specialisation in Communication Design)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MDSCOM",
+    "name": "Master of Design with specialisation in Product Design / User Experience Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MDPRDS",
+    "name": "Master of Design with specialisation in Product Design)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "DESI-YLH",
+  "name": "Department of Design",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "Yelahanka Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BDSCOM",
+    "name": "Bachelor of Design with specialisation in Communication Design / Interaction Design / Product Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BDCMDS",
+    "name": "Bachelor of Design (with specialisation in Communication Design)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BDINDS",
+    "name": "Bachelor of Design (with specialisation in Interaction Design)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BDPRDS",
+    "name": "Bachelor of Design (with specialisation in Product Design)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MDSCOM",
+    "name": "Master of Design with specialisation in Product Design / User Experience Design",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MDPRDS",
+    "name": "Master of Design with specialisation in Product Design)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MDUEDS",
+    "name": "Master of Design (with specialisation in User Experience Design)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MDHUCD",
+    "name": "Master of Design (with specialisation in Human Centred Design)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MDPDUE",
+    "name": "Master of Design with specialization in Product Design/ User Experience Design",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "ECE-JGC",
+  "name": "Department of Electronics and Communication Engineering",
+  "school": "School of Engineering & Technology",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTECES",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTECOE",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTEIOT",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering) with specialisation in Embedded Systems and IIOT",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTECSC",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering) with specialisation in System on Chip",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTECWT",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering) with specialisation in Wireless Technologies",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTECVD",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering) with specialisation in VLSI Technology",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTECRB",
+    "name": "Bachelor of Technology (Electronics and Communication Engineering) with specialisation in Robotics",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "MTEMST",
+    "name": "Master of Technology (VLSI and Embedded Systems Design)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "ECON-JYN",
+  "name": "Department of Economics",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Jayanagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAHECO",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Economics and Data Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAAPECO",
+    "name": "Master of Arts in Applied Econometrics",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "MAECON",
+    "name": "Master of Arts in Economics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BAEDAC",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Economics and Data Analytics with Chartered Economist (Ch.E) Program from AAFM, USA",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAEPP1",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Economics and Public Policy",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAECO1",
+    "name": "Master of Arts (Econometrics)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "ECON-KCH",
+  "name": "Department of Economics",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAHECO",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Economics and Data Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAECON",
+    "name": "Master of Arts in Economics",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "EEE-JGC",
+  "name": "Department of Electrical and Electronics Engineering",
+  "school": "School of Engineering & Technology",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTEEES",
+    "name": "Bachelor of Technology (Electrical and Electronics Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTELEE",
+    "name": "Bachelor of Technology (Electrical and Electronics Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTEEMS",
+    "name": "Bachelor of Technology (Electrical and Electronics Engineering) with specialisation in Electric Mobility and Smart Systems",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTEEIM",
+    "name": "Bachelor of Technology (Electrical and Electronics Engineering) with specialisation in IoT Energy Management",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTEEEV",
+    "name": "Bachelor of Technology (Electrical and Electronics Engineering) with specialisation in Electric Vehicles",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTEEMT",
+    "name": "Bachelor of Technology (Electrical and Electronics Engineering) with specialisation in Microgrid Technologies",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "MTEEEG",
+    "name": "Master of Technology (Electric Vehicle Technology)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "FS-JCR",
+  "name": "Department of Forensic Science",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSRFSC",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Forensic Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSHFSC",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Applied Forensic Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "PGDCIS",
+    "name": "Post Graduate Diploma in Cyber Security and Internal Security",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "MSDFIS",
+    "name": "Master of Science in Digital Forensics and Information Security",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSFCSCO",
+    "name": "Master of Science in Forensic Science",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "MSFCSC",
+    "name": "Master of Science in Forensic Science",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSFSCS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Forensic Science with Minor in Cyber Security/ Fraud Examination and Forensic Accounting/ Psychology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSFSOY",
+    "name": "Master of Science (Forensic Science) (One year Program)",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "PCSHS1",
+    "name": "PGD in Cyber Security and Homeland Security",
+    "last_semester": 2,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "FS-KCH",
+  "name": "Department of Forensic Science",
+  "school": "School of Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSHFSC",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Applied Forensic Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSFCSC",
+    "name": "Master of Science in Forensic Science",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "FT-JGC",
+  "name": "Department of Food Technology",
+  "school": "School of Engineering & Technology",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "MTFDTE",
+    "name": "Master of Technology (Food Technology)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "HSS-JYN",
+  "name": "Department of Humanities & Social Sciences",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Jayanagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAJRNL",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Journalism",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BASCLG",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Sociology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAPSYG",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Psychology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAPSIR",
+    "name": "Master of Arts in Political Science and International Relations",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MAJCRP",
+    "name": "Master of Arts in Jainology and Comparative Religion Philosophy",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BAPEHR",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Psychology, Communicative English, HRM and Employee Relations",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAELPJ",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in English Literature, Psychology and Journalism",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAPYSE",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Psychology, Sociology and Economics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAEDHM",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in English with Minor in Digital Humanities/ Mass Communication/ Journalism",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BASPEH",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Sociology with Minor in Psychology/ Economics/ Human Resources",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAPSHR",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Psychology with Minor in Sociology/ Human Resources/ Economics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAJSDM",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Journalism with Minor in Sociology/ Digital Media/ Communicative English",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "HSS-KCH",
+  "name": "Department of Humanities & Social Sciences",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": []
+ },
+ {
+  "code": "ID-JPN",
+  "name": "Department of Interior Design",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "JP Nagar Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BSINTD",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Interior Design",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSINTD",
+    "name": "Master of Science in Interior Design",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "ISE-JGC",
+  "name": "Department of Information Science and Engineering",
+  "school": "School of Computer Science and Engineering",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTINSE",
+    "name": "Bachelor of Technology (Information Science and Engineering)",
+    "last_semester": 8,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "JAIN-KCH",
+  "name": "Jainology",
+  "school": "School of Design, Media and Creative Arts",
+  "campus": "Lalbagh Campus",
+  "credit_rule": false,
+  "programmes": []
+ },
+ {
+  "code": "JMC-KCH",
+  "name": "Department of Journalism and Mass Communication",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAJMCN",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Journalism and Mass Communication",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAVCAI",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Visual Communication and Creative AI",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAJMCN",
+    "name": "Master of Arts in Journalism and Mass Communication",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "JMC-LBG",
+  "name": "Department of Journalism and Mass Communication",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Lalbagh Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAJMCN",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Journalism and Mass Communication",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BAVCAI",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in Visual Communication and Creative AI",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAJMCN",
+    "name": "Master of Arts in Journalism and Mass Communication",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "LANG-JYN",
+  "name": "Department of Languages",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Jayanagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAENGL",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in English",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAENGL",
+    "name": "Master of Arts in English",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "LANG-KCH",
+  "name": "Department of Languages",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BAENGL",
+    "name": "Bachelor of Arts (Honours / Honours with Research) in English",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MAENGL",
+    "name": "Master of Arts in English",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "LAW-SHR",
+  "name": "Department of Law",
+  "school": "School of Law",
+  "campus": "Sheshadri Road Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "LLMCOM",
+    "name": "Master of Laws - LL.M. with specialisation in 1. Criminal Law and Criminal Justice; 2. Intellectual property Law and Development; 3. Corporate and Commercial Law; 4. Constitutional Law and Administrative Law",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "LLMCLJ",
+    "name": "Master of Laws - LL.M. (with specialisation in Criminal Law and Criminal Justice)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "LLMIPL",
+    "name": "Master of Laws - LL.M. (with specialisation in Intellectual property Law and Development)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "LLMCCL",
+    "name": "Master of Laws - LL.M. (with specialisation in Corporate and Commercial Law)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "LLMCAL",
+    "name": "Master of Laws - LL.M. (with specialisation in Constitutional Law and Administrative Law)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BALLBH",
+    "name": "Bachelor of Arts and Bachelor of Laws (Honours) - B.A. LL.B. (Hons.)",
+    "last_semester": 10,
+    "courses": []
+   },
+   {
+    "code": "BBALLB",
+    "name": "Bachelor of Business Administration and Bachelor of Laws (Honours) - B.B.A. LL.B. (Hons.)",
+    "last_semester": 10,
+    "courses": []
+   },
+   {
+    "code": "LLBHON",
+    "name": "Bachelor of Laws (Honours) - LL.B. (Hons.)",
+    "last_semester": 10,
+    "courses": []
+   },
+   {
+    "code": "MLCLAL",
+    "name": "Master of Law (Constitutional Law and Administrative Law)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "MB-JCR",
+  "name": "Department of Microbiology and Botany",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSMICB",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Microbiology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSMICB",
+    "name": "Master of Science in Microbiology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSCMBT",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Chemistry, Microbiology and Biotechnology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSMBBD",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Microbilogy with Minor in Biochemistry/ Biotechnolgy/ Data Science",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "ME-JGC",
+  "name": "Department of Mechanical Engineering",
+  "school": "School of Engineering & Technology",
+  "campus": "Jain Global Campus",
+  "credit_rule": false,
+  "programmes": [
+   {
+    "code": "BTMECS",
+    "name": "Bachelor of Technology (Mechanical Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTMECE",
+    "name": "Bachelor of Technology (Mechanical Engineering)",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTMEMT",
+    "name": "Bachelor of Technology (Mechanical Engineering) with specialisation in Mechatronics",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTMERI",
+    "name": "Bachelor of Technology (Mechanical Engineering) with specialisation in Robotics and Industrial Automation",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTMEMH",
+    "name": "Bachelor of Technology (Mechanical Engineering) with specialisation in Smart and Hybrid Vehicle Technology",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "BTMERB",
+    "name": "Bachelor of Technology (Mechanical Engineering) with specialisation in Robotics",
+    "last_semester": 8,
+    "courses": []
+   },
+   {
+    "code": "MTENEM",
+    "name": "Master of Technology (Energy and Environmental Management)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "MS-CBS-SHR",
+  "name": "Department of Management Studies (PG)",
+  "school": "CMS Business School",
+  "campus": "Sheshadri Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "MBACOM",
+    "name": "Master of Business Administration with specialisation in 1. Aviation and Aerospace Management 2. Business Analytics 3. Digital Business and Marketing 4. Entrepreneurship and New Venture Creation 5. Family Business Management 6. Finance and Business Analytics 7. Finance and Human Resource Management 8. Finance 9. Human Resource Management 10. International Finance and Accounting 11. Logistics and Supply Chain Management 12. Luxury and Fashion Management 13. Marketing and Business Analytics 14. Marketing and Finance 15. Marketing and Human Resource Management 16. Marketing 17. Marketing - Logistics and Supply Chain Management 18. Sports Management 19. Systems and Operations Management 20. Human Resource Management and Business Analytics 21. Finance - Entrepreneurship and New Venture Creation 22. Marketing - Entrepreneurship and New Venture Creation 23. Human Resource Management - Entrepreneurship and New Venture Creation 24. Aviation and Aerospace - Logistics and Supply Chain Management 25. Marketing - Aviation and Aerospace Management 26. Human Resource - Aviation and Aerospace Management 27. Master of Business Administration < for Working Professionals >",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAAVM",
+    "name": "Master of Business Administration (with specialisation in Aviation and Aerospace Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBABFA",
+    "name": "Master of Business Administration (with specialisation in Banking Finance and Allied Services)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBABUA",
+    "name": "Master of Business Administration (with specialisation in Business Analytics)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBADIB",
+    "name": "Master of Business Administration (with specialisation in Digital Business and Marketing)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBADGM",
+    "name": "Master of Business Administration (with specialisation in Digital Marketing)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAENV",
+    "name": "Master of Business Administration (with specialisation in Entrepreneurship and New Venture Creation)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAFBM",
+    "name": "Master of Business Administration (with specialisation in Family Business Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAFBA",
+    "name": "Master of Business Administration (with specialisation in Finance and Business Analytics)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAFHR",
+    "name": "Master of Business Administration (with specialisation in Finance and Human Resource Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAFIN",
+    "name": "Master of Business Administration (with specialisation in Finance)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAHRM",
+    "name": "Master of Business Administration (with specialisation in Human Resource Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAIFA",
+    "name": "Master of Business Administration (with specialisation in International Finance and Accounting)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBALSC",
+    "name": "Master of Business Administration (with specialisation in Logistics and Supply Chain Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBALFM",
+    "name": "Master of Business Administration (with specialisation in Luxury and Fashion Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMBA",
+    "name": "Master of Business Administration (with specialisation in Marketing and Business Analytics)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMAF",
+    "name": "Master of Business Administration (with specialisation in Marketing and Finance)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMHR",
+    "name": "Master of Business Administration (with specialisation in Marketing and Human Resource Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMAR",
+    "name": "Master of Business Administration (with specialisation in Marketing)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMLS",
+    "name": "Master of Business Administration (with specialisation in Marketing - Logistics and Supply Chain Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBASPM",
+    "name": "Master of Business Administration (with specialisation in Sports Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBASOM",
+    "name": "Master of Business Administration (with specialisation in Systems and Operations Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAHBA",
+    "name": "Master of Business Administration (with specialisation in Human Resource Management and Business Analytics)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAFEV",
+    "name": "Master of Business Administration (with specialisation in Finance - Entrepreneurship and New Venture Creation)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMEV",
+    "name": "Master of Business Administration (with specialisation in Marketing - Entrepreneurship and New Venture Creation)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAHEV",
+    "name": "Master of Business Administration (with specialisation in Human Resource Management - Entrepreneurship and New Venture Creation)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAALS",
+    "name": "Master of Business Administration (with specialisation in Aviation and Aerospace - Logistics and Supply Chain Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMAM",
+    "name": "Master of Business Administration (with specialisation in Marketing - Aviation and Aerospace Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAHAM",
+    "name": "Master of Business Administration (with specialisation in Human Resource - Aviation and Aerospace Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAWPR",
+    "name": "Master of Business Administration < for Working Professionals >",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "PGDASM",
+    "name": "Post Graduate Diploma in Aerospace Safety Management and Accident Investigation",
+    "last_semester": 2,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "MS-KCH",
+  "name": "Department of Management Studies",
+  "school": "CMS Business School",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BBACOM",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in 1. Branding and Advertising 2. Entrepreneurship 3. Events, Entertainment and Media Management 4. Finance and Accounting 5. Sports Management 6. Strategic Finance 7. Business Analytics 8. Travel and Tourism 9. Business Analytics and Intelligence 10. Digital Business 11. Global Business 12. Corporate",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAREG",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBABAV",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Branding and Advertising",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAFIA",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Finance and Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBASMN",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Sports Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBABUA",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Business Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBATTU",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Travel and Tourism",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBABAI",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Business Analytics and Intelligence",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBADGB",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Digital Business",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MBACOM",
+    "name": "Master of Business Administration with specialisation in 1. Aviation and Aerospace Management 2. Business Analytics 3. Digital Business and Marketing 4. Entrepreneurship and New Venture Creation 5. Family Business Management 6. Finance and Business Analytics 7. Finance and Human Resource Management 8. Finance 9. Human Resource Management 10. International Finance and Accounting 11. Logistics and Supply Chain Management 12. Luxury and Fashion Management 13. Marketing and Business Analytics 14. Marketing and Finance 15. Marketing and Human Resource Management 16. Marketing 17. Marketing - Logistics and Supply Chain Management 18. Sports Management 19. Systems and Operations Management 20. Human Resource Management and Business Analytics 21. Finance - Entrepreneurship and New Venture Creation 22. Marketing - Entrepreneurship and New Venture Creation 23. Human Resource Management - Entrepreneurship and New Venture Creation 24. Aviation and Aerospace - Logistics and Supply Chain Management 25. Marketing - Aviation and Aerospace Management 26. Human Resource - Aviation and Aerospace Management 27. Master of Business Administration < for Working Professionals >",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBABUA",
+    "name": "Master of Business Administration (with specialisation in Business Analytics)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAFHR",
+    "name": "Master of Business Administration (with specialisation in Finance and Human Resource Management)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAIFA",
+    "name": "Master of Business Administration (with specialisation in International Finance and Accounting)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMAF",
+    "name": "Master of Business Administration (with specialisation in Marketing and Finance)",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MBAMHR",
+    "name": "Master of Business Administration (with specialisation in Marketing and Human Resource Management)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "MS-LBG",
+  "name": "Department of Management Studies (UG)",
+  "school": "CMS Business School",
+  "campus": "Lalbagh Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BBACOM",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in 1. Branding and Advertising 2. Entrepreneurship 3. Events, Entertainment and Media Management 4. Finance and Accounting 5. Sports Management 6. Strategic Finance 7. Business Analytics 8. Travel and Tourism 9. Business Analytics and Intelligence 10. Digital Business 11. Global Business 12. Corporate",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAREG",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research)",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBABAV",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Branding and Advertising",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAENT",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Entrepreneurship",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAEEM",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Events, Entertainment and Media Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAFIA",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Finance and Accounting",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBASMN",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Sports Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBASTF",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Strategic Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBABUA",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Business Analytics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBATTU",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Travel and Tourism",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBABAI",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Business Analytics and Intelligence",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBADGB",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Digital Business",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BBAGLB",
+    "name": "Bachelor of Business Administration (Honours / Honours with Research) with specialisation in Global Business",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSCOM",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in i. Aviation Management ii. Healthcare Management iii. International Business iv. International Finance and Services v. International Marketing vi. Strategy and Leadership vii. Tourism and Hospitality Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSAVM",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in Aviation Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSHCM",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in Healthcare Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSINB",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in International Business",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSINM",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in International Marketing",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSSYL",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in Strategy and Leadership",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSTHM",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in Tourism and Hospitality Management",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSIFS",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialization in International Finance and Services",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSFIS",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in Financial Services",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSINF",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in International Finance",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BMSIF2",
+    "name": "Bachelor of Management Studies (Honours / Honours with Research) with specialisation in International Finance and Services",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "PACS-JPN",
+  "name": "Department of Performing Arts and Cultural Studies",
+  "school": "School of Humanities and Social Sciences",
+  "campus": "JP Nagar Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "MPADAN",
+    "name": "Master of Performing Arts in Dance",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MPAMUS",
+    "name": "Master of Performing Arts in Music",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BPABPA",
+    "name": "Bachelor of Performing Arts",
+    "last_semester": 6,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "PAS-JCR",
+  "name": "Department of Psychology and Allied Sciences",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSHPSY",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Psychology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "PGDNPY",
+    "name": "Post Graduate Diploma in Neuropsychology",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "PGDPYC",
+    "name": "Post Graduate Diploma in Psychological Counselling",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "PGDSPY",
+    "name": "Post Graduate Diploma in Sports Psychology",
+    "last_semester": 2,
+    "courses": []
+   },
+   {
+    "code": "MSNPSY",
+    "name": "Master of Science in Neuropsychology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSCPSY",
+    "name": "Master of Science in Clinical Psychology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "MSPSYC",
+    "name": "Master of Science in Psychology",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "PGDKRC",
+    "name": "Post Graduate Diploma (Karmic Counselling)",
+    "last_semester": 2,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "PAS-KCH",
+  "name": "Department of Psychology and Allied Sciences",
+  "school": "School of Sciences",
+  "campus": "Kochi Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSHPSY",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Psychology",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSPSYC",
+    "name": "Master of Science in Psychology",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ },
+ {
+  "code": "PE-JCR",
+  "name": "Department of Physics and Electronics",
+  "school": "School of Sciences",
+  "campus": "JC Road Campus",
+  "credit_rule": true,
+  "programmes": [
+   {
+    "code": "BSPHYS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Physics",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSREEN",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Renewable Energy",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCMPS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Computer Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSPHYS",
+    "name": "Master of Science in Physics",
+    "last_semester": 4,
+    "courses": []
+   },
+   {
+    "code": "BSPMCS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Physics, Mathematics and Computer Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSPCSM",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Physics with Minor in Computer Science/ Mathematics/ Space Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSRPCS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Renewable Energy, Physics and Computer Science",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSREPC",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Renewable Energy with Minor in Physics/ Computer Science/ Energy economics and Policies",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "BSCSDS",
+    "name": "Bachelor of Science (Honours / Honours with Research) in Computer Science with Minor in Data Science/ Mathematics/ Renewable Energy",
+    "last_semester": 6,
+    "courses": []
+   },
+   {
+    "code": "MSSMGC",
+    "name": "Master of Science (Sustainable Materials and Green Chemistry)",
+    "last_semester": 4,
+    "courses": []
+   }
+  ]
+ }
+]

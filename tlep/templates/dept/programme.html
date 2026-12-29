@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}TLEP · {{ p.code }}{% endblock %}
+
+{% block header %}
+<div class="page-head">
+      <div class="crumbs"><a href="{{ url_for('dept.home') }}">TLEP</a> <span>›</span> {{ p.code }}</div>
+      <h1>{{ p.name }}</h1>
+      <p>{{ term.year }} · {{ term.name }} · {{ p.n.submitted + p.n.approved }} of {{ p.n.all }} submitted · {{ p.n.approved }} approved</p>
+</div>
+{% endblock %}
+
+{% block content %}
+{% for s in p.sems %}
+<section class="panel">
+  <div class="panel-head"><h3>Semester {{ s.semester }}{% if s.batch %} <span class="muted small">Batch {{ s.batch }}</span>{% endif %}</h3></div>
+  {% if s.rows %}
+  <table class="tlep-table">
+    <thead><tr><th>Course</th><th>Status</th><th>Last saved</th><th></th></tr></thead>
+    <tbody>
+    {% for c in s.rows %}
+    <tr>
+      <td data-label="Course">{% if c.id %}<a href="{{ url_for('dept.tlep', key=c.id) }}"><strong>{{ c.course_code }}</strong> {{ c.course_title }}</a>{% else %}<strong>{{ c.course_code }}</strong> {{ c.course_title }}{% endif %}</td>
+      <td data-label="Status">{% include "_status.html" %}</td>
+      <td data-label="Last saved" class="small">{% if c.id %}{{ c.updated_by }}<br><span class="muted">{{ c.updated_at|when }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td class="act">
+        {% if c.id %}
+        <a class="btn btn-sm" href="{{ url_for('dept.tlep', key=c.id) }}"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-{{ 'pen' if c.state in ('draft', 'returned') else 'eye' }}"></use></svg>{{ {'draft': 'Fill', 'returned': 'Correct'}.get(c.state, 'View') }}</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('dept.as_word', key=c.id) }}" aria-label="Download {{ c.course_code }} as Word"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"></use></svg>Word</a>
+        {% if not c.sent_at %}
+        <form method="post" action="{{ url_for('dept.remove', key=c.id) }}" data-remove="{{ c.course_code }}">
+          <button class="btn btn-ghost btn-sm" type="submit" aria-label="Remove {{ c.course_code }}"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trash"></use></svg>Remove</button></form>
+        {% endif %}
+        {% else %}
+        <form method="post" action="{{ url_for('dept.home') }}">
+          <input type="hidden" name="programme" value="{{ p.code }}"><input type="hidden" name="course" value="{{ c.course_code }}">
+          <button class="btn btn-sm" type="submit" aria-label="Start {{ c.course_code }}"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"></use></svg>Start</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tlep-none muted">The course list has none for this semester yet.</p>{% endif %}
+</section>
+{% endfor %}
+<p><a class="btn btn-ghost" href="{{ url_for('dept.home', programme=p.code) }}">Add a course that is not here, or upload a document</a></p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("submit", function (e) {
+    var code = e.target.dataset.remove;
+    if (code && !window.confirm("Remove the TLEP of " + code + "? Everything filled in it will be deleted.")) e.preventDefault();
+  });
+</script>
+{% endblock %}

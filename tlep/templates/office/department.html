@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}TLEP · {{ dept.name }}{% endblock %}
+
+{% block header %}
+<div class="page-head">
+      <div class="crumbs"><a href="{{ url_for('office.home') }}">TLEP</a> <span>›</span> {{ dept.code }}</div>
+      <h1>{{ dept.name }}</h1>
+      <p>{% if dept.school %}{{ dept.school }} · {% endif %}{% if dept.campus %}{{ dept.campus }} · {% endif %}{{ term.year }} · {{ term.name }}</p>
+      <p><a class="btn btn-ghost btn-sm" href="{{ url_for('office.dept_report_page', code=dept.code) }}"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-share"></use></svg>Report to share</a></p>
+</div>
+{% endblock %}
+
+{% macro heads(first) %}<thead><tr><th>{{ first }}</th><th class="c">Courses</th><th class="c">Yet to start</th><th class="c">In progress</th><th class="c">To review</th><th class="c">Sent back</th><th class="c">Approved</th><th>Approved, %</th></tr></thead>{% endmacro %}
+
+{% block content %}
+{% include "office/_totals.html" %}
+<p class="tlep-mailto small muted">SPOC: {{ dept.spoc or 'email not given yet' }} · HoD: {{ dept.hod or 'email not given yet' }}</p>
+
+<section class="panel">
+  <div class="panel-head"><h3>By programme</h3></div>
+  <table class="tlep-table tlep-counts">{{ heads('Programme') }}
+    <tbody>
+    {% for p in programmes %}{% set r = p.n %}
+    <tr><td data-label="Programme"><a href="#p-{{ p.code }}"><strong>{{ p.name }}</strong></a><div class="small muted">{{ p.code }}</div></td>
+      {% include "office/_cells.html" %}</tr>
+    {% else %}<tr><td colspan="8" class="empty">No programmes yet.</td></tr>
+    {% endfor %}
+    </tbody></table>
+</section>
+
+{% if sems %}
+<section class="panel">
+  <div class="panel-head"><h3>By semester</h3></div>
+  <table class="tlep-table tlep-counts">{{ heads('Semester') }}
+    <tbody>{% for s, r in sems %}<tr><td data-label="Semester"><strong>Semester {{ s }}</strong></td>{% include "office/_cells.html" %}</tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+
+{% if unmet %}
+<section class="panel">
+  <div class="panel-head"><h3>Checklist points most often not met</h3></div>
+  <table class="tlep-table">
+    <thead><tr><th class="c">No.</th><th>Point</th><th class="c">Courses</th></tr></thead>
+    <tbody>{% for no, point, k in unmet %}<tr><td data-label="No." class="c">{{ no }}</td><td data-label="Point">{{ point }}</td><td data-label="Courses" class="c">{{ k }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+
+<h2 class="tlep-h">Courses</h2>
+{% for p in programmes %}
+<section class="panel" id="p-{{ p.code }}">
+  <div class="panel-head"><h3>{{ p.name }} <span class="muted small">{{ p.code }}</span></h3></div>
+  {% if p.n.all %}
+  <table class="tlep-table">
+    <thead><tr><th class="c">Semester</th><th>Course</th><th>Status</th><th>Last saved</th><th></th></tr></thead>
+    <tbody>
+    {% for s in p.sems %}{% for c in s.rows %}
+    <tr>
+      <td data-label="Semester" class="c">{{ s.semester }}</td>
+      <td data-label="Course">{% if c.id %}<a href="{{ url_for('office.tlep', code=dept.code, key=c.id) }}"><strong>{{ c.course_code }}</strong> {{ c.course_title }}</a>{% else %}<strong>{{ c.course_code }}</strong> {{ c.course_title }}{% endif %}</td>
+      <td data-label="Status">{% include "_status.html" %}{% if c.score %}{% set score = c.score %}<div class="st-score">{% include "_score.html" %}</div>{% endif %}</td>
+      <td data-label="Last saved" class="small">{% if c.id %}{{ c.updated_by }}<br><span class="muted">{{ c.updated_at|when }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td class="act">{% if c.id %}<a class="btn btn-sm" href="{{ url_for('office.tlep', code=dept.code, key=c.id) }}"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-{{ 'clipboard-check' if c.state == 'submitted' else 'eye' }}"></use></svg>{{ 'Review' if c.state == 'submitted' else 'View' }}</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('office.as_word', code=dept.code, key=c.id) }}" aria-label="Download {{ c.course_code }} as Word"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"></use></svg>Word</a>{% endif %}</td>
+    </tr>
+    {% endfor %}{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="tlep-none muted">No courses yet: none in the course list, and none added by the department.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

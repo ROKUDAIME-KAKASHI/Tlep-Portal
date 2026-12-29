@@ -1,0 +1,325 @@
+{
+ "version": 1,
+ "source": "Department review workbook (2026-27), course sheet rows 26-78",
+ "items": [
+  {
+   "item_no": 1,
+   "section": "Course Details",
+   "component": "Name of Department / School",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 2,
+   "section": "Course Details",
+   "component": "Programme",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 3,
+   "section": "Course Details",
+   "component": "Semester",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 4,
+   "section": "Course Details",
+   "component": "Faculty In-charge",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 5,
+   "section": "Course Details",
+   "component": "Course Code and Title",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 6,
+   "section": "Course Details",
+   "component": "Faculty Co-ordinator",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 7,
+   "section": "Course Details",
+   "component": "Credit Value",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 8,
+   "section": "Course Details",
+   "component": "Year / Academic Year",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 9,
+   "section": "Course Details",
+   "component": "Total Notional Hours Available",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 10,
+   "section": "Course Details",
+   "component": "LTPE Distribution (L-T-P-E)",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 11,
+   "section": "Course Details",
+   "component": "Faculty Email ID",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 12,
+   "section": "POs",
+   "component": "Program Outcomes",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 13,
+   "section": "WK",
+   "component": "Knowledge and Attitude Profile (WK) — identifier and statement",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 14,
+   "section": "PSO",
+   "component": "Programme Specific Outcomes (PSOs) — number and statement",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 15,
+   "section": "Los",
+   "component": "Year-wise Learning Outcomes",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 16,
+   "section": "Course Details",
+   "component": "Course Description",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 17,
+   "section": "Course Details",
+   "component": "Course Learning Objectives (CLOs) — objective statements",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 18,
+   "section": "COs",
+   "component": "Course Outcomes (COs) — CO number and outcome statement",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 19,
+   "section": "CO-PO Mapping",
+   "component": "CO-PO-PSO Mapping",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 20,
+   "section": "Pedagogy, Skill and Dimension Mapping",
+   "component": "Pedagogy, Skill, Learning Activity, Dimension & LO Mapping",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 21,
+   "section": "Session Plan",
+   "component": "Session Plan",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 22,
+   "section": "Assessment Strategy Design",
+   "component": "Overall Assessment Distribution",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 23,
+   "section": "Assessment Strategy Design",
+   "component": "Formative (Continuous) Assessment Components",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 24,
+   "section": "Assessment Strategy Design",
+   "component": "Real-world Application assessment",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 25,
+   "section": "Assessment Strategy Design",
+   "component": "Summative Assessment",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 26,
+   "section": "Assessment Strategy Design",
+   "component": "BOS Approved Dimensions List",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 27,
+   "section": "Assessment Strategy Design",
+   "component": "Dimension Distribution across Components",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 28,
+   "section": "Assessment Strategy Design",
+   "component": "Assessment Calendar",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 29,
+   "section": "Assessment Strategy Design",
+   "component": "Course In-charge, Faculty In Charge, Coordinator",
+   "kind": "completeness"
+  },
+  {
+   "item_no": 30,
+   "section": "Course Details",
+   "component": "The L-T-P-E Structure is aligned to Credits",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 31,
+   "section": "Course Details",
+   "component": "The L-T-P-E Structure is aligned to the Notional Hours",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 32,
+   "section": "POs",
+   "component": "Approved POs have been used",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 33,
+   "section": "WKs",
+   "component": "Approved WK have been used",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 34,
+   "section": "PSOs",
+   "component": "PSO are aligned to the Specific Program (Branch)",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 35,
+   "section": "Los",
+   "component": "Year-Wise LOs are aligned to the Semester",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 36,
+   "section": "COs",
+   "component": "No. of COs are appropriate for the credits",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 37,
+   "section": "COs",
+   "component": "COs start with the Bloom's Taxonomy verb",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 38,
+   "section": "COs",
+   "component": "BT Level is appropriate for the level of the course",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 39,
+   "section": "CO-PO Mapping",
+   "component": "Each CO maps to atleast one PO at a high level",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 40,
+   "section": "CO-PO Mapping",
+   "component": "Each CO does not map to atleast one PO",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 41,
+   "section": "CO-PO Mapping",
+   "component": "The linkage between the knowledge component of the CO and the PO is high for 3s",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 42,
+   "section": "CO-PO Mapping",
+   "component": "Articulation indicates that atleast 40% of the POs / PSOs are >=2",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 43,
+   "section": "Pedagogy, Skill and Dimension Mapping",
+   "component": "All COs are covered",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 44,
+   "section": "Pedagogy, Skill and Dimension Mapping",
+   "component": "The Dimensions are aligned to the BoS approved Dimensions",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 45,
+   "section": "Pedagogy, Skill and Dimension Mapping",
+   "component": "The Pedagogy is aligned to the BT level of the CO",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 46,
+   "section": "Session plan",
+   "component": "The Number of sessions plan align with the Credit Strucutre",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 47,
+   "section": "Session plan",
+   "component": "The Session plan incorporates the Sessions for in-classroom assessment",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 48,
+   "section": "Session plan",
+   "component": "Session Plan identifies the Experiential Learning separately",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 49,
+   "section": "Assessment Strategy Design",
+   "component": "Overall assessment distribution is aligned to the Evaluation Schema",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 50,
+   "section": "Assessment Strategy Design",
+   "component": "The assessment components and the assessment calendar are aligned",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 51,
+   "section": "Assessment Strategy Design",
+   "component": "The Assessment Components are aligned to the BT level of the CO",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 52,
+   "section": "Overall",
+   "component": "TLEP indicates AI usage and alignment",
+   "kind": "consistency"
+  },
+  {
+   "item_no": 53,
+   "section": "Overall",
+   "component": "TLEP indicates Specific Skills imparted",
+   "kind": "consistency"
+  }
+ ],
+ "notes": "Item 51 has no 'Assessing For' value in the department template, so the workbook's own formulas leave it out of the consistency score. Here it is counted as consistency."
+}

@@ -1,0 +1,30 @@
+{# the Office's bar over a report: print, and the link that opens it without a login #}
+{% if not public %}
+<div class="share no-print">
+  {% if share is defined %}
+  {% if share %}
+  <label>Anyone with this link can read the report
+    <span class="share-link"><input type="text" id="share-url" readonly value="{{ share.url }}"><button class="btn" type="button" id="share-copy"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"></use></svg>Copy</button></span></label>
+  <form method="post" action="{{ url_for('office.share') }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="ref" value="{{ ref }}">
+    <button class="btn btn-ghost" name="what" value="stop">Stop the link</button></form>
+  {% else %}
+  <p>Only you can open this report. Make a link to share it with anyone.</p>
+  <form method="post" action="{{ url_for('office.share') }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="ref" value="{{ ref }}">
+    <button class="btn" name="what" value="make"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-share"></use></svg>Make a link to share</button></form>
+  {% endif %}{% endif %}
+  <button class="btn btn-ghost" type="button" onclick="window.print()"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"></use></svg>Print or save as PDF</button>
+</div>
+<script>
+  (function () {
+    var b = document.getElementById("share-copy"), u = document.getElementById("share-url");
+    if (b) b.addEventListener("click", function () {
+      u.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(u.value) : Promise.reject()).catch(function () { document.execCommand("copy"); })
+        .then(function () {
+          b.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"></use></svg>Copied';
+          setTimeout(function () { b.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#i-copy"></use></svg>Copy'; }, 1800);
+        });
+    });
+  })();
+</script>
+{% endif %}

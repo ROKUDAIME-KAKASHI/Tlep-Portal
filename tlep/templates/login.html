@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="door">
+  <section class="door-how" aria-label="How it works">
+    <svg class="door-grid" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="tlep-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.7"/>
+        </pattern>
+        <radialGradient id="tlep-fade" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#fff" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="tlep-mask"><rect width="400" height="500" fill="url(#tlep-fade)"/></mask>
+      </defs>
+      <rect width="400" height="500" fill="url(#tlep-grid)" mask="url(#tlep-mask)"/>
+      <circle cx="310" cy="110" r="95" fill="none" stroke="rgba(147,197,253,0.25)" stroke-width="1"/>
+      <circle cx="310" cy="110" r="145" fill="none" stroke="rgba(147,197,253,0.14)" stroke-width="1"/>
+    </svg>
+    <span class="door-tag"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-shield"></use></svg>Office of Academic Affairs</span>
+    <h2>Teaching Learning Evaluation Plans</h2>
+    <p>{{ term.year }} · {{ term.name }}</p>
+    <ol>
+      <li><i><svg class="ico ico-sm" aria-hidden="true"><use href="#i-graduation-cap"></use></svg></i><div><strong>Choose</strong> your programme and course</div></li>
+      <li><i><svg class="ico ico-sm" aria-hidden="true"><use href="#i-upload"></use></svg></i><div><strong>Type it or upload</strong> your Word or PDF file</div></li>
+      <li><i><svg class="ico ico-sm" aria-hidden="true"><use href="#i-clipboard-check"></use></svg></i><div><strong>Submit</strong>, and it is checked at once against the 53 points</div></li>
+      <li><i><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg></i><div><strong>Follow it</strong> until the Office approves</div></li>
+    </ol>
+  </section>
+  <form class="card" method="post" id="login">
+    <h1>Sign in</h1>
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Username <input type="text" name="username" value="{{ name }}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Department code, for example cse-jgc" required autofocus></label>
+    <label>Password <span class="eye"><input type="password" name="password" id="pw" autocomplete="current-password" required><button type="button" id="eye" aria-pressed="false" aria-label="Show password"><svg class="ico ico-sm" id="eye-ico" aria-hidden="true"><use href="#i-eye"></use></svg></button></span></label>
+    <p class="small caps" id="caps" role="status" hidden>Caps Lock is on.</p>
+    <button class="btn">Sign in<svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+    <p class="small muted">Logins are given by the Office of Academic Affairs. A forgotten password is replaced there too.</p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    var pw = document.getElementById("pw"), eye = document.getElementById("eye"), eyeIco = document.querySelector("#eye-ico use"), caps = document.getElementById("caps"), form = document.getElementById("login");
+    eye.addEventListener("click", function () {
+      var on = pw.type === "password";
+      pw.type = on ? "text" : "password";
+      if (eyeIco) eyeIco.setAttribute("href", on ? "#i-eye-off" : "#i-eye");
+      eye.setAttribute("aria-label", on ? "Hide password" : "Show password");
+      eye.setAttribute("aria-pressed", on); pw.focus();
+    });
+    pw.addEventListener("keyup", function (e) { if (e.getModifierState) caps.hidden = !e.getModifierState("CapsLock"); });
+    form.addEventListener("submit", function () { var b = form.querySelector(".btn"); b.textContent = "Signing in…"; b.classList.add("busy"); });
+    window.addEventListener("pageshow", function () { var b = form.querySelector(".btn"); b.innerHTML = 'Sign in<svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg>'; b.classList.remove("busy"); });
+  })();
+</script>
+{% endblock %}

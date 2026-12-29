@@ -1,0 +1,82 @@
+TEACHING LEARNING EVALUATION PLAN (MINI-TLEP DRAFT)
+===================================================
+Department / School : CeRSSE (CERS-KCH), JP Nagar Campus
+Programme           : Master of Arts (Political Science and International Relations) CeRSSE (MAPSIR)
+Academic Year       : 2026-27 (Even Semester)
+Semester            : 2  |  Cohort: 2026-2028 (Semester 2)
+Course Code / Title : 26MAPSIR201 — Indian Political Thought (Mini-TLEP Draft)
+Credits             : 4  |  L-T-P-E: 3-1-0-0
+Contact Hours       : 60  |  Total Notional Hours: 120
+Passing Marks (%)   : 40  |  QP Marks: 100
+CA (Max / Min)      : 40 / 16  |  UE (Max / Passing): 60 / 24
+Special Exam Fees   : 0
+Faculty Name        : Dr. Sample Faculty (faculty.cersse@example.edu)
+Course In-charge    : Dr. Sample Faculty  |  Co-ordinator: Prof. Sample Coordinator
+Pre-requisite(s)    : Introductory Political Theory (Semester 1)
+
+Course Description  : This mini-TLEP draft examines classical and modern Indian political thought, tracing ideas of statecraft, dharma, swaraj, and constitutional democracy. Built to test portal document scraping and the 53-point checklist.
+Course Objective    : To introduce postgraduate learners to foundational Indian political thinkers and enable critical evaluation of their relevance to contemporary governance and international relations.
+Real-world Assess.  : Policy brief connecting Kautilya's statecraft or Gandhi's swaraj to a contemporary South Asian governance or diplomatic case.
+Use of AI           : Permitted for brainstorming and literature discovery with mandatory citation; prohibited for generating graded analytical arguments.
+
+PROGRAMME OUTCOMES (POs & PSOs):
+  - PO01: Demonstrate advanced knowledge of political theory, governance, and international relations.
+  - PO02: Apply comparative and qualitative methods to analyse political institutions and policies.
+  - PO03: Evaluate normative debates using ethical, constitutional, and global perspectives.
+  - PSO01: Interpret classical and modern Indian political texts in contemporary policy contexts.
+  - PSO02: Produce policy briefs and research analyses addressing South Asian diplomatic challenges.
+
+KNOWLEDGE & ATTITUDE PROFILE (WK):
+  - WK1: Foundational knowledge of political philosophy, statecraft, and constitutional traditions.
+  - WK2: Critical understanding of historical, ethical, and socio-political contexts in India.
+
+YEAR-WISE LEARNING OUTCOMES (LOs):
+  - LO1: Explain core concepts and traditions in Indian political thought.
+  - LO2: Critically assess classical and modern arguments for contemporary public life.
+
+COURSE OUTCOMES (COs):
+  - CO01 [Understanding]: Explain key principles of statecraft and ethics in ancient Indian political traditions.
+  - CO02 [Analyzing]: Analyze colonial-era reformist and nationalist debates on swaraj and citizenship.
+  - CO03 [Evaluating]: Evaluate constitutional values proposed by Ambedkar, Gandhi, and Nehru in modern India.
+  - CO04 [Creating]: Design a concise policy brief applying Indian political thought to a current regional issue.
+
+CO-PO-PSO MAPPING:
+  CO   |  PO01 |  PO02 |  PO03 | PSO01 | PSO02
+  CO01 |     3 |     2 |     - |     3 |     -
+  CO02 |     2 |     - |     3 |     2 |     -
+  CO03 |     - |     2 |     3 |     - |     2
+  CO04 |     - |     3 |     - |     2 |     3
+  Avg  |  2.50 |  2.33 |  3.00 |  2.33 |  2.50
+
+BoS APPROVED DIMENSIONS:
+  - Critical Thinking
+  - Research Experience
+  - Real World Exposure
+
+PEDAGOGY, SKILL, ACTIVITY, DIMENSION & LO MAPPING:
+  - CO01 | Interactive Seminar | Textual interpretation | Close reading of Arthashastra excerpts | Critical Thinking | LO1
+  - CO02 | Socratic Debate | Comparative argumentation | Moderated debate on swaraj models | Critical Thinking | LO1
+  - CO03 | Case Analysis | Policy evaluation | Constituent Assembly debate memo | Research Experience | LO2
+  - CO04 | Experiential Workshop | Policy drafting | Field/policy brief clinic on local governance | Real World Exposure | LO2
+
+COURSE CONTENTS:
+  Module 1: Classical Traditions and Statecraft (30 hrs) — Dharma, rajadharma, Kautilya's Saptanga theory and Mandala doctrine, Buddhist ethics of governance.
+  Module 2: Modern Reform and Constitutional Thought (30 hrs) — Gandhi's Hind Swaraj, Ambedkar on social justice and constitutionalism, Nehruvian secularism and non-alignment.
+
+BOOKS & REFERENCES:
+  - [Text Book] Mehta, V. R. (1992). Foundations of Indian Political Thought. Manohar.
+  - [Reference Book] Pantham, T., & Deutsch, K. (Eds.). (1986). Political Thought in Modern India. Sage.
+
+SESSION PLAN:
+  M1 S1 | Scope of Indian Political Thought & Dharma | Ref: Mehta Ch. 1 | Interactive lecture | CO01 | Classroom
+  M1 S2 | Kautilya: Saptanga & Mandala Theory | Ref: Arthashastra excerpts | Textual seminar | CO01 | Classroom
+  M1 S3 | CA-1: In-class Quiz on Classical Concepts | Ref: Module 1 notes | Quiz review | CO01 | CA
+  M2 S4 | Gandhi on Swaraj and Satyagraha | Ref: Hind Swaraj Ch. 1-4 | Socratic debate | CO02 | Classroom
+  M2 S5 | Ambedkar & Constitutional Democracy | Ref: Pantham & Deutsch Ch. 9 | Case discussion | CO03 | Classroom
+  M2 S6 | CA-2: Policy Brief Clinic & Field Reflection | Ref: Governance brief guide | Experiential learning workshop | CO04 | Experiential
+
+ASSESSMENT PLAN (CA Total = 40, UE = 60):
+  - CA-1: In-class Quiz (Classical Traditions) | Wt: 15 | COs: {'CO01': '10', 'CO02': '5'} | Dim: Critical Thinking | When: Week 3
+  - CA-2: Policy Brief (Real-world Application) | Wt: 25 | COs: {'CO03': '10', 'CO04': '15'} | Dim: Research Experience, Real World Exposure | When: Week 6
+
+Note: Upload the .pdf or .docx file to the TLEP Portal (the portal accepts .docx, .pdf, and .xlsx — not .txt).

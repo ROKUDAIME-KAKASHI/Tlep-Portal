@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ row.course_code }} · TLEP{% endblock %}
+
+{% block header %}
+<div class="page-head">
+      <div class="crumbs"><a href="{{ url_for('office.home') }}">TLEP</a> <span>›</span>
+        <a href="{{ url_for('office.dept_page', code=dept.code) }}">{{ dept.name }}</a> <span>›</span> {{ row.course_code }}</div>
+      <h1>{{ row.course_code }} · {{ row.course_title }}</h1>
+      <p>{{ row.programme_name or row.programme }} · Semester {{ row.semester }} · {{ term.year }}</p>
+      {% if row.review %}<p><a class="btn btn-ghost btn-sm" href="{{ url_for('office.report', code=dept.code, key=row.id) }}"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-share"></use></svg>Report to share</a></p>{% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+{% set edit = state == 'submitted' %}
+{% if state == 'approved' %}
+<div class="tlep-sent"><p><strong>Approved</strong> by {{ row.approved_by }}, {{ row.approved_at|when }}.</p></div>
+{% elif state == 'submitted' %}
+<div class="tlep-sent"><p><strong>Submitted</strong> by {{ row.sent_by }}, {{ row.sent_at|when }}.</p></div>
+{% elif state == 'returned' %}
+<div class="tlep-back">
+  <p><strong>Sent back</strong> by {{ row.returned.by }}, {{ row.returned.at|when }}.
+    {% if row.returned.mail and row.returned.mail.why %}The mail did not go: {{ row.returned.mail.why }}{% elif row.returned.mail %}Mailed to the SPOC, with the HoD in copy.{% endif %}</p>
+  <div class="tlep-letter">{{ row.returned.text }}</div>
+  <p><a class="btn btn-ghost btn-sm" href="{{ url_for('office.send_back', code=dept.code, key=row.id) }}">Mail it again</a></p>
+</div>
+{% else %}
+<div class="tlep-back"><p><strong>Not submitted yet.</strong> The checklist opens when the department submits it.</p></div>
+{% endif %}
+
+{% if points %}
+<nav class="pill-tabs tlep-tabs" aria-label="View">
+  <button type="button" data-tab="form">TLEP</button><button type="button" data-tab="checklist">Checklist ({{ points|length }} points)</button>
+</nav>
+{% endif %}
+
+<div data-pane="form">
+  <div class="tl" id="tlep"><p class="muted">Opening the form…</p></div>
+</div>
+
+{% if points %}
+<form data-pane="checklist" class="tlep-check" method="post" action="{{ url_for('office.review', code=dept.code, key=row.id) }}" hidden>
+  <input type="hidden" name="rev" value="{{ row.rev }}">
+  {% if edit %}<p class="muted">The portal has already checked what the TLEP itself shows. The points it cannot judge are for you. Every point must be Yes or N/A to approve.</p>
+  <div class="pill-tabs small-tabs" role="group" aria-label="Show"><button type="button" data-show="open">Needs you (<span id="tc-open"></span>)</button><button type="button" data-show="all">All {{ points|length }}</button></div>{% endif %}
+  {% for kind, title in (('completeness', 'Completeness'), ('consistency', 'Consistency')) %}
+  <section class="panel">
+    <div class="panel-head"><h3>{{ title }}</h3></div>
+    <table class="tlep-table">
+      <thead><tr><th class="c" style="width:52px">No.</th><th>Point</th><th style="width:130px">Met</th><th style="width:42%">Reason or note</th></tr></thead>
+      <tbody>
+      {% for it in points if it.kind == kind %}
+      <tr data-was="{{ it.status }}">
+        <td data-label="No." class="c">{{ it.item_no }}</td>
+        <td data-label="Point">{{ it.component }}<div class="small muted">{{ it.section }}</div></td>
+        {% if edit %}
+        <td data-label="Met"><select name="s{{ it.item_no }}" aria-label="Point {{ it.item_no }}: met" data-met>
+          <option value="">Choose</option>{% for k, v in statuses.items() %}<option value="{{ k }}"{% if it.status == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></td>
+        <td data-label="Reason or note"><textarea name="n{{ it.item_no }}" rows="1" maxlength="500" aria-label="Point {{ it.item_no }}: reason or note">{{ it.note }}</textarea>
+          {% if it.hint %}<div class="small muted">{{ it.hint }}</div>{% endif %}</td>
+        {% else %}
+        <td data-label="Met">{{ statuses.get(it.status, '–') }}</td><td data-label="Reason or note">{{ it.note }}</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+  {% if edit %}
+  <div class="tlep-foot"><p id="tc-count" role="status"></p>
+    <button class="btn btn-ghost" name="what" value="save"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check"></use></svg>Save</button>
+    <button class="btn btn-ghost" name="what" value="return"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg>Send back…</button>
+    <button class="btn" name="what" value="approve"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>Approve</button></div>
+  {% endif %}
+</form>
+{% endif %}
+<script type="application/json" id="tlep-data">{{ form|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('form.js') }}"></script>
+{% if points %}
+<script>
+(function () {
+  "use strict";
+  var form = document.querySelector("form[data-pane]"), changed = false;
+  function open(tab) {
+    document.querySelectorAll("[data-pane]").forEach(function (el) { el.hidden = el.dataset.pane !== tab; });
+    document.querySelectorAll("[data-tab]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.tab === tab); });
+  }
+  document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { open(b.dataset.tab); }); });
+  function count() {
+    var n = { "": 0, no: 0, partially: 0 }, all = form.querySelectorAll("[data-met]");
+    all.forEach(function (s) { if (s.value in n) n[s.value]++; s.classList.toggle("gap", s.value in n); });
+    var out = document.getElementById("tc-count"), bad = n.no + n.partially;
+    if (out) out.textContent = (all.length - bad - n[""]) + " of " + all.length + " met" + (bad ? " · " + bad + " not met" : "") + (n[""] ? " · " + n[""] + " to answer" : "");
+  }
+  form.addEventListener("change", function () { changed = true; count(); });
+  form.addEventListener("submit", function () { changed = false; });
+  window.addEventListener("beforeunload", function (e) { if (changed) e.preventDefault(); });
+  function show(what) {
+    document.querySelectorAll("[data-show]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.show === what); });
+    form.querySelectorAll("tr[data-was]").forEach(function (r) { r.hidden = what === "open" && ["yes", "na"].includes(r.dataset.was); });
+    form.querySelectorAll("section").forEach(function (s) { s.hidden = !s.querySelector("tr[data-was]:not([hidden])"); });
+  }
+  var need = form.querySelectorAll('tr[data-was=""], tr[data-was="no"], tr[data-was="partially"]').length;
+  if (document.getElementById("tc-open")) {
+    document.getElementById("tc-open").textContent = need;
+    document.querySelectorAll("[data-show]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.show); }); });
+    show(need ? "open" : "all");
+  }
+  count();
+  open(location.hash === "#checklist" ? "checklist" : "form");
+})();
+</script>
+{% endif %}{% endblock %}

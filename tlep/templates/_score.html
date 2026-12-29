@@ -1,0 +1,4 @@
+{# `score`: the 53 points as one bar #}
+<span class="score" title="{{ score.met }} met, {{ score.bad }} not met, {{ score.left }} for the Office to check">
+  <span class="score-bar" aria-hidden="true"><i class="ok" style="width:{{ 100 * score.met / score.all }}%"></i><i class="bad" style="width:{{ 100 * score.bad / score.all }}%"></i></span>
+  <small><b>{{ score.met }}</b> of {{ score.all }} met{% if score.bad %} · <b class="is-bad">{{ score.bad }}</b> not met{% endif %}{% if score.left %} · {{ score.left }} to check{% endif %}</small></span>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Logins{% endblock %}
+{% block header %}
+<div class="page-head"><h1>Logins</h1><p>One login for each department. These are this portal's own, not those of the Board of Studies portal.</p></div>
+{% endblock %}
+{% block content %}
+{% if made %}
+<section class="panel" id="passwords">
+  <div class="panel-head"><h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-key"></use></svg>New password{{ 's' if made|length > 1 }}</h3><button class="btn btn-ghost btn-sm" type="button" id="csv"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-download"></use></svg>Download as CSV</button></div>
+  <p class="tlep-none">Shown only now: note {{ 'them' if made|length > 1 else 'it' }} before you leave this page. The department chooses its own at the first sign-in.</p>
+  <table class="tlep-table" id="made">
+    <thead><tr><th>Department</th><th>Campus</th><th>Username</th><th>Password</th></tr></thead>
+    <tbody>{% for m in made %}<tr><td data-label="Department">{{ m.dept.name }}</td><td data-label="Campus">{{ m.dept.campus }}</td><td data-label="Username" class="mono">{{ m.username }}</td><td data-label="Password" class="mono">{{ m.password }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+<section class="panel">
+  <div class="panel-head"><h3><svg class="ico ico-sm" aria-hidden="true"><use href="#i-users"></use></svg>Departments</h3>
+    {% if table|rejectattr('username')|list %}<form method="post"><button class="btn btn-sm"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-plus"></use></svg>Make every missing login</button></form>{% endif %}</div>
+  <table class="tlep-table">
+    <thead><tr><th>Department</th><th>Username</th><th>Last sign-in</th><th></th></tr></thead>
+    <tbody>{% for r in table %}<tr>
+      <td data-label="Department"><strong>{{ r.name }}</strong><div class="small muted">{{ r.code }} · {{ r.campus }}</div></td>
+      <td data-label="Username" class="mono">{{ r.username or '–' }}</td>
+      <td data-label="Last sign-in" class="small">{{ r.last_login|when or ('Not yet' if r.username else '–') }}</td>
+      <td class="act"><form method="post"{% if r.username %} data-again="{{ r.name }}"{% endif %}><input type="hidden" name="dept" value="{{ r.code }}">
+        <button class="btn btn-ghost btn-sm" aria-label="{{ 'New password for' if r.username else 'Make a login for' }} {{ r.name }}">{{ 'New password' if r.username else 'Make a login' }}</button></form></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("submit", function (e) {
+    var name = e.target.dataset.again;
+    if (name && !window.confirm("Give " + name + " a new password? The present one stops working at once.")) e.preventDefault();
+  });
+  var csv = document.getElementById("csv");
+  if (csv) csv.addEventListener("click", function () {
+    var text = Array.from(document.querySelectorAll("#made tr"), function (r) {
+      return Array.from(r.children, function (c) { return '"' + c.textContent.replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\r\n"), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv" }));
+    a.download = "TLEP logins.csv"; a.click(); URL.revokeObjectURL(a.href);
+  });
+</script>
+{% endblock %}

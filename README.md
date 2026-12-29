@@ -1,0 +1,38 @@
+# TLEP Portal
+
+Departments fill the Teaching Learning Evaluation Plan of each course for the 2026–27 even semester; the Office checks it
+against the University's 53 points, then approves it or sends it back by mail (SPOC, with the HoD in copy).
+
+It is a portal of its own: its own logins and its own database. From the Board of Studies portal it has only the structure
+(departments, programmes, course lists), with the same codes, so that the two can be connected later.
+
+## Start
+Double-click `start.bat`, or run `venv\Scripts\python run.py`. It opens at http://localhost:8200.
+The Office's first login is in `instance\first-login.txt`; the file is deleted when that password is changed.
+
+1. **Logins**: make the departments' logins. Passwords are shown once.
+2. **Course lists**: download the template, fill it, load it. Until then a department can type its courses.
+3. **TLEPs**: how far each department is, each department's analysis, the checklist, approve or send back.
+
+## What happens to a TLEP
+1. The department fills it or uploads a file. It cannot be submitted while anything is missing.
+2. On submitting, the 53 points are checked at once (`tlep/review.py`). What a TLEP cannot show by itself (approved lists,
+   Bloom's levels, number of COs and sessions for the credits) is left for the Office.
+3. The Office sees it within 20 seconds, on any open page (`static/live.js`), under **Waiting for you**.
+4. The Office answers the rest, then approves it or sends it back. The department is told on its open page.
+5. **Report to share** gives a report of a TLEP or of a department. Its link opens without a login until it is stopped. No email address is in it.
+
+## Settings
+- Links: set `PUBLIC_URL` to the portal's address. Without it a link has the address the Office opened the portal with; `localhost` opens on this computer only.
+- Mail: copy `.env.example` to `.env` and fill in the mail server. Without it a TLEP is still sent back, and the page says the mail did not go.
+- Term: `TERM` in `tlep/__init__.py`. A programme's last semester is in the structure (B.Tech 8, other UG 6, five-year LL.B. 10, PG 4 or 2).
+- Checklist: `tlep/data/checklist.json`; what the portal answers by itself is in `tlep/review.py`.
+
+## Data
+`instance/` holds everything entered: `tlep.db` and the key that signs the logins. To back up, stop the portal and copy the folder.
+
+To take the structure from BoS again (it only reads BoS): `<BoS>\venv\Scripts\python tools\export_from_bos.py <BoS> [<BoS>\venv\local_data.json]`,
+then restart. What is new is added; nothing filled in is removed.
+
+## Tests
+`venv\Scripts\python -m pip install pytest reportlab`, then `venv\Scripts\python -m pytest`
