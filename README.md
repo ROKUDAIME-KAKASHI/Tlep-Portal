@@ -33,6 +33,10 @@ They are in `frontend/` (React). After a change there: `cd frontend`, `npm insta
 not the marks of each. So the marks for each CO are optional; when given, they must add up to the weightage. A value is never made up:
 what the file does not say is left empty for the department.
 
+## Faculties and schools
+`tlep/data/chart.json` is the University's chart for Bangalore: each department's faculty, school and name. It is put over the Board of
+Studies' structure at every start. Kochi is not in it and stays as the Board of Studies has it.
+
 ## Online: Vercel and Neon
 Vercel runs the portal (`app.py`, `vercel.json`); Neon keeps the data. On this computer nothing changes: without `DATABASE_URL` it is `instance/tlep.db`.
 In the Vercel project's settings: `DATABASE_URL` (Neon, the pooled address), `SECRET_KEY` (32 characters or more), `PUBLIC_URL`, the `SMTP_` ones,

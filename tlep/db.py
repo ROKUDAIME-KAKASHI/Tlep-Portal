@@ -11,7 +11,8 @@ from flask import current_app, g
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS departments (code TEXT PRIMARY KEY, name TEXT NOT NULL, school TEXT NOT NULL, campus TEXT NOT NULL,
-  credit_rule INTEGER NOT NULL, spoc TEXT NOT NULL DEFAULT '', hod TEXT NOT NULL DEFAULT '');
+  credit_rule INTEGER NOT NULL, spoc TEXT NOT NULL DEFAULT '', hod TEXT NOT NULL DEFAULT '',
+  faculty TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS programmes (dept TEXT NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL, last_semester INTEGER NOT NULL,
   place INTEGER NOT NULL, PRIMARY KEY (dept, code));
 CREATE TABLE IF NOT EXISTS courses (dept TEXT NOT NULL, programme TEXT NOT NULL, code TEXT NOT NULL, title TEXT NOT NULL,
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS wrong (key TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 STRUCTURE = Path(__file__).parent / "data" / "structure.json"
+CHART = STRUCTURE.with_name("chart.json")   # the University's chart: faculty, school and name of each Bangalore department
 JSON = ("data", "review", "returned")
 
 
@@ -147,17 +149,24 @@ def set_returned(key, **more):
             run("UPDATE tleps SET returned=? WHERE id=?", dump({**row["returned"], **more}), key)
 
 
+def read_structure():
+    """The Board of Studies' structure, with the University's chart over it. Kochi is not in the chart and stays as it is."""
+    chart = json.loads(CHART.read_text(encoding="utf-8"))
+    return [{**d, **chart.get(d["code"], {})} for d in json.loads(STRUCTURE.read_text(encoding="utf-8"))]
+
+
 def load_structure(c, structure):
     """Departments, programmes and courses as the Board of Studies has them. Run at every start: what is new is added and
     names are brought up to date; nothing filled in, and no course added here, is removed."""
     programmes, courses = [], []
     for d in structure:
-        c.execute("""INSERT INTO departments (code, name, school, campus, credit_rule) VALUES (?,?,?,?,?) ON CONFLICT (code) DO UPDATE
-                     SET name=excluded.name, school=excluded.school, campus=excluded.campus, credit_rule=excluded.credit_rule""",
-                  (d["code"], d["name"], d["school"], d["campus"], int(d["credit_rule"])))
+        c.execute("""INSERT INTO departments (code, name, faculty, school, campus, credit_rule) VALUES (?,?,?,?,?,?) ON CONFLICT (code) DO UPDATE
+                     SET name=excluded.name, faculty=excluded.faculty, school=excluded.school, campus=excluded.campus, credit_rule=excluded.credit_rule""",
+                  (d["code"], d["name"], d.get("faculty", ""), d["school"], d["campus"], int(d["credit_rule"])))
         for i, p in enumerate(d["programmes"]):
             programmes.append((d["code"], p["code"], p["name"], p["last_semester"], i))
             courses += [(d["code"], p["code"], r["code"], r["title"], r["semester"], r["credits"], r["ltpe"], r["ca"], r["ue"]) for r in p["courses"]]
+    c.execute("UPDATE users SET name=(SELECT name FROM departments WHERE code=users.dept) WHERE dept IN (SELECT code FROM departments)")
     if programmes:
         c.executemany("""INSERT INTO programmes VALUES (?,?,?,?,?) ON CONFLICT (dept, code) DO UPDATE
                          SET name=excluded.name, last_semester=excluded.last_semester, place=excluded.place""", programmes)
@@ -179,6 +188,7 @@ def _prepare_postgres(c, app, structure):
         if statement.strip():
             c.execute(statement)
     c.execute("ALTER TABLE tleps ADD COLUMN IF NOT EXISTS seen_at TEXT")
+    c.execute("ALTER TABLE departments ADD COLUMN IF NOT EXISTS faculty TEXT NOT NULL DEFAULT ''")
     load_structure(c, structure)
     first = os.environ.get("OFFICE_PASSWORD", "")
     if first and not c.execute("SELECT 1 FROM users WHERE role='office'").fetchone():
@@ -190,7 +200,7 @@ def _prepare_postgres(c, app, structure):
 
 def init_app(app):
     from werkzeug.security import generate_password_hash
-    structure = app.config.get("STRUCTURE") or json.loads(STRUCTURE.read_text(encoding="utf-8"))
+    structure = app.config.get("STRUCTURE") or read_structure()
 
     @app.teardown_appcontext
     def close(_):
@@ -207,6 +217,8 @@ def init_app(app):
     c.executescript(SCHEMA)
     if "seen_at" not in {r["name"] for r in c.execute("PRAGMA table_info(tleps)")}:       # when the Office first opened this submission
         c.execute("ALTER TABLE tleps ADD COLUMN seen_at TEXT")
+    if "faculty" not in {r["name"] for r in c.execute("PRAGMA table_info(departments)")}:
+        c.execute("ALTER TABLE departments ADD COLUMN faculty TEXT NOT NULL DEFAULT ''")
     c.execute("BEGIN IMMEDIATE")
     load_structure(c, structure)
     if not c.execute("SELECT 1 FROM users WHERE role='office'").fetchone():

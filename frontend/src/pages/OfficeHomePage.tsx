@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 interface OfficeHome {
   n: StatusCounts & { percent: number };
   inbox: { id: number; dept: string; dept_name: string; campus: string; course_code: string; course_title: string; programme: string; semester: number; sent_at: string; seen_at?: string; score?: Score }[];
-  table: { dept: { code: string; name: string; campus: string; school: string }; n: StatusCounts & { percent: number } }[];
+  table: { dept: { code: string; name: string; campus: string; school: string; faculty: string }; n: StatusCounts & { percent: number } }[];
 }
 
 type FilterKey = "all" | "submitted" | "returned" | "draft" | "approved" | "new" | "empty";
@@ -32,7 +32,7 @@ export default function OfficeHomePage() {
 
   const filtered = data.table.filter((r) => {
     const q = find.trim().toLowerCase();
-    const okQ = !q || `${r.dept.name} ${r.dept.code} ${r.dept.campus} ${r.dept.school || ""}`.toLowerCase().includes(q);
+    const okQ = !q || `${r.dept.name} ${r.dept.code} ${r.dept.campus} ${r.dept.school || ""} ${r.dept.faculty || ""}`.toLowerCase().includes(q);
     if (!okQ) return false;
     switch (filter) {
       case "submitted": return r.n.submitted > 0;
@@ -186,7 +186,7 @@ export default function OfficeHomePage() {
           </div>
           <div className="relative w-64">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search department or campus" className="h-8.5 pl-8 text-xs" />
+            <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search department, school, faculty" className="h-8.5 pl-8 text-xs" />
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -210,6 +210,7 @@ export default function OfficeHomePage() {
                   <td className="px-5 py-3">
                     <Link to={`/office/department/${x.dept.code}`} className="font-semibold text-[#0b244f] hover:underline">{x.dept.name}</Link>
                     <div className="text-xs text-slate-500">{x.dept.code}{x.dept.campus ? ` · ${x.dept.campus}` : ""}</div>
+                    <div className="text-xs text-slate-500">{[x.dept.faculty, x.dept.school].filter(Boolean).join(" · ")}</div>
                   </td>
                   <td className="px-3 py-3">
                     <div className="grid gap-1">

@@ -17,7 +17,7 @@ KINDS = ("tlep", "dept")
 
 
 def _dept(d):
-    return {k: d[k] for k in ("code", "name", "school", "campus")}
+    return {k: d[k] for k in ("code", "name", "faculty", "school", "campus")}
 
 
 def tlep(row):

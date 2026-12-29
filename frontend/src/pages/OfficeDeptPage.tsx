@@ -11,7 +11,7 @@ import { StackedStatusBar, StatusLegend, type StatusCounts } from "@/components/
 
 interface CourseRow { id?: number; course_code: string; course_title: string; state: string; score?: Score; updated_by?: string; updated_at?: string; }
 interface DeptData {
-  dept: { code: string; name: string; school: string; campus: string; spoc: string; hod: string };
+  dept: { code: string; name: string; faculty: string; school: string; campus: string; spoc: string; hod: string };
   n: StatusCounts & { percent: number };
   unmet: [number, string, number][];
   programmes: { code: string; name: string; n: StatusCounts & { percent: number }; sems: { semester: number; rows: CourseRow[] }[] }[];
@@ -37,6 +37,7 @@ export default function OfficeDeptPage() {
           <Link to="/office" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600"><ArrowLeft className="h-3.5 w-3.5" /> All departments</Link>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{data.dept.name}</h1>
           <p className="text-sm text-slate-500">{data.dept.code} · {data.dept.campus}</p>
+          <p className="text-sm text-slate-500">{[data.dept.faculty, data.dept.school].filter(Boolean).join(" · ")}</p>
           <Link to={`/office/department/${data.dept.code}/report`} className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
             <Share2 className="h-3.5 w-3.5" /> Report to share
           </Link>

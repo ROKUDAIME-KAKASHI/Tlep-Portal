@@ -3,7 +3,6 @@
     set DATABASE_URL to Neon's address, then: venv\\Scripts\\python tools\\copy_to_neon.py
 
 instance/tlep.db is only read. It stops if Neon already has a login or a TLEP, so nothing there is ever replaced."""
-import json
 import os
 import sqlite3
 import sys
@@ -21,7 +20,7 @@ def copy(source, url):
     here.row_factory = sqlite3.Row
     there = db.Postgres(url)
     try:
-        db._prepare_postgres(there, None, json.loads(db.STRUCTURE.read_text(encoding="utf-8")))
+        db._prepare_postgres(there, None, db.read_structure())
         there.execute("BEGIN")
         there.execute("SELECT pg_advisory_xact_lock(8200)")
         if there.execute("SELECT (SELECT COUNT(*) FROM users) + (SELECT COUNT(*) FROM tleps) n").fetchone()["n"]:

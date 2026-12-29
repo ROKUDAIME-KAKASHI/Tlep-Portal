@@ -18,7 +18,7 @@ interface TlepReport {
   sections: { name: string; score: Score; points: Point[] }[];
 }
 interface DeptReport {
-  kind: "dept"; term: Term; dept: { name: string; school: string; campus: string }; n: StatusCounts & { percent: number };
+  kind: "dept"; term: Term; dept: { name: string; faculty: string; school: string; campus: string }; n: StatusCounts & { percent: number };
   unmet: { item_no: number; component: string; courses: number }[];
   programmes: { code: string; name: string; n: StatusCounts; courses: { semester: number; course_code: string; course_title: string; state: string; score: Score | null }[] }[];
 }
@@ -101,7 +101,7 @@ export default function ReportPage({ from }: { from: "office" | "department" | "
         )}
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{title}</h1>
         <p className="text-sm text-slate-500">
-          {report.kind === "dept" ? `${report.dept.school} · ` : ""}{report.dept.campus} · {report.term.year} · {report.term.name}
+          {report.kind === "dept" ? `${report.dept.faculty ? `${report.dept.faculty} · ` : ""}${report.dept.school} · ` : ""}{report.dept.campus} · {report.term.year} · {report.term.name}
         </p>
       </div>
 

@@ -307,6 +307,28 @@ def test_online_it_needs_its_settings_and_sees_each_visitor(tmp_path, monkeypatc
     assert tried("203.0.113.5") == 429 and tried("203.0.113.9") == 401
 
 
+def test_bangalore_follows_the_university_s_chart_and_kochi_is_unchanged(tmp_path):
+    from tlep.db import CHART, STRUCTURE as path, read_structure
+    chart, before = json.loads(CHART.read_text(encoding="utf-8")), {d["code"]: d for d in json.loads(path.read_text(encoding="utf-8"))}
+    after = {d["code"]: d for d in read_structure()}
+    kochi = {c for c, d in before.items() if d["campus"] == "Kochi Campus"}
+    assert kochi and not kochi & set(chart) and all(after[c] == before[c] for c in kochi)
+    assert set(before) - kochi - set(chart) == {"JAIN-KCH"}   # Jainology is not in the chart
+    assert after["AHS-TSS"]["school"] == "School of Allied Healthcare and Sciences"
+    assert after["LAW-SHR"]["faculty"] == "Faculty of Arts, Humanities and Social Sciences"
+    assert all(after[c]["programmes"] == before[c]["programmes"] and after[c]["campus"] == before[c]["campus"] for c in before)
+    from tlep.db import connect
+    a = create_app(tmp_path, TESTING=True, SMTP={})           # a database from before the chart is brought up to date, logins too
+    c = connect(a.config["DATABASE"])
+    c.execute("ALTER TABLE departments DROP COLUMN faculty")
+    c.execute("INSERT INTO users (username, password, role, dept, name) VALUES ('dams-jcr','x','department','DAMS-JCR','Old name')")
+    create_app(tmp_path, TESTING=True, SMTP={})
+    new = "Department of Data Analytics and Mathematical Sciences"
+    assert c.execute("SELECT name FROM users WHERE username='dams-jcr'").fetchone()["name"] == new
+    assert dict(c.execute("SELECT name, faculty FROM departments WHERE code='DAMS-JCR'").fetchone()) == {"name": new, "faculty": "Faculty of Basic and Applied Sciences"}
+    c.close()
+
+
 def test_submitted_locked_until_reopened(app, cse):
     key = submitted(cse, app)
     assert cse.post(f"/api/dept/tlep/{key}/save", json={"data": F.blank(), "rev": 2}).status_code == 409
