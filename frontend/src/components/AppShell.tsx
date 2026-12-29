@@ -84,10 +84,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             onClick={() => nav(user?.role === "office" ? "/office" : "/department")}
             className="flex items-center gap-2.5 text-left font-bold tracking-tight text-[#0b244f]"
           >
-            <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-[#163b7a] to-[#0b244f] text-xs font-extrabold text-white shadow-sm">
-              JU
-            </span>
-            <span>TLEP Portal</span>
+            <img src="/jain-logo.png" alt="JAIN University" className="h-7 w-auto" />
+            <span className="border-l border-slate-200 pl-2.5">TLEP Portal</span>
           </button>
 
           {user && !user.must_change && (

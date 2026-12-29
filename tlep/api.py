@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, request, send_from_directory, session
+from flask import Blueprint, current_app, jsonify, redirect, request, send_file, send_from_directory, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import STATES, TERM
@@ -53,11 +53,39 @@ def _spec():
     return {"course": F.COURSE, "long": F.LONG, "levels": F.LEVELS, "sections": F.SECTIONS}
 
 
-# ---- serve built React SPA at /app/
+# ---- binary downloads used by the React SPA
+@bp.get("/department/tlep/<int:key>/word")
+@_need("department")
+def dept_word_download(key):
+    return D.word(D.course(A.me()["dept"], key))
+
+
+@bp.get("/office/department/<code>/tlep/<int:key>/word")
+@_need("office")
+def office_word_download(code, key):
+    return D.word(D.course(code, key))
+
+
+@bp.get("/office/courses/template")
+@_need("office")
+def office_template_download():
+    return send_file(C.template(), as_attachment=True, download_name=f"TLEP course list {TERM['year']} even.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ---- serve built React SPA at / (and redirect legacy /app/)
 @bp.route("/app")
 @bp.route("/app/")
 @bp.route("/app/<path:path>")
+def legacy_app(path=""):
+    return redirect("/" + path, code=301)
+
+
+@bp.route("/")
+@bp.route("/<path:path>")
 def spa(path=""):
+    if path.startswith("api/"):
+        return _err("Not found.", 404)
     if not DIST.exists():
         return "Frontend not built yet. Run `npm run build` in frontend/.", 404
     target = DIST / path

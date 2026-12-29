@@ -1,8 +1,0 @@
-{# one row's counts, r: courses, then each state, then how much is approved #}
-<td data-label="Courses" class="c">{{ r.all }}</td>
-<td data-label="Yet to start" class="c">{{ r.new }}</td>
-<td data-label="In progress" class="c">{{ r.draft }}</td>
-<td data-label="To review" class="c">{% if r.submitted %}<strong>{{ r.submitted }}</strong>{% else %}0{% endif %}</td>
-<td data-label="Sent back" class="c">{{ r.returned }}</td>
-<td data-label="Approved" class="c">{{ r.approved }}</td>
-<td data-label="Approved, %">{% if r.all %}<span class="tlep-bar"><span><i style="width:{{ r.percent }}%"></i></span>{{ r.percent }}%</span>{% else %}<span class="muted small">No courses yet</span>{% endif %}</td>

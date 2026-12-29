@@ -13,7 +13,7 @@ import os
 import secrets
 from pathlib import Path
 
-from flask import Flask, abort, render_template, request
+from flask import Flask, abort, jsonify, request
 
 TERM = {"year": "2026-27", "start": 2026, "name": "Even semester"}
 STATES = {"new": "Not started", "draft": "In progress", "returned": "Sent back", "submitted": "To review", "approved": "Approved"}
@@ -49,10 +49,9 @@ def create_app(folder=None, **config):
         SMTP={k.lower(): os.environ.get(f"SMTP_{k}", "") for k in ("HOST", "PORT", "USER", "PASSWORD", "FROM")})
     app.config.update(config)
 
-    from . import api, auth, db, dept, office
+    from . import api, db
     db.init_app(app)
-    for module in (auth, dept, office, api):
-        app.register_blueprint(module.bp)
+    app.register_blueprint(api.bp)
 
     @app.before_request
     def same_site():
@@ -67,25 +66,11 @@ def create_app(folder=None, **config):
         r.headers.setdefault("X-Frame-Options", "DENY")
         r.headers.setdefault("X-Content-Type-Options", "nosniff")
         r.headers.setdefault("Referrer-Policy", "same-origin")
-        if request.endpoint != "static":
+        if not request.path.startswith("/assets/"):
             r.headers["Cache-Control"] = "no-store"
         return r
 
-    @app.context_processor
-    def common():
-        u = auth.me()
-        waiting = db.one("SELECT COUNT(*) n FROM tleps WHERE sent_at IS NOT NULL AND approved_at IS NULL")["n"] if u and u["role"] == "office" else 0
-        return {"me": u, "term": TERM, "states": STATES, "waiting": waiting}
-
-    @app.template_global()
-    def asset(name):
-        from flask import url_for
-        return url_for("static", filename=name, v=int((Path(app.static_folder) / name).stat().st_mtime))
-
-    app.add_template_filter(db.when, "when")
     for code, text in ((403, "You cannot open this page with your login."), (404, "This page is not here."),
                        (413, "This file is too large. The most is 25 MB.")):
-        app.register_error_handler(code, lambda e, code=code, text=text: (
-            ({"ok": False, "error": text}, code) if request.is_json or request.path.endswith("/read")
-            else (render_template("message.html", text=text), code)))
+        app.register_error_handler(code, lambda e, code=code, text=text: (jsonify(ok=False, error=text), code))
     return app

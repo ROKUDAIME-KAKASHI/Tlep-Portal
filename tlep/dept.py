@@ -312,8 +312,7 @@ def submit(key):
                at, me()["name"], dump(checked), key, body.get("rev") if isinstance(body, dict) else None):
         return _refuse("This TLEP has changed since the page was opened. Reload the page and submit again.", 409)
     log(me()["username"], "TLEP submitted", f"{row['programme']} {row['course_code']}")
-    flash(f"{row['course_code']} is submitted to the Office and checked against the {len(V.POINTS)} points.", "success")
-    return jsonify(ok=True, next=url_for("dept.tlep", key=key))
+    return jsonify(ok=True, next=f"/department/tlep/{key}")
 
 
 @bp.post("/tlep/<int:key>/reopen")

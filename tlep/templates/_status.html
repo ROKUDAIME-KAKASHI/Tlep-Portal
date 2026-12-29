@@ -1,3 +1,0 @@
-{# one course's TLEP: its state, and how much is still to complete #}
-<span class="pill {{ {'approved': 'pill-ok', 'submitted': 'pill-warn', 'returned': 'pill-err', 'draft': 'pill-warn pill-progress', 'new': 'pill-lock'}[c.state] }}">{{ states[c.state] }}</span>
-{% if c.state in ('draft', 'returned') %}<span class="small muted">{% if c.todo %}{{ c.todo }} to complete{% else %}Ready to submit{% endif %}</span>{% endif %}
