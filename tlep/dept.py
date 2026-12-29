@@ -1,7 +1,6 @@
 """The department's pages: choose a programme and a course, fill its TLEP, submit it."""
 import io
 import re
-import sqlite3
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
@@ -10,7 +9,7 @@ from . import courses as C
 from . import form as F
 from . import review as V
 from .auth import me, needs
-from .db import dump, log, now, one, rows, run, when
+from .db import Taken, dump, log, now, one, rows, run, when
 
 bp = Blueprint("dept", __name__, url_prefix="/department")
 EMAIL = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>.]+")
@@ -205,8 +204,8 @@ def _open(dept, programmes, was):
         read["course"].update({k: v for k, v in data["course"].items() if v})
         data = read
     if not data["pos"]:                       # the programme's outcomes, from another of its courses
-        other = one("SELECT data FROM tleps WHERE dept=? AND programme=? AND json_array_length(data, '$.pos') > 0 ORDER BY updated_at DESC",
-                    dept["code"], p["code"])
+        other = next((r for r in rows("SELECT data FROM tleps WHERE dept=? AND programme=? ORDER BY updated_at DESC LIMIT 30",
+                                      dept["code"], p["code"]) if r["data"].get("pos")), None)
         if other:
             data["pos"] = F.clean(other["data"])["pos"]
     data = own(data, row)
@@ -214,7 +213,7 @@ def _open(dept, programmes, was):
         run("""INSERT INTO tleps (year, dept, programme, programme_name, semester, course_code, course_title, data, todo, updated_at, updated_by)
                VALUES (?,?,?,?,?,?,?,?,?,?,?)""", TERM["year"], dept["code"], p["code"], p["name"], semester, code, title, dump(data),
             _todo(data, dept), now(), me()["name"])
-    except sqlite3.IntegrityError:            # added by someone else this moment
+    except Taken:            # added by someone else this moment
         return None, f"{code} already has a TLEP. Choose it again to open it."
     if upload:
         other = f" The document is for {theirs}, not {code}. Please check it is the right one." if theirs and theirs != code else ""

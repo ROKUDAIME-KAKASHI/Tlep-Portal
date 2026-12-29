@@ -186,4 +186,6 @@ def save_list(courses, new, replace):
         if replace:
             for d, p in {(c[0], c[1]) for c in courses}:
                 db().execute("DELETE FROM courses WHERE dept=? AND programme=?", (d, p))
-        db().executemany("INSERT OR REPLACE INTO courses VALUES (?,?,?,?,?,?,?,?,?)", courses)
+        db().executemany("""INSERT INTO courses VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT (dept, programme, code) DO UPDATE SET
+                            title=excluded.title, semester=excluded.semester, credits=excluded.credits, ltpe=excluded.ltpe,
+                            ca=excluded.ca, ue=excluded.ue""", courses)

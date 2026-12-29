@@ -47,7 +47,7 @@ def set_login(username, role, dept, name):
     """Make the login, or give it a new password; returns the password, which is not kept anywhere."""
     password = new_password()
     run("""INSERT INTO users (username, password, role, dept, name) VALUES (?,?,?,?,?) ON CONFLICT (username) DO UPDATE
-           SET password=excluded.password, must_change=1, version=version+1""",
+           SET password=excluded.password, must_change=1, version=users.version+1""",
         username, generate_password_hash(password), role, dept, name)
     return password
 

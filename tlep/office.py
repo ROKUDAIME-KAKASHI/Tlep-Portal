@@ -6,7 +6,7 @@ from . import courses as C
 from . import mailer
 from . import review as V
 from .auth import me, needs, set_login
-from .db import dump, log, now, one, rows, run
+from .db import dump, log, now, one, rows, run, set_returned
 from .dept import course, department, form_page, save_contacts, typed, word
 
 bp = Blueprint("office", __name__, url_prefix="/office")
@@ -132,7 +132,7 @@ def send_back(code, key):
                 return here
             portal = current_app.config["PUBLIC_URL"]
             why = mailer.send(to["spoc"], to["hod"], subject, f"Dear SPOC,\n\n{text}\n\nOffice of Academic Affairs" + (f"\n{portal}" if portal else ""))
-            run("UPDATE tleps SET returned=json_set(returned, '$.mail', json(?)) WHERE id=?", dump({"at": now(), "why": why}), key)
+            set_returned(key, mail={"at": now(), "why": why})
             log(me()["username"], "TLEP sent back", f"{code} {row['programme']} {row['course_code']}" + (" (mail failed)" if why else ""))
             if why:
                 flash(f"{row['course_code']} is sent back and the department sees the reasons here, but the mail did not go: {why}", "warning")

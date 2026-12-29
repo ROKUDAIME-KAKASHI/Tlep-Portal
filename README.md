@@ -33,6 +33,13 @@ They are in `frontend/` (React). After a change there: `cd frontend`, `npm insta
 not the marks of each. So the marks for each CO are optional; when given, they must add up to the weightage. A value is never made up:
 what the file does not say is left empty for the department.
 
+## Online: Vercel and Neon
+Vercel runs the portal (`app.py`, `vercel.json`); Neon keeps the data. On this computer nothing changes: without `DATABASE_URL` it is `instance/tlep.db`.
+In the Vercel project's settings: `DATABASE_URL` (Neon, the pooled address), `SECRET_KEY` (32 characters or more), `PUBLIC_URL`, the `SMTP_` ones,
+and `OFFICE_PASSWORD` for the Office's first login if the logins are not copied. `tools/copy_to_neon.py` copies them, once, into an empty database.
+Vercel takes uploads up to about 4 MB. `frontend/dist` is in the repository: run `npm run build` before a commit that changes the screens.
+Tests on Postgres: set `TEST_DATABASE_URL` to a throwaway database, never to the real one.
+
 ## Settings
 - Links: set `PUBLIC_URL` to the portal's address. Without it a link has the address the Office opened the portal with; `localhost` opens on this computer only.
 - Mail: copy `.env.example` to `.env` and fill in the mail server. Without it a TLEP is still sent back, and the page says the mail did not go.

@@ -16,7 +16,7 @@ from . import mailer
 from . import office as O
 from . import reports as R
 from . import review as V
-from .db import dump, log, now, one, rows, run
+from .db import dump, log, now, one, rows, run, set_returned
 
 bp = Blueprint("api", __name__)
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
@@ -314,7 +314,7 @@ def _mail(row, spoc, hod, text):
     portal = current_app.config["PUBLIC_URL"]
     why = mailer.send(spoc, hod, f"TLEP sent back: {row['course_code']} {row['course_title']}",
                       f"Dear SPOC,\n\n{text}\n\nOffice of Academic Affairs" + (f"\n{portal}" if portal else ""))
-    run("UPDATE tleps SET returned=json_set(returned, '$.mail', json(?)) WHERE id=? AND returned IS NOT NULL", dump({"at": now(), "why": why}), row["id"])
+    set_returned(row["id"], mail={"at": now(), "why": why})
     return why
 
 
@@ -330,7 +330,7 @@ def office_mail_again(code, key):
     wrong = D.save_contacts(dept, spoc, hod) or ("" if text else "Write the reasons.")
     if wrong:
         return _err(wrong, 400)
-    run("UPDATE tleps SET returned=json_set(returned, '$.text', ?) WHERE id=? AND rev=?", text, key, row["rev"])
+    set_returned(key, text=text)
     why = _mail(row, spoc, hod, text)
     log(A.me()["username"], "TLEP mailed again", f"{code} {row['programme']} {row['course_code']}" + (" (mail failed)" if why else ""))
     return jsonify(ok=True, mail_error=why, message=f"The mail did not go: {why}" if why else "Mailed to the SPOC, with the HoD in copy.")

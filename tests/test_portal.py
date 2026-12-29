@@ -2,6 +2,8 @@
 send-back email, Excel course lists, logins, cross-dept isolation, Word export, and PDF reading."""
 import io
 import json
+import os
+import uuid
 import pytest
 
 from tlep import create_app
@@ -51,7 +53,17 @@ def fast_hash():
 @pytest.fixture()
 def app(tmp_path, monkeypatch, fast_hash):
     monkeypatch.setattr("tlep.auth.generate_password_hash", fast_hash)
-    return create_app(tmp_path, TESTING=True, STRUCTURE=STRUCTURE, SMTP={})
+    url = os.environ.get("TEST_DATABASE_URL")   # the same tests on Postgres: a schema of its own for each test
+    if not url:
+        yield create_app(tmp_path, TESTING=True, STRUCTURE=STRUCTURE, SMTP={})
+        return
+    from tlep.db import connect
+    monkeypatch.setenv("OFFICE_PASSWORD", "first-office-password")
+    schema, c = f"t{uuid.uuid4().hex}", connect(url)
+    c.execute(f"CREATE SCHEMA {schema}")
+    yield create_app(tmp_path, TESTING=True, STRUCTURE=STRUCTURE, SMTP={}, DATABASE=f"{url}?options=-csearch_path%3D{schema}")
+    c.execute(f"DROP SCHEMA {schema} CASCADE")
+    c.close()
 
 
 def sql(app, query, *args):
@@ -118,7 +130,7 @@ def test_unknown_api_route_returns_404_json(app):
 # ---- auth
 def test_first_login_file_deleted_after_password_change(app):
     f = app.config["FOLDER"] / "first-login.txt"
-    pw = f.read_text().split("Password: ")[1].strip()
+    pw = f.read_text().split("Password: ")[1].strip() if f.exists() else os.environ["OFFICE_PASSWORD"]
     c = app.test_client()
     r = c.post("/api/login", json={"username": "office", "password": pw})
     assert r.status_code == 200 and r.json["user"]["must_change"] is True
@@ -246,6 +258,53 @@ def test_a_short_form_is_read_in_the_words_of_the_tlep_s_own_list():
               ["CO2", "Lecture", "Recording", "Ledger", "Critical Thinking", "LO1"], ["CO2", "Lecture", "Recording", "Ledger", "Personal Effectiveness & Adaptive Capability", "LO1"]])
     assert d["activities"][0]["dimension"] == "Critical Thinking & Analytical Reasoning"
     assert [c["text"] for c in F.checks(d)] == ["Row 3: Personal Effectiveness & Adaptive Capability is not in the approved dimensions"]
+
+
+def test_everything_in_a_department_s_own_layout_is_read():
+    pos = [["At the end of the Programme, students will be able to:"] * 2] + [[f"PO {n}", f"Demonstrate the outcome numbered {n}"] for n in range(1, 9)]
+    d = word("Programme Outcomes (POs)", pos, "COURSE OUTCOMES (COs):", COS, "Module 1 \u2013 Foundations (10 Hours)", "Visual thinking.",
+             "Module II \u2013 Responsible Practice (9)", "Ethics in design.",
+             "Book References:", "Lester, Paul \u2013 Visual Communication", "Wong, Wucius \u2013 Principles of Form",
+             "Web References:", "\u00b7 AIGA \u2013 Articles on design", "Academic Integrity Guidelines", "Follow the referencing style.", "Session-Wise Plan",
+             [["Sl. No.", "Session No.", "Module", "Topic Description", "Readings & References", "Pedagogy / Activity Planned", "CO", "Mode of Delivery"],
+              ["1", "1", "Module 1", "Meaning", "Lester", "Lecture", "CO1", "Offline"], ["2", "2", "Practical", "Poster", "Wong", "Studio", "CO2", "Offline"],
+              ["3", "3", "Assessment", "Portfolio", "All", "Presentation", "CO2", "Offline"]],
+             "Assessment Scheme: CA:ESE - 50:50",
+             [["Sl. No.", "Assessment instrument", "Formative/Summative", "Frequency", "Weightage (%)", "CO"],
+              ["1.", "Unit Test", "Formative", "Once \u2013 26-Oct-2026 (Session 20)", "30", "CO1"], ["2.", "Seminar", "Formative", "Once", "20", "CO1, CO2"],
+              ["3.", "End Semester Examination (ESE)", "Summative", "End of Semester", "50", "CO1, CO2"]])
+    assert [p["code"] for p in d["pos"]] == [f"PO{n:02d}" for n in range(1, 9)] and d["pos"][7]["text"].endswith("numbered 8")
+    assert [(m["no"], m["title"], m["hours"], m["topics"]) for m in d["modules"]] == [
+        ("1", "Foundations", "10", "Visual thinking."), ("2", "Responsible Practice", "9", "Ethics in design.")]
+    assert [(b["kind"], b["title"]) for b in d["books"]] == [
+        ("Reference Book", "Lester, Paul \u2013 Visual Communication"), ("Reference Book", "Wong, Wucius \u2013 Principles of Form"),
+        ("Web Reference", "AIGA \u2013 Articles on design")]
+    assert [(a["name"], a["when"]) for a in d["assessments"]] == [("Unit Test", "26-Oct-2026 (Session 20)"), ("Seminar", "")]
+    assert [s["mode"] for s in d["sessions"]] == ["Offline", "Practical \u2013 Offline", "Assessment \u2013 Offline"]
+    assert V.review(d, {"code": "CSE201", "semester": 2})[47][0] == "yes"  # a session is kept for an assessment
+
+
+def test_a_co_with_no_marks_is_not_assessed():
+    d = word(COS, "Assessment Plan", [["S.No.", "Assessment Instrument", "Weightage", "CO01", "CO02"], ["CA-1", "UNIT TEST", "10.00", "5.00", "5.00"],
+                                      ["CA-2", "ASSIGNMENT", "10.00", "10.00", "0.00"]])
+    assert [a["cos"] for a in d["assessments"]] == ["CO01, CO02", "CO01"]
+    assert F.checks(d) == []
+
+
+def test_online_it_needs_its_settings_and_sees_each_visitor(tmp_path, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr("tlep._env", lambda folder: None)
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        create_app()
+    monkeypatch.setenv("DATABASE_URL", str(tmp_path / "online.db"))
+    monkeypatch.setenv("SECRET_KEY", "s" * 40)
+    a = create_app(STRUCTURE=STRUCTURE)
+    assert a.config["SESSION_COOKIE_SECURE"] is True and a.config["SECRET_KEY"] == "s" * 40
+    for n in range(50):  # many wrong passwords from one place do not stop another
+        a.test_client().post("/api/login", json={"username": f"x{n}", "password": "no"}, headers={"X-Forwarded-For": "203.0.113.5"})
+    tried = lambda ip: a.test_client().post("/api/login", json={"username": "y", "password": "no"}, headers={"X-Forwarded-For": ip}).status_code
+    assert tried("203.0.113.5") == 429 and tried("203.0.113.9") == 401
 
 
 def test_submitted_locked_until_reopened(app, cse):

@@ -56,7 +56,7 @@ def link(kind, ref):
 
 def make(kind, ref, who):
     """A link made again after it was stopped is a new one."""
-    run("INSERT OR IGNORE INTO shares VALUES (?,?,?,?,?)", secrets.token_urlsafe(18), kind, str(ref), now(), who)
+    run("INSERT INTO shares VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", secrets.token_urlsafe(18), kind, str(ref), now(), who)
     return link(kind, ref)
 
 

@@ -29,7 +29,7 @@ _HEADS = [  # section, what its heading looks like once spaces and signs are gon
     ("", r"\d*(program(me)?(specific)?outcomes?|psos?|pos?|knowledge(and)?attitudeprofile|yearwise(learning)?outcomes?|courseoutcomes?|"
          r"(co)?popsomapping|copo.*|mapping.*|pedagogy.*|session.*|coursecontents?|syllabus|assessment.*|overallassessment.*|dimensiondistribution.*|"
          r"component.*|coursefacilitator.*|(text|reference)books?.*|courseoutline|prerequisites?|ltpe.*|coursedelivery.*|rubrics?.*|"
-         r"yearlevel.*|(primary|secondary)dimension.*|formatoptions.*|courseinformation|commonassessment.*|books.*|skill.*).*"),
+         r"(book|web|online)(references?|resources?|links?)|yearlevel.*|(primary|secondary)dimension.*|formatoptions.*|courseinformation|commonassessment.*|books.*|skill.*).*"),
 ]
 
 
@@ -143,6 +143,10 @@ def facts(text, course):
     if m:
         put("ca_min", m.group(1) + (m.group(2) or "%") if m.group(1).isdigit() and m.group(4) else m.group(1) if m.group(1).isdigit() else "")
         put("ue_pass", m.group(3) + m.group(4))
+    m = re.search(rf"\bpass\s*marks\s*\(\s*{_IN}\s*(?:&|and|/)\s*{_EXAM}\s*\)\s*[:\-\u2013]\s*(\d{{1,3}})\s*%(?!\s*(?:&|and\b|:|,)\s*\d)", text, re.I)
+    if m:  # one share for both
+        put("ca_min", m.group(1) + "%")
+        put("ue_pass", m.group(1) + "%")
     for k, who in (("ca_min", _IN), ("ue_pass", _EXAM)):
         m = re.search(rf"\b{who}\s*pass\s*percentage\s*[:|\s]+(\d{{1,3}})\s*%", text, re.I)
         if m:
@@ -266,10 +270,33 @@ def units(rows, found):
     return True
 
 
+_WHEN = re.compile(r"\b\d{1,2}\s*[-/. ]\s*(\d{1,2}|[A-Z][a-z]{2,8})\s*[-/., ]\s*\d{2,4}\b|\b(week|session)s?\s*[-:]?\s*\d", re.I)
+
+
+def outcomes(rows, found):
+    """Programme outcomes in two columns under a sentence, not under headings: 'PO 1 | the outcome'."""
+    got, lists, other = [], [], 0
+    for r in rows:
+        cells = [F._s(c) for n, c in enumerate(r) if c and (n == 0 or c != r[n - 1])]
+        if len(cells) in (2, 3) and F.po_code(cells[-2]) and len(cells[-1]) > 15:
+            got.append((cells[-2], cells[-1]))
+        elif len(cells) == 1 and re.match(r"PS?O\s*-?\s*\d", cells[0], re.I):
+            lists.append(cells[0])  # several of them written in one box
+        elif cells:
+            other += 1
+    if len(got) < 3 or other > 2:
+        return False
+    for code, text in got:
+        F._po(found, code, text)
+    for text in lists:
+        F._lines(text, found)
+    return True
+
+
 def table(rows, found, state):
     """True when the table is one of the layouts here, and its rows are read."""
     col, cell, one = F._col, F._cell, F._one
-    if units(rows, found):
+    if units(rows, found) or outcomes(rows, found):
         return True
     for i, row in enumerate(rows[:3]):
         head, body = [F._key(c) for c in row], rows[i + 1:]
@@ -354,6 +381,8 @@ def table(rows, found, state):
             return True
         if comp is not None and marks is not None:
             dist = {F._key(one(cell(r, comp))): F.number(cell(r, marks)) for r in body}
+            if "employability" in dist or "regional" in dist:
+                return True  # what the course is relevant to, not how it is assessed
             if any(re.match(r"(formative|summative)", k) for k in dist) and len([h for h in head if h]) <= 3:
                 for k, v in dist.items():
                     m = re.match(r"(formative|summative|realworld|portfolio)", k)
@@ -390,14 +419,17 @@ def table(rows, found, state):
             if any(re.fullmatch(r"co0?\d+", h) for h in head) and not weighs:
                 return False  # marks CO by CO: the reader of the print knows it
             measures = col(head, r"^cosassessed$", r"^cos?(s|no|mapping|mapped|addressed|covered)?$", r"^courseoutcomes?$")
+            often = col(head, r"^frequency")
             for r in body:
                 c, name = split_code(cell(r, comp))
+                date = one(cell(r, often))  # "Once - 26-Oct-2026 (Session 20)"; "Once" alone says no date
+                date = re.sub(r"^once\s*[-:,\u2013\u2014]*\s*", "", date, flags=re.I) if _WHEN.search(date) else ""
                 name = one(cell(r, text)) if text not in (None, comp) and not name else name
                 w = F.number(cell(r, marks))
                 if not (c or name) or re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?total\b|grand\s*total\b", name, re.I) or not w:
                     continue
                 kind = "last" if where == "summative" or _FINAL.search(f"{c} {name}") else "tools"
-                _part(found, kind, c or name, name=name, weight=w, cos=one(cell(r, measures)), real="yes" if where == "real_world" else "")
+                _part(found, kind, c or name, name=name, weight=w, often=date, cos=one(cell(r, measures)), real="yes" if where == "real_world" else "")
                 if where == "real_world":
                     found["parts"]["real_world"].append(f"{name or c} ({w}%)")
             return True
@@ -445,7 +477,7 @@ def finish(found):
             found["assessments"].append({
                 "code": code if is_code else "", "name": pick("name") or ("" if is_code else code), "weight": pick("weight"),
                 "dimension": pick("dimension") or ("As in the dimension distribution" if share else ""),
-                "when": pick("when") or (f"Week {', '.join(p['weeks'][code])}" if code in p["weeks"] else ""),
+                "when": pick("when") or pick("often") or (f"Week {', '.join(p['weeks'][code])}" if code in p["weeks"] else ""),
                 "cos": pick("cos") or ", ".join(p["cos"].get(code, [])), "co": {}})
     for r in found["activities"]:
         lo = r.get("lo", "")

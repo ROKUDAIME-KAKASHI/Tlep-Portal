@@ -148,7 +148,7 @@ def clean(data):
         marks = given.get("co") if isinstance(given.get("co"), dict) else {}
         r["co"] = {c: number(marks.get(c)) for c in cos if number(marks.get(c))}
         said = cos if re.search(r"\ball\b", r["cos"], re.I) else co_codes(r["cos"])
-        r["cos"] = ", ".join(c for c in cos if c in said or c in r["co"])  # the COs it measures; marks for each are optional
+        r["cos"] = ", ".join(c for c in cos if c in said or r["co"].get(c, "0") != "0")  # the COs it measures; marks for each are optional
     return out
 
 
@@ -166,7 +166,7 @@ FINAL_EXAM = re.compile(r"\b(ESE|UE|SEE|ESA|SEA)\b|end[ -]*(sem|term)", re.I)
 
 
 def is_assessment(row):
-    return bool(re.match(r"(CA|UT|IA)\b", row["mode"].strip(), re.I))
+    return bool(re.match(r"(CA|UT|IA|Assessment)\b", row["mode"].strip(), re.I))
 
 
 def gaps(d):
@@ -497,7 +497,7 @@ _LABELS = [  # what a label looks like once spaces and signs are gone
     ("ca", r"ca(marks)?maxmin"), ("ue", r"uemarksmaxpassing"), ("question_paper_marks", r"marksforquestionpaper"),
     ("exam_fees", r"specialexaminationfees"), ("cohort", r"cohort"),
     ("faculty_name", r"(faculty|instructor)(s|member)?(name|incharge)|nameofthe(course)?(faculty|instructor)|courseinstructor"),
-    ("prerequisites", r"prerequisites?"), ("objective", r"courseobjectives?"), ("programme", r"program(me)?(name)?"),
+    ("prerequisites", r"prerequisites?(ifany)?"), ("objective", r"courseobjectives?"), ("programme", r"program(me)?(name)?"),
 ]
 
 
@@ -641,7 +641,7 @@ def _table(rows, found, state, repeat_blank):
                                                  "dimension": _one(_cell(r, dim)), "when": _one(_cell(r, when)),
                                                  "co": {k: number(_cell(r, n)) for n, k in marks.items() if re.match(r"\s*\d", _cell(r, n))},
                                                  "cos": _one(_cell(r, said)) or ", ".join(
-                                                     k for n, k in marks.items() if re.search(r"[^\s\-\u2013\u2014]", _cell(r, n)))})
+                                                     k for n, k in marks.items() if re.search(r"[^\s\-\u2013\u2014]", _cell(r, n)) and number(_cell(r, n)) != "0")})
             return
         pcols = {n: po_code(c) for n, c in enumerate(row) if po_code(c)}
         if len(pcols) >= 3 or (pcols and head[0] in ("co", "cocode")):
@@ -701,7 +701,8 @@ def _module(found, text):
         return None
     title, h = m.group(2), (
         re.search(r"contact hours\s*:\s*(\d*)", m.group(2), re.I)
-        or re.search(r"\(?\s*(\d+)\s*(hours?|hrs?)\.?\s*\)?", m.group(2), re.I))
+        or re.search(r"\(?\s*(\d+)\s*(hours?|hrs?)\.?\s*\)?", m.group(2), re.I)
+        or re.search(r"\(\s*(\d{1,2})\s*\)\s*$", m.group(2)))  # "Module V - Title (9)"
     if h:
         title = title.replace(h.group(0), " ")
     row = {"no": no, "title": _one(title).strip(" -:\u2013"), "hours": h.group(1) if h else "", "topics": _one(rest)}
@@ -789,15 +790,21 @@ def read_document(contents, filename):
             if re.match(r"(text|reference)s?\s*(books?|s)?\b.{0,32}:?$", t, re.I) and len(t) < 45:
                 books, module = ("Text Book" if t.lower().startswith("text") else "Reference Book"), None
                 continue
+            m = re.fullmatch(r"(books?|web|online|e-?)\s*-?\s*(references?|resources?|links?)\s*:?", t, re.I)
+            if m:
+                books, module = ("Reference Book" if t.lower().startswith("book") else "Web Reference"), None
+                continue
             if _MODULE.match(t):
                 books, module = "", _module(found, b)
                 continue
             if re.match(r"(session|assessment|course outcome|syllabus|program|mapping|co-)", t, re.I) and len(t) < 90:
                 books, module = "", None
+            elif books.startswith("Web") and not _WEB.search(t) and (books != "Web Reference" or not re.search(r"\s[-\u2013\u2014]\s|\((19|20)\d\d\)", t)):
+                books = "Web"  # the list has ended; only an address still belongs to it
             elif books:
                 m = re.match(r"([TRW])B?\s*-?\s*\d{1,2}\b[\s.:)-]*", t)
-                found["books"].append({"kind": {"T": "Text Book", "R": "Reference Book"}.get(m.group(1), books) if m else books,
-                                       "title": t[m.end():] if m else re.sub(r"^\d+\s*[.)]\s*", "", t)})
+                found["books"].append({"kind": {"T": "Text Book", "R": "Reference Book"}.get(m.group(1), books) if m else "Web Reference" if books == "Web" else books,
+                                       "title": t[m.end():] if m else re.sub(r"^(\d+\s*[.)]|[\u00b7\u2022])\s*", "", t)})
             elif module:
                 module["topics"] = (module["topics"] + ", " + t).strip(", ")
             else:
@@ -817,7 +824,9 @@ def read_document(contents, filename):
         found["pos"].append({"code": p, "text": ""})  # used in the mapping, described nowhere
     found["pos"].sort(key=lambda p: (p["code"].startswith("PSO"), p["code"]))
     for r in found["sessions"]:
-        r["module"] = _module_no(r["module"], found["modules"])
+        said, r["module"] = r["module"], _module_no(r["module"], found["modules"])
+        if not r["module"] and _key(said) not in _key(r["mode"]) and re.fullmatch(r"(assessment|practicals?|lab(oratory)?|tutorial|experiential( learning)?)", said, re.I):
+            r["mode"] = " \u2013 ".join(x for x in (said, r["mode"]) if x)  # the kind of session, typed where the module goes
     n = [int(r["session"]) if r["session"].isdigit() else None for r in found["sessions"]]
     if None not in n and len(set(n)) == len(n):
         found["sessions"].sort(key=lambda r: int(r["session"]))
@@ -828,6 +837,9 @@ def read_document(contents, filename):
     if len(empty) == len(SECTIONS):
         raise Unreadable("No part of a TLEP was recognised in this file. Is it the right file?")
     return out, empty
+
+
+_WEB = re.compile(r"\b(coursera|linkedin|nptel|swayam|udemy|edx)\b|https?://|www\.|\b[a-z0-9-]+\.(com|org|edu|in|net|gov|io)\b", re.I)
 
 
 def _module_no(text, modules):

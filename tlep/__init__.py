@@ -39,12 +39,20 @@ def create_app(folder=None, **config):
     root = Path(__file__).resolve().parent.parent
     if folder is None:
         _env(root)
-    folder = Path(folder or root / "instance")
+    online = bool(os.environ.get("VERCEL"))  # there no file can be kept: the data is in Postgres and the settings in the environment
+    given = os.environ.get("DATABASE_URL") if folder is None else None  # a portal in a folder of its own (a test) never opens the real data
+    folder = Path(folder or ("/tmp" if online else root / "instance"))
     folder.mkdir(parents=True, exist_ok=True)
+    database = config.get("DATABASE") or given or (folder / "tlep.db")
+    if online and (not given or len(os.environ.get("SECRET_KEY", "")) < 32):
+        raise RuntimeError("Set DATABASE_URL and SECRET_KEY (32 characters or more) in the project's settings.")
     app = Flask(__name__)
+    if online:  # the visitor's own address is in the header the host sets; without it a few wrong passwords would lock everyone out
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config.update(
-        SECRET_KEY=_secret(folder), FOLDER=folder, DATABASE=folder / "tlep.db", MAX_CONTENT_LENGTH=25 * 1024 * 1024,
-        SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.environ.get("HTTPS") == "1",
+        SECRET_KEY=os.environ.get("SECRET_KEY") or _secret(folder), FOLDER=folder, DATABASE=database, MAX_CONTENT_LENGTH=25 * 1024 * 1024,
+        SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=online or os.environ.get("HTTPS") == "1",
         SESSION_COOKIE_NAME="tlep_session", PUBLIC_URL=os.environ.get("PUBLIC_URL", "").rstrip("/"),
         SMTP={k.lower(): os.environ.get(f"SMTP_{k}", "") for k in ("HOST", "PORT", "USER", "PASSWORD", "FROM")})
     app.config.update(config)

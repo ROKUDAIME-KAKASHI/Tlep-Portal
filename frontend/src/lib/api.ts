@@ -43,6 +43,7 @@ export async function api<T = Record<string, unknown>>(
   const r = await fetch(url, init);
   const data = await r.json().catch(() => ({}));
   if (!r.ok || data.ok === false) {
+    if (r.status === 413 && !data.error) data.error = "This file is too large to upload here. The most is about 4 MB. Save it as Word, or with smaller pictures.";
     throw new ApiError(data.error || `Request failed (${r.status})`, r.status, data);
   }
   return data as T;
