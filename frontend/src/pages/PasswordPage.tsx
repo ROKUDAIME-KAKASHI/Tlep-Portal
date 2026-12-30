@@ -37,7 +37,7 @@ export default function PasswordPage() {
       <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-blue-700">
         <Lock className="h-5 w-5" />
       </div>
-      <h1 className="text-xl font-bold tracking-tight text-[#0b244f]">
+      <h1 className="text-xl font-bold tracking-tight text-[#12408f]">
         {user?.must_change ? "Choose your own password" : "Change password"}
       </h1>
       {user?.must_change && (

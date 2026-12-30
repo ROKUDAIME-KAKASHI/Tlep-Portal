@@ -1,58 +1,37 @@
 import * as React from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, Building2, CheckCircle2, ChevronDown, ClipboardCheck, Inbox, Search, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowRight, Building2, CheckCircle2, ClipboardCheck, Inbox, X } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, fmtWhen } from "@/lib/api";
 import { useApp, useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
-import { ScoreBar, type Score } from "@/components/ui/animated-progress";
+import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
 import { StackedStatusBar, type StatusCounts } from "@/components/ui/status-legend";
-import { Input } from "@/components/ui/input";
+import { DepartmentFilter, DepartmentRows, useDepartmentGroups } from "@/components/DepartmentGroups";
 
 interface OfficeHome {
-  n: StatusCounts & { percent: number };
+  n: StatusCounts & { percent: number; done: number; filled: number };
   inbox: { id: number; dept: string; dept_name: string; campus: string; course_code: string; course_title: string; programme: string; semester: number; sent_at: string; seen_at?: string; score?: Score }[];
-  table: { dept: { code: string; name: string; campus: string; school: string; faculty: string }; n: StatusCounts & { percent: number } }[];
+  table: { dept: { code: string; name: string; campus: string; school: string; faculty: string }; n: StatusCounts & { percent: number; done: number; filled: number } }[];
 }
 
-type FilterKey = "all" | "submitted" | "returned" | "draft" | "approved" | "new" | "empty";
+type FilterKey = "all" | "submitted" | "returned" | "draft" | "approved" | "new";
+const FILTER_NAME: Record<FilterKey, string> = { all: "", submitted: "To review", returned: "Sent back", draft: "In progress", approved: "Approved", new: "Not started" };
 
 export default function OfficeHomePage() {
   const { term } = useApp();
+  const here = useLocation().search;          // the faculty chosen: "All departments" comes back to it
   const [data, setData] = React.useState<OfficeHome | null>(null);
-  const [find, setFind] = React.useState("");
   const [filter, setFilter] = React.useState<FilterKey>("all");
-  const [showEmpty, setShowEmpty] = React.useState(false);
+  const groups = useDepartmentGroups(data?.table || [], (r) => r.dept, (r) => filter === "all" || r.n[filter] > 0);
 
   const load = () => api<OfficeHome>("/api/office/home").then(setData).catch(() => { /* the next news tries again */ });
   React.useEffect(() => { load(); }, []);
   useNews(load);
 
   if (!data) return <PageSkeleton kind="office" label="Loading Office dashboard…" />;
-
-  const filtered = data.table.filter((r) => {
-    const q = find.trim().toLowerCase();
-    const okQ = !q || `${r.dept.name} ${r.dept.code} ${r.dept.campus} ${r.dept.school || ""} ${r.dept.faculty || ""}`.toLowerCase().includes(q);
-    if (!okQ) return false;
-    switch (filter) {
-      case "submitted": return r.n.submitted > 0;
-      case "returned": return r.n.returned > 0;
-      case "draft": return r.n.draft > 0;
-      case "approved": return r.n.approved > 0;
-      case "new": return r.n.all > 0 && r.n.new > 0;
-      case "empty": return r.n.all === 0;
-      default: return true;
-    }
-  });
-
-  const noList = data.table.filter((r) => !r.n.all).length;
-  // departments with nothing in them yet are folded, unless they are what is being looked for
-  const fold = filter === "all" && !find.trim();
-  const withCourses = fold ? filtered.filter((r) => r.n.all > 0) : filtered;
-  const without = fold ? filtered.filter((r) => !r.n.all) : [];
-  const shown = showEmpty ? [...withCourses, ...without] : withCourses;
 
   const kpis: { id: FilterKey; label: string; sub: string; val: number; suffix?: string; border: string; num: string; dot: string }[] = [
     { id: "all", label: "Approved overall", sub: `${data.n.approved} of ${data.n.all} courses done`, val: data.n.percent, suffix: "%", border: "border-t-emerald-500", num: "text-emerald-700", dot: "bg-emerald-500" },
@@ -61,6 +40,12 @@ export default function OfficeHomePage() {
     { id: "draft", label: "In progress", sub: "Still being edited", val: data.n.draft, border: "border-t-blue-500", num: "text-blue-700", dot: "bg-blue-500" },
     { id: "new", label: "Not started", sub: "No TLEP opened yet", val: data.n.new, border: "border-t-slate-400", num: "text-slate-600", dot: "bg-slate-400" },
   ];
+
+  const byFaculty = [...new Set(data.table.map((r) => (r.dept.campus === "Kochi Campus" ? "Kochi Campus" : r.dept.faculty || "Other departments")))].map((name) => {
+    const mine = data.table.filter((r) => (r.dept.campus === "Kochi Campus" ? "Kochi Campus" : r.dept.faculty || "Other departments") === name);
+    const all = mine.reduce((a, r) => a + r.n.all, 0), filled = mine.reduce((a, r) => a + r.n.filled, 0);
+    return { name, all, done: all ? Math.round(filled / all) : 0, begun: mine.filter((r) => r.n.all > r.n.new).length, of: mine.length };
+  }).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
 
   const badgeCell = (n: number, cls: string) =>
     n > 0 ? (
@@ -74,8 +59,7 @@ export default function OfficeHomePage() {
     if (n.returned > 0) return <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800">Awaiting fix</span>;
     if (n.draft > 0) return <span className="text-xs font-medium text-blue-700">Dept editing</span>;
     if (n.all > 0 && n.approved === n.all) return <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Complete</span>;
-    if (n.all === 0) return <span className="text-xs text-slate-400">No course list</span>;
-    return <span className="text-xs text-slate-400">Not started</span>;
+    return <span className="text-xs text-slate-500">{n.all ? "Not started" : "Open"}</span>;
   };
 
   return (
@@ -83,7 +67,7 @@ export default function OfficeHomePage() {
       {/* Top header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0b244f]">Office Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#12408f]">Office Dashboard</h1>
           <p className="text-sm text-slate-500">Every department&apos;s TLEP status at a glance · {term.year} · {term.name}</p>
         </div>
       </div>
@@ -93,7 +77,7 @@ export default function OfficeHomePage() {
         {data.inbox.length ? (
           <>
             <div className="border-b border-amber-200 bg-amber-50/70 px-5 py-4">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[#0b244f]">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-[#12408f]">
                 <Inbox className="h-5 w-5 text-amber-600" /> {data.inbox.length} TLEP{data.inbox.length > 1 ? "s" : ""} waiting for your review
               </h2>
               <p className="mt-0.5 text-sm text-slate-600">Open one, check its points, then approve it or send it back.</p>
@@ -103,7 +87,7 @@ export default function OfficeHomePage() {
                 <li key={r.id} className="grid items-center gap-4 px-5 py-4 hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_240px_140px]">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className="font-bold text-[#0b244f] hover:underline">
+                      <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className="font-bold text-[#12408f] hover:underline">
                         {r.course_code} — {r.course_title}
                       </Link>
                       {!r.seen_at && <StatusPill state="submitted" label="New" />}
@@ -111,7 +95,7 @@ export default function OfficeHomePage() {
                     <div className="mt-1 text-xs text-slate-500">{r.dept_name}, {r.campus} · {r.programme} · Sem {r.semester} · {fmtWhen(r.sent_at)}</div>
                   </div>
                   <div>{r.score && <ScoreBar score={r.score} />}</div>
-                  <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold ${i === 0 ? "bg-[#0b244f] text-white shadow-xs hover:bg-[#163b7a]" : "border border-slate-300 bg-white text-[#0b244f] hover:bg-slate-50"}`}>
+                  <Link to={`/office/department/${r.dept}/tlep/${r.id}`} className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold ${i === 0 ? "bg-[#1a56c4] text-white shadow-xs hover:bg-[#12408f]" : "border border-slate-300 bg-white text-[#12408f] hover:bg-slate-50"}`}>
                     <ClipboardCheck className="h-4 w-4" /> {i === 0 ? "Review next" : "Review"}
                   </Link>
                 </li>
@@ -124,18 +108,12 @@ export default function OfficeHomePage() {
             <div className="flex min-w-0 items-start gap-3">
               <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
               <div>
-                <h2 className="text-lg font-bold text-[#0b244f]">Nothing to review now</h2>
+                <h2 className="text-lg font-bold text-[#12408f]">Nothing to review now</h2>
                 <p className="mt-0.5 text-sm text-slate-600">
                   TLEPs appear here by themselves when a department submits them.
-                  {noList > 0 && <> {noList} department{noList > 1 ? "s have" : " has"} no course list yet; adding it lets them choose their courses.</>}
                 </p>
               </div>
             </div>
-            {noList > 0 && (
-              <Link to="/office/courses" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#0b244f] px-4 text-sm font-semibold text-white shadow-xs hover:bg-[#163b7a]">
-                <BookOpen className="h-4 w-4" /> Add course lists
-              </Link>
-            )}
           </div>
         )}
       </SpotlightCard>
@@ -175,27 +153,40 @@ export default function OfficeHomePage() {
         <p className="text-xs text-slate-500">All {data.n.all} courses of the University. Choose a box above to see only those departments.</p>
       </div>
 
+      <SpotlightCard className="p-5">
+        <h2 className="text-base font-bold text-[#12408f]">How much is filled</h2>
+        <p className="text-sm text-slate-500">The parts of each TLEP that are filled, over all the courses in the portal: {data.n.done}%.</p>
+        <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {byFaculty.map((f) => (
+            <li key={f.name}>
+              <button type="button" onClick={() => { groups.choose(f.name); document.getElementById("departments")?.scrollIntoView({ behavior: "smooth" }); }} className="grid w-full gap-1.5 rounded-md text-left hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-4">
+                <span className="flex justify-between gap-3 text-sm font-semibold text-slate-900"><span>{f.name}</span><span className="tabular-nums">{f.done}%</span></span>
+                <ProgressBar value={f.done} className="h-2" barClassName="from-blue-500 to-blue-700" />
+                <span className="text-xs text-slate-500">{f.begun} of {f.of} departments have begun · {f.all} TLEP{f.all === 1 ? "" : "s"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SpotlightCard>
+
       {/* Clean Department Matrix */}
-      <SpotlightCard>
+      <SpotlightCard id="departments" className="scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-[#0b244f]" />
-            <h2 className="text-sm font-bold text-[#0b244f]">{fold && !showEmpty ? "Departments with courses" : "Departments"} ({shown.length} of {data.table.length})</h2>
+            <Building2 className="h-4 w-4 text-[#12408f]" />
+            <h2 className="text-sm font-bold text-[#12408f]">Departments ({groups.shown.length} of {data.table.length})</h2>
             {filter !== "all" && (
               <button
                 type="button"
                 onClick={() => setFilter("all")}
                 className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
               >
-                Filtered: {filter} <X className="h-3 w-3" />
+                {FILTER_NAME[filter]} <X className="h-3 w-3" />
               </button>
             )}
           </div>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search department, school, faculty" className="h-8.5 pl-8 text-xs" />
-          </div>
         </div>
+        <DepartmentFilter g={groups} />
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
@@ -211,21 +202,19 @@ export default function OfficeHomePage() {
                 <th className="px-5 py-2.5 text-right">Next step</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {shown.map((x) => (
-                <tr key={x.dept.code} className={`transition-colors ${x.n.submitted > 0 ? "bg-amber-50/25 hover:bg-amber-50/50" : "hover:bg-slate-50/80"}`}>
+            <DepartmentRows g={groups} cols={9} onClear={() => { setFilter("all"); groups.setFind(""); groups.choose(""); }} row={(x) => (
+                <tr key={x.dept.code} className={`border-t border-slate-100 transition-colors ${x.n.submitted > 0 ? "bg-amber-50/25 hover:bg-amber-50/50" : "hover:bg-slate-50/80"}`}>
                   <td className="min-w-[250px] px-5 py-3.5">
-                    <Link to={`/office/department/${x.dept.code}`} className="font-semibold text-[#0b244f] hover:underline">{x.dept.name}</Link>
+                    <Link to={`/office/department/${x.dept.code}`} state={{ back: here }} className="font-semibold text-[#12408f] hover:underline">{x.dept.name}</Link>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                       {x.dept.campus && <span className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 font-semibold text-slate-700">{x.dept.campus}</span>}
                       <span className="font-mono">{x.dept.code}</span>
-                      <span>{x.dept.school || x.dept.faculty}</span>
                     </div>
                   </td>
                   <td className="px-3 py-3">
                     <div className="grid gap-1">
                       <StackedStatusBar counts={x.n} height="h-2" />
-                      <span className="text-[11px] text-slate-500 tabular-nums">{x.n.all ? `${x.n.percent}% approved` : "No courses yet"}</span>
+                      <span className="text-[11px] text-slate-500 tabular-nums">{x.n.all > 0 && `${x.n.done}% filled`}</span>
                     </div>
                   </td>
                   <td className="px-2 py-3 text-center font-semibold text-slate-700 tabular-nums">{x.n.all}</td>
@@ -235,22 +224,12 @@ export default function OfficeHomePage() {
                   <td className="px-2 py-3 text-center">{badgeCell(x.n.draft, "border-blue-200 bg-blue-50 text-blue-700")}</td>
                   <td className="px-2 py-3 text-center">{badgeCell(x.n.new, "border-slate-200 bg-slate-100 text-slate-600")}</td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
-                    <Link to={`/office/department/${x.dept.code}`}>{nextStep(x.n)}</Link>
+                    <Link to={`/office/department/${x.dept.code}`} state={{ back: here }}>{nextStep(x.n)}</Link>
                   </td>
                 </tr>
-              ))}
-              {!shown.length && (
-                <tr><td colSpan={9} className="px-5 py-8 text-center text-sm text-slate-500">{fold ? "No department has a course list yet." : "No departments match this filter."}</td></tr>
-              )}
-            </tbody>
+              )} />
           </table>
         </div>
-        {without.length > 0 && (
-          <button type="button" aria-expanded={showEmpty} onClick={() => setShowEmpty((s) => !s)} className="flex w-full items-center justify-center gap-1.5 border-t border-slate-200 px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-slate-50">
-            {showEmpty ? "Hide" : "Show"} the {without.length} department{without.length > 1 ? "s" : ""} with no course list yet
-            <ChevronDown className={`h-4 w-4 transition-transform ${showEmpty ? "rotate-180" : ""}`} />
-          </button>
-        )}
       </SpotlightCard>
     </div>
   );

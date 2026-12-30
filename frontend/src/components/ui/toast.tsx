@@ -25,7 +25,7 @@ export function ToastStack({ items, onDismiss }: { items: ToastItem[]; onDismiss
                 ? "border-red-300 bg-red-950/95 text-white"
                 : t.kind === "success"
                   ? "border-emerald-300 bg-emerald-950/95 text-white"
-                  : "border-white/15 bg-[#0b244f]/95 text-white"
+                  : "border-white/15 bg-[#1a56c4]/95 text-white"
             }`}
           >
             <div className="flex-1 font-medium leading-snug" onClick={t.onClick} style={{ cursor: t.onClick ? "pointer" : "default" }}>

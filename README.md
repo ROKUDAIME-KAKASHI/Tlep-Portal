@@ -28,6 +28,32 @@ The Office's first login is in `instance\first-login.txt`; the file is deleted w
 They are in `frontend/` (React). After a change there: `cd frontend`, `npm install` (first time), `npm run build`. The portal serves
 `frontend/dist`. What the screens ask the portal for is in `tlep/api.py`; the shared reports are in `tlep/reports.py`.
 
+The **Workflow** button on the sign-in page opens `frontend/public/workflow.html`: how the portal works, on one short page, for anyone.
+
+The Office's lists (TLEPs, Course lists, Logins) are separated by faculty and school (`frontend/src/components/DepartmentGroups.tsx`).
+Kochi's departments have no faculty, so Kochi is a group of its own.
+
+## Filling the portal from a folder of TLEP files
+`venv\Scripts\python tools\load_tleps.py "C:\folder"` says which files can go in as drafts, and why the others cannot. Add `--save` to put them in;
+`--undo` takes out those nobody has changed. Take a copy of the database first.
+
+## MCP: using the portal from Claude
+
+To keep everything in one file, ask Claude to use `export_all` with the Office's login. The file has names and emails: keep it private.
+
+`tools/mcp_server.py` lets Claude (or another MCP client) use the portal through one login. It needs only Python and goes through the portal's own
+pages, so a department's login still sees only its own TLEPs. The Office's login gets the review tools instead. Making logins and share links is left out.
+Put it in the client's MCP settings, one entry for each login. Type the password there yourself; never in the chat or in this repository:
+
+```json
+{"mcpServers": {"tlep-portal": {
+  "command": "C:/coding/TLEP Portal/venv/Scripts/python.exe",
+  "args": ["C:/coding/TLEP Portal/tools/mcp_server.py"],
+  "env": {"TLEP_URL": "http://localhost:8200", "TLEP_USER": "", "TLEP_PASSWORD": ""}}}}
+```
+
+For the portal online, `TLEP_URL` is its https address.
+
 ## Reading an uploaded file
 `tlep/form.py` and `tlep/layouts.py` read it. The University's Word format says which COs an assessment measures ("COs assessed"),
 not the marks of each. So the marks for each CO are optional; when given, they must add up to the weightage. A value is never made up:

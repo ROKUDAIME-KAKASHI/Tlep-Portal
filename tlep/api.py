@@ -1,5 +1,6 @@
 """JSON API blueprint for the React + Tailwind + Framer Motion frontend (/api/*)
 and static serving of the built SPA (/app/*). Reuses all existing backend logic verbatim."""
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
@@ -16,7 +17,7 @@ from . import mailer
 from . import office as O
 from . import reports as R
 from . import review as V
-from .db import dump, log, now, one, rows, run, set_returned
+from .db import Taken, dump, log, now, one, rows, run, set_returned
 
 bp = Blueprint("api", __name__)
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
@@ -203,6 +204,54 @@ def dept_contacts():
     return jsonify(ok=True, dept=D.department())
 
 
+@bp.post("/api/dept/programmes/read")
+@_need("department")
+def dept_programmes_read():
+    """The programmes in a file, or in the names typed. Saves nothing."""
+    f = request.files.get("file")
+    try:
+        found = C.read_programmes(A.me()["dept"], (request.form.get("text") or "")[:20000], f.read() if f and f.filename else b"")
+    except Exception as e:
+        return _err(str(e) if isinstance(e, F.Unreadable) else "This file could not be read. Paste the names instead.", 400)
+    return jsonify(ok=True, found=found) if found else _err("No programme name was found. Paste the names, one on each line.", 400)
+
+
+@bp.post("/api/dept/programmes")
+@_need("department")
+def dept_programmes_add():
+    items = (request.get_json(silent=True) or {}).get("items")
+    try:
+        wrong = C.add_programmes(A.me()["dept"], items, A.me()["name"])
+    except (Taken, sqlite3.IntegrityError):
+        wrong = "One of them was added by someone else just now. Please reload."
+    if wrong:
+        return _err(wrong, 400)
+    log(A.me()["username"], "programmes added", ", ".join(C.code(p["code"]) for p in items)[:500])
+    return jsonify(ok=True, count=len(items))
+
+
+@bp.delete("/api/dept/programmes/<code>")
+@_need("department")
+def dept_programmes_remove(code):
+    wrong = C.remove_programme(A.me()["dept"], code)
+    if wrong:
+        return _err(wrong, 409)
+    log(A.me()["username"], "programme removed", code)
+    return jsonify(ok=True)
+
+
+@bp.get("/api/export/<code>")
+@_need()
+def export(code):
+    """All that is kept of one department: its programmes, courses and TLEPs, whole. A department gets its own only. No login and no share link."""
+    if A.me()["role"] != "office" and code != A.me()["dept"]:
+        return _err("Not found.", 404)
+    dept = D.department(code)
+    tleps = [{**{k: v for k, v in r.items() if k != "todo"}, "state": C.state(r), "score": C.score(r)} for r in rows("SELECT * FROM tleps WHERE dept=? ORDER BY id", code)]
+    return jsonify(ok=True, department=dept, tleps=tleps, programmes=rows("SELECT * FROM programmes WHERE dept=? ORDER BY place", code),
+                   courses=rows("SELECT * FROM courses WHERE dept=? ORDER BY programme, semester, code", code))
+
+
 @bp.post("/api/dept/open")
 @_need("department")
 def dept_open():
@@ -232,7 +281,7 @@ def dept_tlep(key):
     data = F.clean(row["data"])
     found = V.review(data, {"code": row["course_code"], "semester": row["semester"]})
     points = [f"{it['component']}: {found[it['item_no']][1]}" for it in V.POINTS if found[it["item_no"]][0] in ("no", "partially")]
-    return jsonify(ok=True, dept=dept, row={**row, "data": data}, state=C.state(row), score=C.score(row),
+    return jsonify(ok=True, dept=dept, row={**row, "data": data}, state=C.state(row), score=C.score(row), done=F.done(data),
                    rev=row["rev"], read_only=bool(row["sent_at"]), gaps=F.gaps(data), checks=D.wrong_in(data, dept),
                    points=points, spec=_spec(), word_url=f"/department/tlep/{key}/word")
 
@@ -438,7 +487,7 @@ def office_review(code, key):
 @bp.get("/api/office/courses")
 @_need("office")
 def office_courses():
-    table = rows("""SELECT d.code, d.name, d.campus, (SELECT COUNT(*) FROM programmes WHERE dept=d.code) programmes,
+    table = rows("""SELECT d.code, d.name, d.campus, d.faculty, d.school, (SELECT COUNT(*) FROM programmes WHERE dept=d.code) programmes,
                     (SELECT COUNT(DISTINCT programme) FROM courses WHERE dept=d.code) filled,
                     (SELECT COUNT(*) FROM courses WHERE dept=d.code) courses FROM departments d ORDER BY d.name, d.campus""")
     return jsonify(ok=True, table=table, template_url="/office/courses/template")
@@ -461,7 +510,7 @@ def office_courses_upload():
 @bp.get("/api/office/logins")
 @_need("office")
 def office_logins():
-    table = rows("""SELECT d.code, d.name, d.campus, u.username, u.last_login, u.must_change
+    table = rows("""SELECT d.code, d.name, d.campus, d.faculty, d.school, u.username, u.last_login, u.must_change
                     FROM departments d LEFT JOIN users u ON u.dept=d.code ORDER BY d.name, d.campus""")
     return jsonify(ok=True, table=table)
 

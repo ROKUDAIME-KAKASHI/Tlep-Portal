@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, ClipboardCheck, Eye, EyeOff, GraduationCap, ShieldCheck, Upload } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Eye, EyeOff, GraduationCap, ShieldCheck, Upload, Workflow } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { GridPattern } from "@/components/ui/grid-pattern";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 const STEPS = [
   { icon: GraduationCap, title: "Choose", desc: "your programme or drop a file directly" },
   { icon: Upload, title: "Upload or type", desc: "Word, PDF, or Excel auto-fills the form" },
-  { icon: ClipboardCheck, title: "Submit", desc: "checked at once against all 53 points" },
+  { icon: ClipboardCheck, title: "Submit", desc: "checked against the 53 points" },
   { icon: CheckCircle2, title: "Track", desc: "until the Office approves it" },
 ];
 
@@ -34,8 +34,8 @@ export default function LoginPage() {
         body: { username, password },
       });
       await refreshUser();
-      if (r.user.must_change) nav("/password");
-      else nav(r.user.role === "office" ? "/office" : "/department");
+      if (r.user.must_change) nav("/password", { replace: true });
+      else nav(r.user.role === "office" ? "/office" : "/department", { replace: true });
     } catch (ex) {
       const msg = ex instanceof ApiError ? ex.message : "Could not sign in.";
       setErr(msg);
@@ -51,22 +51,22 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: 18, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-        className="grid w-full max-w-[960px] overflow-hidden rounded-2xl border border-[#dce3ee] bg-white shadow-[0_24px_60px_-20px_rgba(11,36,79,0.22)] md:grid-cols-[1.12fr_1fr]"
+        className="grid w-full max-w-[960px] overflow-hidden rounded-2xl border border-[#d3e2fa] bg-white shadow-[0_24px_60px_-20px_rgba(24,78,170,0.22)] md:grid-cols-[1.12fr_1fr]"
       >
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#0b244f] via-[#0d2d63] to-[#07193a] p-10 text-white">
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#12408f] via-[#1d56c4] to-[#0f357a] p-6 text-white md:p-10">
           <GridPattern />
           <div className="relative">
-            <span className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100">
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full md:mb-5 border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-blue-100">
               <ShieldCheck className="h-3.5 w-3.5" />
               Office of Academic Affairs
             </span>
-            <h1 className="text-3xl font-bold leading-tight tracking-tight">
+            <h1 className="text-2xl font-bold leading-tight md:text-3xl tracking-tight">
               Teaching Learning Evaluation Plans
             </h1>
             <p className="mt-2 text-sm text-blue-200/90">
               {term.year} · {term.name}
             </p>
-            <ol className="mt-8 grid gap-3.5">
+            <ol className="mt-8 hidden gap-3.5 md:grid">
               {STEPS.map((s, i) => {
                 const Icon = s.icon;
                 return (
@@ -91,9 +91,9 @@ export default function LoginPage() {
           </div>
         </section>
 
-        <form onSubmit={onSubmit} className="grid content-center gap-4 p-10">
+        <form onSubmit={onSubmit} className="grid content-center gap-4 p-6 md:p-10">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-[#0b244f]">Sign in</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-[#12408f]">Sign in</h2>
             <p className="mt-1 text-sm text-slate-500">Use your department or Office credentials.</p>
           </div>
 
@@ -151,6 +151,11 @@ export default function LoginPage() {
             {busy ? "Signing in…" : "Sign in"}
             {!busy && <ArrowRight className="h-4 w-4" />}
           </Button>
+
+          {/* a page of its own (public/workflow.html), open to anyone */}
+          <a href="/workflow.html" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#b9d0f3] bg-white text-sm font-semibold text-[#12408f] transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+            <Workflow className="h-4 w-4" /> How it works (Workflow)
+          </a>
 
           <p className="text-xs text-slate-500">
             Logins are issued by the Office of Academic Affairs.

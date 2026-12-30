@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-navy: #0b244f;
-  --color-navy-deep: #07193a;
+  --color-navy: #12408f;
+  --color-navy-deep: #0f357a;
   --color-accent: #2563eb;
-  --color-canvas: #f3f5f8;
+  --color-canvas: #f3f8ff;
   --color-surface: #ffffff;
-  --color-line: #dce3ee;
+  --color-line: #d3e2fa;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
   --animate-shiny-text: shiny-text 2.6s ease-in-out infinite;
@@ -40,15 +40,23 @@
   }
   body {
     background:
-      radial-gradient(1100px 380px at 14% -6%, rgba(37, 99, 235, 0.06), transparent 60%),
-      radial-gradient(900px 360px at 88% -8%, rgba(11, 36, 79, 0.045), transparent 58%),
-      #f3f5f8;
+      linear-gradient(rgba(37, 99, 235, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgba(37, 99, 235, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+      #f3f8ff;
     font-family: var(--font-sans);
     color: #0f172a;
   }
   button:not(:disabled), a {
     cursor: pointer;
   }
+}
+
+/* an empty box: the same small grid, on white */
+.grid-paper {
+  background:
+    linear-gradient(rgba(37, 99, 235, 0.08) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, rgba(37, 99, 235, 0.08) 1px, transparent 1px) 0 0 / 16px 16px,
+    #fff;
 }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }

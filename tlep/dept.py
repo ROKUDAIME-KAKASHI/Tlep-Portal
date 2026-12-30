@@ -2,7 +2,7 @@
 import io
 import re
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import g, Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from . import STATES, TERM
 from . import courses as C
@@ -75,6 +75,7 @@ def _read_upload():
     except F.Unreadable as e:
         return None, [], str(e)
     optional = dict(F.SECTIONS)["wks"]        # only some programmes have it: not worth a warning
+    g.semester = data.get("semester", 0)      # what the document says; the course's own semester is kept by the portal
     return F.clean(data), [m for m in missing if m != optional], ""
 
 
@@ -142,8 +143,9 @@ def _detect_semester(read, p):
     if not sems:
         return None
     m = re.search(r"sem(?:ester)?\s*(\d+)", read["course"].get("cohort", ""), re.I)
-    if m:                                     # one that is not running is asked, never put under another
-        return int(m.group(1)) if int(m.group(1)) in sems else None
+    n = int(m.group(1)) if m else g.get("semester", 0)
+    if n:                                     # one that is not running is asked, never put under another
+        return n if n in sems else None
     return sems[0] if len(sems) == 1 else None
 
 
@@ -212,9 +214,9 @@ def _open(dept, programmes, was):
             data["pos"] = F.clean(other["data"])["pos"]
     data = own(data, row)
     try:
-        run("""INSERT INTO tleps (year, dept, programme, programme_name, semester, course_code, course_title, data, todo, updated_at, updated_by)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?)""", TERM["year"], dept["code"], p["code"], p["name"], semester, code, title, dump(data),
-            _todo(data, dept), now(), me()["name"])
+        run("""INSERT INTO tleps (year, dept, programme, programme_name, semester, course_code, course_title, data, todo, done, updated_at, updated_by)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""", TERM["year"], dept["code"], p["code"], p["name"], semester, code, title, dump(data),
+            _todo(data, dept), dump(F.done(data)), now(), me()["name"])
     except Taken:            # added by someone else this moment
         return None, f"{code} already has a TLEP. Choose it again to open it."
     if upload:
@@ -266,8 +268,8 @@ def save(key):
     if row["sent_at"]:
         return _refuse("This TLEP is submitted, so it cannot be changed. Reload the page.", 409)
     data = own(body["data"], row)
-    if not run("UPDATE tleps SET data=?, todo=?, updated_at=?, updated_by=?, rev=rev+1 WHERE id=? AND rev=? AND sent_at IS NULL",
-               dump(data), _todo(data, dept), now(), me()["name"], key, body["rev"]):
+    if not run("UPDATE tleps SET data=?, todo=?, done=?, updated_at=?, updated_by=?, rev=rev+1 WHERE id=? AND rev=? AND sent_at IS NULL",
+               dump(data), _todo(data, dept), dump(F.done(data)), now(), me()["name"], key, body["rev"]):
         return _refuse("Someone else has changed this TLEP. Reload the page to see their changes.", 409)
     return jsonify(_reply({**course(dept["code"], key), "data": data, "rev": body["rev"] + 1}, dept))
 

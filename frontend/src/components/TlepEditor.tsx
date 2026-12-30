@@ -72,8 +72,8 @@ function CodeToggles({
             onClick={() => toggle(c.code)}
             className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-md border text-xs font-semibold tabular-nums transition-colors ${
               on
-                ? "border-[#0b244f] bg-gradient-to-b from-[#163b7a] to-[#0b244f] text-white shadow-xs"
-                : "border-[#c2ccdc] bg-white text-slate-700 hover:border-blue-500 hover:text-blue-700"
+                ? "border-[#1a56c4] bg-gradient-to-b from-[#2f6fe4] to-[#1a52b8] text-white shadow-xs"
+                : "border-[#b9d0f3] bg-white text-slate-700 hover:border-blue-500 hover:text-blue-700"
             }`}
           >
             {Number(c.code.slice(2))}
@@ -179,7 +179,7 @@ export function TlepEditor({
               <tbody className="divide-y divide-slate-100">
                 {data[k].map((r, i) => (
                   <tr key={r.code}>
-                    <td className="px-3 py-2 font-bold text-[#0b244f] whitespace-nowrap">{r.code}</td>
+                    <td className="px-3 py-2 font-bold text-[#12408f] whitespace-nowrap">{r.code}</td>
                     <td className="px-2 py-2">
                       <Textarea rows={1} value={r.text} readOnly={readOnly} className={gapCls(`${k}.${i}.text`)}
                         onChange={(e) => update((d) => { d[k][i].text = e.target.value; })} />
@@ -225,7 +225,7 @@ export function TlepEditor({
               <tbody className="divide-y divide-slate-100">
                 {data.cos.map((r, i) => (
                   <tr key={r.code}>
-                    <td className="px-3 py-2 font-bold text-[#0b244f]">{r.code}</td>
+                    <td className="px-3 py-2 font-bold text-[#12408f]">{r.code}</td>
                     <td className="px-2 py-2"><Textarea rows={1} value={r.text} readOnly={readOnly} className={gapCls(`cos.${i}.text`)} onChange={(e) => update((d) => { d.cos[i].text = e.target.value; })} /></td>
                     <td className="px-2 py-2">
                       <Select value={r.level} disabled={readOnly} className={gapCls(`cos.${i}.level`)} onChange={(e) => update((d) => { d.cos[i].level = e.target.value; })}>
@@ -252,7 +252,7 @@ export function TlepEditor({
               <tbody className="divide-y divide-slate-100">
                 {data.cos.map((c, i) => (
                   <tr key={c.code}>
-                    <td className="px-3 py-2 text-left font-bold text-[#0b244f]">{c.code}</td>
+                    <td className="px-3 py-2 text-left font-bold text-[#12408f]">{c.code}</td>
                     {data.pos.map((p) => (
                       <td key={p.code} className="p-1.5">
                         <Select value={c.po?.[p.code] || ""} disabled={readOnly} className="min-w-[58px] px-1 text-center tabular-nums"
@@ -263,7 +263,7 @@ export function TlepEditor({
                     ))}
                   </tr>
                 ))}
-                <tr className="bg-slate-50/70 font-bold text-[#0b244f]">
+                <tr className="bg-slate-50/70 font-bold text-[#12408f]">
                   <td className="px-3 py-2 text-left">Average</td>
                   {data.pos.map((p) => <td key={p.code} className="px-2 py-2 tabular-nums">{avg(p.code)}</td>)}
                 </tr>
@@ -306,7 +306,7 @@ export function TlepEditor({
               <tbody className="divide-y divide-slate-100">
                 {data.modules.map((r, i) => (
                   <tr key={i}>
-                    <td className="px-3 py-2 font-bold text-[#0b244f] whitespace-nowrap">Module {r.no}</td>
+                    <td className="px-3 py-2 font-bold text-[#12408f] whitespace-nowrap">Module {r.no}</td>
                     <td className="px-1.5 py-2"><Textarea rows={1} value={r.title} readOnly={readOnly} className={gapCls(`modules.${i}.title`)} onChange={(e) => update((d) => { d.modules[i].title = e.target.value; })} /></td>
                     <td className="px-1.5 py-2"><Input value={r.hours} readOnly={readOnly} className={gapCls(`modules.${i}.hours`)} onChange={(e) => update((d) => { d.modules[i].hours = e.target.value; })} /></td>
                     <td className="px-1.5 py-2"><Textarea rows={1} value={r.topics} readOnly={readOnly} className={gapCls(`modules.${i}.topics`)} onChange={(e) => update((d) => { d.modules[i].topics = e.target.value; })} /></td>
@@ -378,15 +378,15 @@ export function TlepEditor({
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold text-slate-600">End-sem (UE)</div>
-                <div className="text-lg font-bold text-[#0b244f] tabular-nums">{ueMax || "–"}</div>
+                <div className="text-lg font-bold text-[#12408f] tabular-nums">{ueMax || "–"}</div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold text-slate-600">Total marks</div>
-                <div className="text-lg font-bold text-[#0b244f] tabular-nums">{(caMax || caSum) + ueMax || "–"}</div>
+                <div className="text-lg font-bold text-[#12408f] tabular-nums">{(caMax || caSum) + ueMax || "–"}</div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold text-slate-600">Components</div>
-                <div className="text-lg font-bold text-[#0b244f] tabular-nums">{data.assessments.length}</div>
+                <div className="text-lg font-bold text-[#12408f] tabular-nums">{data.assessments.length}</div>
               </div>
             </div>
             <p className="text-xs text-slate-500">Say which COs each assessment measures. The marks for each CO are optional; if you give them, they must add up to the weightage.</p>
@@ -458,9 +458,9 @@ export function TlepEditor({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
       {/* Grouped Sticky Sidebar */}
-      <aside className="top-[72px] lg:sticky rounded-xl border border-[#dce3ee] bg-white p-3 shadow-xs">
+      <aside className="top-[72px] lg:sticky rounded-xl border border-[#d3e2fa] bg-white p-3 shadow-xs">
         <div className="mb-3 border-b border-slate-100 px-1 pb-2.5">
-          <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#0b244f]">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#12408f]">
             <span>{doneCount} of {spec.sections.length} done</span>
             <span className="tabular-nums text-slate-500">{Math.round((doneCount * 100) / spec.sections.length)}%</span>
           </div>
@@ -481,7 +481,7 @@ export function TlepEditor({
                     href={`#s-${k}`}
                     onClick={() => setActive(k)}
                     className={`relative grid grid-cols-[8px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors ${
-                      isAct ? "font-semibold text-[#0b244f]" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      isAct ? "font-semibold text-[#12408f]" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     }`}
                   >
                     {isAct && (
@@ -503,12 +503,12 @@ export function TlepEditor({
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         {uploading && <LoadingScreen over text="Reading your document…" note="The boxes are being filled from it. Please keep this page open." />}
         {!readOnly && onUpload && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce3ee] bg-white px-5 py-3.5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d3e2fa] bg-white px-5 py-3.5 shadow-xs">
             <div>
-              <div className="text-sm font-bold text-[#0b244f]">Upload a TLEP document to merge empty boxes</div>
+              <div className="text-sm font-bold text-[#12408f]">Upload a TLEP document to merge empty boxes</div>
               <div className="text-xs text-slate-500">Word (.docx), PDF, or Excel (.xlsx). Existing entries are never overwritten.</div>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#12408f] hover:bg-slate-50">
               <FileUp className="h-4 w-4" />
               {uploading ? "Reading…" : "Choose file"}
               <input
@@ -538,10 +538,10 @@ export function TlepEditor({
               key={k}
               id={`s-${k}`}
               data-tlep-sec
-              className="rounded-xl border border-[#dce3ee] bg-white p-5 shadow-xs scroll-mt-20"
+              className="rounded-xl border border-[#d3e2fa] bg-white p-5 shadow-xs scroll-mt-20"
             >
               <div className="mb-4 flex items-start justify-between gap-3">
-                <h2 className="text-base font-bold text-[#0b244f]">{label}</h2>
+                <h2 className="text-base font-bold text-[#12408f]">{label}</h2>
                 <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
                   n || m ? "border-orange-200 bg-orange-50 text-orange-700" : isOpt ? "border-slate-200 bg-slate-50 text-slate-500" : "border-emerald-200 bg-emerald-50 text-emerald-700"
                 }`}>
@@ -569,10 +569,10 @@ export function TlepEditor({
         })}
 
         {/* Sticky Bottom Bar */}
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce3ee] bg-white/92 px-5 py-3 shadow-[0_-4px_24px_rgba(11,36,79,0.08)] backdrop-blur-md">
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d3e2fa] bg-white/92 px-5 py-3 shadow-[0_-4px_24px_rgba(24,78,170,0.08)] backdrop-blur-md">
           <span className="text-xs font-medium text-slate-600">{savedText || `${gaps.length + checks.length} left to complete`}</span>
           <div className="flex items-center gap-2">
-            <a href={wordUrl} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+            <a href={wordUrl} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-[#12408f] hover:bg-slate-50">
               <Download className="h-3.5 w-3.5" /> Download Word
             </a>
             {!readOnly && onSubmitClick && (

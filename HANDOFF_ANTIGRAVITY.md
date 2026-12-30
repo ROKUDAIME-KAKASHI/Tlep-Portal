@@ -1,3 +1,81 @@
+# Done on 30 December 2026, second request
+
+The user asked for these. A box is ticked as soon as that piece is done, with where it is in the code.
+
+- [x] Are all 53 points really checked? Yes, in `tlep/review.py`, all 53 at every submit. 43 get their answer from the computer. 10 need a person's
+  judgement and are left to the Office: 32, 33, 34, 35, 36, 38, 41, 45, 46, 51 (approved POs/WK, PSOs, levels, alignment). 13 is left too when no WK is given.
+- [x] MCP: take out all the data in one file: tool `export_all` (`/api/export/<department>`). No logins, passwords or share links in it.
+- [x] Departments add their own programmes: "Add programmes" on their home page: drop a Word, PDF or Excel file, or paste the names; check; add.
+  Server: end of `tlep/courses.py`, `/api/dept/programmes` in `api.py`. Screen: `AddProgrammes.tsx`. MCP: `find_programmes`, `add_programmes`. `programmes.added`
+  says who added it; only such a one, still empty, can be removed. The Office sees "Added by the department".
+- [x] How much of each TLEP is filled: `form.done()`, kept in `tleps.done`, shown by `Guide.tsx` (`DoneBar`), and by faculty on the Office's home page.
+- [x] Bluer and whiter colours (the hex values in `src`), a small grid behind the page and in empty boxes (`.grid-paper` in `index.css`),
+  "What to do next" on the department's home page (`StepGuide`).
+- [x] Workflow link in the header of every page, the phone too, and on the sign-in page without scrolling. `public/workflow.html` is now five short steps.
+- [x] The portal on this computer has 50 real TLEPs as drafts, put in by `tools/load_tleps.py`; the two that were there are unchanged. 238 files were left
+  out because the programme, code, title or semester is not certain (nothing is guessed). `--undo` takes out those nobody has changed.
+  Three more were added by hand after the user's yes (24BSMS4C01 and 26BSMS104 under BG-JCR, 26BBA103 under MS-LBG), so 53 in all; `--undo` covers them too.
+  List of the 253 left out, with the reason for each:
+  `Downloads/TLEP files left out - reasons.xlsx` (not in git: it has staff names).
+  Copy from before: `instance/backup before loading TLEPs 2026-12-30.db` (not in git).
+- [x] Tests (`python -m pytest`: 65), looked at on computer and phone, `npm run build` done.
+
+**Not done here, on purpose:** nothing is committed or pushed. The live site is as it was. After the push it makes the two new columns by itself. To put the
+same 50 drafts there: set `DATABASE_URL` to the live database in the terminal, take a copy (a Neon branch), run `tools/load_tleps.py "<folder>"` to look,
+then with `--save`. The departments will see these drafts as theirs, so tell them first.
+
+---
+
+# Handoff, 30 December 2026 (from Claude): read this first
+
+Older notes are below. **Everything here is saved in `C:\coding\TLEP Portal` but NOT committed and NOT pushed.** The user commits and pushes
+from Antigravity. Commit all of it together, `frontend/dist` too: the old `dist/assets/index-*` files are meant to be gone.
+
+## What was asked
+1. Build an MCP for the portal. 2. Sign in as every department, upload real TLEPs and check that it works. 3. Use several agents for it.
+
+## Done
+- **MCP**: `tools/mcp_server.py` (Python only, no new package). 12 tools for a department, 6 for the Office. How to connect it: README, "MCP".
+  Tests: `tests/test_mcp.py`. The login is taken from the client's settings (environment), never typed in the chat.
+- **Tested** on a trial copy (temporary database, no mail, never `instance/`): all 49 departments signed in and tried in the browser, and
+  about 180 uploads by six agents, compared with the documents. Browser again with the finished code: 45 of the 49 uploaded, 37 submitted,
+  8 stopped because numbers in the document do not agree, 4 have no programmes (below). No page or server errors.
+- **Serious, fixed**: two PDFs uploaded at the same moment got each other's text, across departments. PyMuPDF is not made for threads.
+  `_pdf_blocks` in `tlep/form.py` now reads one PDF at a time (`_ONE_PDF`). Do not take the lock away.
+- **Fixed**: the same Word file was read differently from run to run (tables inside a cell skipped at times): `_docx_blocks` kept `id()`s.
+- **Fixed in the reader** (`tlep/form.py`, `tlep/layouts.py`), over 294 real files, number of files with the part left empty:
+  course outcomes 52 -> 18, sessions 59 -> 30, assessments 85 -> 48. Also: outcomes written as lines, "Assessment Details" tables, lab
+  "Experiment" plans, session ranges with a long dash, headings no longer taken as books, sessions or assessments, placeholders
+  ("[To be filled]", "____") left empty, codes with brackets or a note, pass marks, fees, prerequisites, the attainment table no longer
+  overwriting the CO-PO mapping, "HOURS" no longer leaving "OURS" in module titles.
+- **Semester** is read from the document when it says it (`_semester` in `form.py`, `_detect_semester` in `dept.py`). One that is not running
+  is still asked, never guessed.
+- Earlier and also not committed: Workflow page and button, departments by faculty and school, Back/Forward buttons, scroll place kept.
+
+## Still open
+- 10 of the 294 files are refused: scans, with no text in them.
+- ERP PDFs with "Assessment Method | No Of Activity | For CA | Marks Each": these assessments are not read (marks = number x marks each).
+- Titles missing in some files (the code is shown in their place), and text of Kannada PDFs is garbled.
+- The same assessments given in two tables are counted once only when the table has a column for each CO. No real file needed more.
+- A department with no programmes sees only "No programmes found". A clearer sentence would help (needs a rebuild of `frontend/`).
+- Programme outcomes and learning outcomes: many files give only the codes, or nothing.
+
+## For the user to decide
+- **Four departments have no programmes, so they cannot upload anything**: AHS-KCH (Allied Healthcare, Kochi), CB-KCH (Chemistry and
+  Biochemistry, Kochi), HSS-KCH (Humanities, Kochi), JAIN-KCH (Jainology). The programmes must come from the University; do not make them up.
+
+## How to check a change
+- `venv\Scripts\python -m pytest -q` (60 tests passed on 30 December)
+- `tools/compare_reading.py` (its first lines say how) with the files in `C:\Users\jljga\Downloads\TLEP files from Drive`. A line under "less"
+  must be something that was never right. Its output holds staff names: keep it out of the repository.
+- After a change in `frontend/`: `npm run build` there. Restart `run.py` after a change in `tlep/`.
+
+## Rules from the user
+Do not push unless told. No passwords, keys, addresses or share links in code, tests, documents or commits. Do not test on `instance/` or on
+the live site. Do not touch the Board of Studies repository or `C:\coding\TLEP SAVER`. Kochi's list stays as it is.
+
+---
+
 # Handoff Note (2026-12-29)
 
 Changes saved directly in `C:\coding\TLEP Portal` (not a git repo). Original pre-edit copies from the Claude session remain untouched in `C:\Users\jljga\AppData\Local\Temp\claude\s\868973935787\scratchpad\` (`form_before.py`, `review_before.py`).

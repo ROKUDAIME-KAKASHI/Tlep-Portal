@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
 import { api, type Term, type User } from "@/lib/api";
+import { useTrail } from "@/lib/trail";
 import { AppContext, AppShell, PublicPage } from "@/components/AppShell";
 import { ToastStack, type ToastItem } from "@/components/ui/toast";
 import { LoadingScreen } from "@/components/ui/loading-screen";
@@ -25,6 +25,7 @@ export default function App() {
   const [shortest, setShortest] = React.useState(10);
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
   const loc = useLocation();
+  useTrail();
 
   const refreshUser = React.useCallback(async () => {
     try {
@@ -57,7 +58,6 @@ export default function App() {
 
   return (
     <AppContext.Provider value={{ user, term, shortest, refreshUser, toast }}>
-      <AnimatePresence mode="wait">
         <Routes location={loc} key={loc.pathname}>
           <Route path="/login" element={user ? <Navigate to={homePath} replace /> : <LoginPage />} />
           <Route path="/password" element={!user ? <Navigate to="/login" replace /> : <AppShell><PasswordPage /></AppShell>} />
@@ -81,7 +81,6 @@ export default function App() {
 
           <Route path="*" element={<Navigate to={homePath} replace />} />
         </Routes>
-      </AnimatePresence>
       <ToastStack items={toasts} onDismiss={dismiss} />
     </AppContext.Provider>
   );

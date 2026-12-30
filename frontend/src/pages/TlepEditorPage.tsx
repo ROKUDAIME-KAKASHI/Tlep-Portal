@@ -135,7 +135,7 @@ export default function TlepEditorPage() {
     try {
       await api(`/api/dept/tlep/${id}/submit`, { body: { rev: rev.current } });
       setDlg(false);
-      toast("TLEP submitted and checked against all 53 points!", "success");
+      toast("TLEP submitted. The Office will check it next.", "success");
       load();
     } catch (ex) {
       toast(ex instanceof ApiError ? ex.message : "Could not submit.", "error");
@@ -161,7 +161,7 @@ export default function TlepEditorPage() {
         <Link to={`/department/programme/${p.row.programme}`} className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600">
           <ArrowLeft className="h-3.5 w-3.5" /> {p.row.programme}
         </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{p.row.course_code} · {p.row.course_title}</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#12408f]">{p.row.course_code} · {p.row.course_title}</h1>
         <p className="text-sm text-slate-500">{p.row.programme_name} · Semester {p.row.semester} · {term.year}</p>
       </div>
 
@@ -184,7 +184,7 @@ export default function TlepEditorPage() {
               <span className={`relative z-10 grid h-8 w-8 place-items-center rounded-full border-2 text-xs font-bold ${
                 done ? "border-emerald-600 bg-emerald-600 text-white" : back ? "border-red-600 bg-red-600 text-white" : now ? "border-blue-600 bg-white text-blue-700" : "border-slate-300 bg-white text-slate-500"
               }`}>{done ? <Check className="h-4 w-4" /> : i + 1}</span>
-              <span className={now ? "font-semibold text-[#0b244f]" : back ? "font-semibold text-red-700" : "text-slate-500"}>{back ? "Sent back" : s}</span>
+              <span className={now ? "font-semibold text-[#12408f]" : back ? "font-semibold text-red-700" : "text-slate-500"}>{back ? "Sent back" : s}</span>
             </li>
           );
         })}
@@ -203,8 +203,8 @@ export default function TlepEditorPage() {
         </div>
       )}
       {p.score && p.state !== "draft" && (
-        <div className="rounded-xl border border-[#dce3ee] bg-white px-5 py-4 shadow-xs">
-          <h3 className="mb-2 text-sm font-bold text-[#0b244f]">Checked against the University&apos;s {p.score.all} points</h3>
+        <div className="rounded-xl border border-[#d3e2fa] bg-white px-5 py-4 shadow-xs">
+          <h3 className="mb-2 text-sm font-bold text-[#12408f]">Checked against the University&apos;s {p.score.all} points</h3>
           <ScoreBar score={p.score} big />
           <Link to={`/department/tlep/${p.row.id}/report`} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline"><FileText className="h-3.5 w-3.5" /> See the report</Link>
         </div>
@@ -244,7 +244,7 @@ export default function TlepEditorPage() {
                 </ul>
               </div>
             ) : (
-              <p className="text-slate-600">Everything required is filled. Submitting runs the 53-point automatic check and sends it to the Office.</p>
+              <p className="text-slate-600">Everything required is filled. When you submit, the computer checks the points it can of the 53, and the Office checks the rest.</p>
             )}
             {!gaps.length && points.length > 0 && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">

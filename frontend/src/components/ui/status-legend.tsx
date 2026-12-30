@@ -22,7 +22,7 @@ export const STATUS_META = [
 export function StackedStatusBar({ counts, height = "h-2.5", className }: { counts: StatusCounts; height?: string; className?: string }) {
   const total = counts.all || 0;
   if (!total) {
-    return <div className={cn("w-full rounded-full bg-slate-200/70", height, className)} title="No courses yet" />;
+    return <div className={cn("w-full rounded-full bg-slate-200/70", height, className)} />;
   }
   const segs: { key: string; label: string; n: number; bar: string }[] = [
     { key: "approved", label: "Approved", n: counts.approved, bar: "bg-emerald-500" },
@@ -61,7 +61,7 @@ export function StatusLegend({
   counts?: StatusCounts;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#dce3ee] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(11,36,79,0.03)]">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d3e2fa] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(24,78,170,0.03)]">
       <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Status key</span>
       {STATUS_META.map((m) => {
         const val = counts ? counts[m.key] : undefined;

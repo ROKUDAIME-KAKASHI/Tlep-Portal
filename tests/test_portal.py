@@ -122,6 +122,11 @@ def test_react_spa_served_at_root(app):
     assert c.get("/app/").status_code == 301
 
 
+def test_the_workflow_page_opens_without_a_login(app):
+    r = app.test_client().get("/workflow.html")
+    assert r.status_code == 200 and "How the TLEP Portal works" in r.text and 'id="root"' not in r.text
+
+
 def test_unknown_api_route_returns_404_json(app):
     r = app.test_client().get("/api/does-not-exist")
     assert r.status_code == 404 and r.json["ok"] is False
@@ -154,6 +159,12 @@ def test_role_based_access_control(app, cse, office):
     assert office.get("/api/office/home").status_code == 200
     assert office.get(f"/api/dept/tlep/{key}").status_code == 403
     assert cse.get(f"/api/dept/tlep/{key}").status_code == 200
+
+
+def test_the_office_lists_say_the_faculty_and_school_of_each_department(office):
+    for path in ("home", "courses", "logins"):
+        table = office.get(f"/api/office/{path}").json["table"]
+        assert table and all({"faculty", "school", "campus"} <= set(r.get("dept", r)) for r in table), path
 
 
 def test_cross_department_isolation(app, cse):
@@ -645,3 +656,133 @@ def test_structure_has_no_credentials():
     from tlep.db import STRUCTURE as path
     text = path.read_text(encoding="utf-8")
     assert "@" not in text and "password" not in text.lower() and len(json.loads(text)) > 40
+
+
+# ---- found by uploading real TLEPs of every department
+def pdf(*tables):
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.platypus import PageBreak, SimpleDocTemplate, Spacer, Table
+    buf, flow = io.BytesIO(), []
+    for t in tables:
+        flow += [Table(t, style=[("GRID", (0, 0), (-1, -1), 0.5, "black")]), Spacer(1, 12)] if t else [PageBreak()]
+    SimpleDocTemplate(buf, pagesize=landscape(A4)).build(flow)
+    return buf.getvalue()
+
+
+def test_pdfs_read_at_the_same_moment_keep_their_own_text():
+    from concurrent.futures import ThreadPoolExecutor
+    head = ["Sr. No.", "Course Outcome", "Description", "Blooms Taxonomy Level"]
+    files = [pdf([head] + [[str(i), f"CO0{i}", f"Paper {n} outcome {i}", "Applying"] for i in range(1, 6)]) for n in range(6)]
+    with ThreadPoolExecutor(6) as pool:
+        got = list(pool.map(lambda c: F.read_document(c, "t.pdf")[0], files * 3))
+    for n, d in enumerate(got):
+        assert [r["text"] for r in d["cos"]] == [f"Paper {n % 6} outcome {i}" for i in range(1, 6)]
+
+
+def test_a_pdf_table_goes_on_after_a_page_break():
+    d = F.read_document(pdf([["CO Code", "Course Outcome", "BTL"], ["CO1", "Prepare accounts", "3"]], None, [["CO2", "Explain a ledger", "2"], ["CO3", "Compare banks", "4"]]), "t.pdf")[0]
+    assert [r["code"] for r in d["cos"]] == ["CO01", "CO02", "CO03"]
+
+
+def test_pdf_tables_with_spacer_columns_or_two_heading_rows():
+    wide = [["", "S.No.", "", "", "Assessment Instrument", "", "", "Weightage", ""], ["CA-1", "", "", "QUIZ", "", "", "15.00", "", ""]]
+    assert F._tidy(wide) == [["S.No.", "Assessment Instrument", "Weightage"], ["CA-1", "QUIZ", "15.00"]]
+    split = [["Sr No", "Method", "Assessments", None], [None, None, "For CA", "Marks"], ["1", "Quiz", "1", "10"]]
+    assert F._tidy(split) == [["Sr No", "Method", "Assessments For CA", "Marks"], ["1", "Quiz", "1", "10"]]
+    plan = [["Module", "Session", "Topic"], [None, "1", "Ledger"], [None, "2", "Journal"]]
+    assert F._tidy(plan) == plan
+
+
+def test_outcomes_written_as_lines_are_read():
+    d = word("Course Outcomes", "CO1: Prepare simple accounts of a firm", "CO2: Explain a ledger to a client")
+    assert [r["code"] for r in d["cos"]] == ["CO01", "CO02"]
+
+
+def test_the_semester_is_the_one_the_document_says():
+    assert F._semester(F._SEMESTER.findall("Semester: III | Course")) == 3 and F._semester(F._SEMESTER.findall("SEMESTER \u2013 I")) == 1
+    assert F._semester(F._SEMESTER.findall("Semester: 4th 2025 Batch")) == 4 and F._semester(F._SEMESTER.findall("Fifth Semester")) == 5
+    assert F._semester(F._SEMESTER.findall("in Semester 1 and Semester 2")) == 0 and F._semester(F._SEMESTER.findall("the course")) == 0
+    assert word("Semester: Third", COS)["semester"] == 3 and "semester" not in word(COS)
+
+
+def test_boxes_left_empty_in_the_format_stay_empty():
+    c = F.blank()["course"]
+    for label, value in (("Faculty Name", "[To be filled]"), ("Cohort", "______"), ("Course Incharge", "[Dr A Name]")):
+        F._label(c, label, value)
+    assert c["faculty_name"] == c["cohort"] == "" and c["course_incharge"] == "Dr A Name"
+
+
+def test_the_same_assessments_given_twice_are_counted_once():
+    head = ["Component", "Assessment Type", "Formative / Summative", "Weightage", "CO1", "CO2", "Total"]
+    one = [head, ["CA1", "MCQ Quiz", "Formative", "20", "10", "10", "20"], ["CA2", "Review", "Formative", "30", "", "30", "30"]]
+    two = [head, ["CA1", "MCQ test \u2013 1", "F", "20", "10", "10", "20"], ["CA2", "Group review", "F", "30", "", "30", "30"]]
+    assert [r["weight"] for r in word(COS, one, two)["assessments"]] == ["20", "30"]
+
+
+def test_the_books_go_on_under_their_own_headings():
+    d = word(COS, "Text Books:", "Please note: give the edition", "Kotler, P. (2019). Marketing Management. Pearson.", "Other References:",
+             "Levitt, T. (2006). On Marketing. Harvard.", "Action plan for continuous improvement", "Meet every week")
+    assert [r["title"].split(",")[0] for r in d["books"]] == ["Kotler", "Levitt"]
+
+
+# ---- programmes a department adds itself, how much is filled, and all the data in one piece
+def test_a_department_adds_programmes_from_text_or_a_file(app, cse):
+    import docx
+    read = lambda **f: cse.post("/api/dept/programmes/read", data=f, content_type="multipart/form-data")   # noqa: E731
+    found = read(text="1. B.Sc. in Chemistry\nBCOMH, Bachelor of Commerce (Honours)\nMaster of Science in Data Science\n\nBachelor of Technology").json["found"]
+    assert [(p["name"], p["semesters"], p["have"]) for p in found] == [("B.Sc. in Chemistry", 6, False), ("Bachelor of Commerce (Honours)", 6, False),
+                                                                      ("Master of Science in Data Science", 4, False), ("Bachelor of Technology", 8, True)]
+    assert found[1]["code"] == "BCOMH" and len({p["code"] for p in found}) == 4
+    doc, buf = docx.Document(), io.BytesIO()
+    doc.add_paragraph("Department of Computer Science: list of programmes")
+    t = doc.add_table(rows=0, cols=3)
+    for r in (("Sl", "Programme", "Code"), ("1", "B.C.A. in Cloud Computing", "BCACC"), ("2", "Ph.D in Computer Science", "")):
+        for cell, v in zip(t.add_row().cells, r):
+            cell.text = v
+    doc.save(buf)
+    got = read(file=(io.BytesIO(buf.getvalue()), "list.docx")).json["found"]
+    assert [p["name"] for p in got] == ["B.C.A. in Cloud Computing", "Ph.D in Computer Science"] and got[0]["code"] == "BCACC"
+    assert read(text="").status_code == 400 and read(file=(io.BytesIO(b"nothing"), "a.txt")).status_code == 400
+
+    new = {"code": "BSCHEM", "name": "B.Sc. in Chemistry", "semesters": 6}
+    add = lambda *items: cse.post("/api/dept/programmes", json={"items": list(items)})   # noqa: E731
+    assert add(new, {**new, "code": "X2"}).status_code == 400 and add({**new, "code": "BT"}).status_code == 400 and add({**new, "semesters": 5}).status_code == 400
+    assert add().status_code == 400 and add(new).json["count"] == 1
+    p = next(p for p in cse.get("/api/dept/home").json["programmes"] if p["code"] == "BSCHEM")
+    assert [s["semester"] for s in p["sems"]] == [2, 4, 6] and p["added"]
+    create_app(app.config["FOLDER"], TESTING=True, STRUCTURE=STRUCTURE, SMTP={}, DATABASE=app.config["DATABASE"])       # the portal starts again
+    key = open_tlep(cse, course="other", programme="BSCHEM", course_code="CH1", course_title="Atoms", semester="2").json["id"]
+    assert cse.delete("/api/dept/programmes/BSCHEM").status_code == 409 and cse.delete("/api/dept/programmes/BT").status_code == 409
+    assert cse.delete(f"/api/dept/tlep/{key}").status_code == 200 and cse.delete("/api/dept/programmes/BSCHEM").status_code == 200
+
+
+def test_how_much_of_a_tlep_is_filled_is_shown(app, cse, office):
+    assert F.done(F.blank())["percent"] == 0 and F.done(filled())["percent"] > 95
+    key = open_tlep(cse).json["id"]
+    before = cse.get(f"/api/dept/tlep/{key}").json["done"]
+    assert dict(before["parts"])["cos"] == 0 and 0 < before["percent"] < 20
+    cse.post(f"/api/dept/tlep/{key}/save", json={"data": filled(), "rev": 1})
+    row = cse.get("/api/dept/home").json["doing"][0]
+    assert row["done"]["percent"] > 95
+    n = office.get("/api/office/home").json["n"]
+    assert n["all"] == 2 and 45 < n["done"] <= 50                                    # one filled, one not begun
+
+
+def test_all_the_data_of_a_department_and_no_one_else_s(app, cse, office):
+    key = submitted(cse, app)
+    d = cse.get("/api/export/CSE").json
+    assert d["tleps"][0]["id"] == (key if isinstance(key, int) else d["tleps"][0]["id"]) and d["tleps"][0]["data"]["cos"] and len(d["tleps"][0]["review"]["answers"]) == 53
+    assert cse.get("/api/export/COM").status_code == 404 and office.get("/api/export/COM").json["tleps"] == []
+    assert "password" not in json.dumps(d).lower()
+
+
+def test_loading_a_folder_of_tleps_guesses_nothing():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
+    import load_tleps as L
+    have = [{"code": "BSCCHE", "name": "Bachelor of Science in Chemistry"}, {"code": "MSCCHE", "name": "Master of Science in Chemistry"},
+            {"code": "MSCPHY", "name": "Master of Science in Physics"}]
+    code = lambda said: (L.programme(said, "", have) or {}).get("code")   # noqa: E731
+    assert code("M.Sc. Physics") == "MSCPHY" and code("B.Sc") == "BSCCHE" and code("M.Sc.") is None and code("All programmes") is None and code("") is None
+    assert not L.disagrees("22MSPH3H03", have[2], 3) and L.disagrees("22MSPH3H03", have[2], 1) and L.disagrees("22BSPH3C03", have[2], 3)

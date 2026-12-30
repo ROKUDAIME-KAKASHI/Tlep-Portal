@@ -11,7 +11,7 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 const Card = ({ className, children }: { className?: string; children: React.ReactNode }) => (
-  <div className={cn("rounded-xl border border-[#dce3ee] bg-white shadow-xs", className)}>{children}</div>
+  <div className={cn("rounded-xl border border-[#d3e2fa] bg-white shadow-xs", className)}>{children}</div>
 );
 
 const WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-2/3", "w-5/12", "w-7/12"];

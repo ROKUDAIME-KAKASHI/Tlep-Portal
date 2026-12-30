@@ -35,8 +35,8 @@ export function SpotlightCard({
       whileHover={interactive ? { y: -2 } : undefined}
       onPointerMove={handleMove}
       className={cn(
-        "group relative overflow-hidden rounded-xl border border-[#dce3ee] bg-white shadow-[0_1px_2px_rgba(11,36,79,0.05)] transition-colors",
-        interactive && "hover:border-blue-300 hover:shadow-[0_12px_28px_-10px_rgba(11,36,79,0.16)]",
+        "group relative overflow-hidden rounded-xl border border-[#d3e2fa] bg-white shadow-[0_1px_2px_rgba(24,78,170,0.05)] transition-colors",
+        interactive && "hover:border-blue-300 hover:shadow-[0_12px_28px_-10px_rgba(24,78,170,0.16)]",
         className
       )}
       {...(props as React.ComponentProps<typeof motion.div>)}

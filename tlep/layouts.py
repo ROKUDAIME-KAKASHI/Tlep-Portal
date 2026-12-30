@@ -116,7 +116,8 @@ _FACTS = [
     ("credits", rf"\bcredits?\s*(?:units?|value|points?)?\s*[:|]+\s*{_N}(?![\d.]*\s*[+:\-\u2013]\s*\d)"),
     ("contact_hours", rf"\bcontact\s*h(?:ou)?rs?\.?\s*[:|]+\s*{_N}"),
     ("question_paper_marks", rf"\b{_EXAM}\s*question\s*paper\s*marks\s*[:|\-\u2013\s]*(\d{{2,3}})\b"),
-    ("passing_marks", r"\baggregate\s*pass\s*(?:marks|percentage)?\s*[:|\-\u2013\s]*(\d{1,3})\s*%"),
+    ("passing_marks", r"\baggregate\s*pass\s*(?:marks|percentage)?\s*[:|\-\u2013\s]*([1-9]\d?)\b(?!\s*[/:&])"),
+    ("passing_marks", r"\bpass\s*percentage\s*[:|\s]+([1-9]\d?)\s*%"),
 ]
 
 
@@ -129,6 +130,12 @@ def facts(text, course):
         m = re.search(rx, text, re.I)
         if m:
             put(k, F.number(m.group(1)))
+    m = re.search(r"\bexamination\s*fees\s*[:|]\s*(NA|N/A|Nil|No|(?:Rs\.?\s*)?\d[\d,]*)\b", text, re.I)
+    if m:
+        put("exam_fees", m.group(1))
+    m = re.search(r"\bpre-?\s?requisites?\s*(?:\(if any\))?\s*:[ \t]*([^\n|:]{2,300})", text, re.I)
+    if m and "prerequisites" in course:
+        put("prerequisites", re.split(r"\s*\b(?:Course\s*(?:Facilitators?|Title|Code|In-?charge|Coordinator)|Faculty|Programme|Total|L\s*-\s*T\s*-\s*P)\b", m.group(1))[0].strip(" -\u2013."))
     m = re.search(rf"\bL\s*[-\u2013:]?\s*T\s*[-\u2013:]?\s*P(\s*[-\u2013:]*\s*E)?\s*[:|\s]+{_N}\s*[-\u2013:\s]\s*{_N}\s*[-\u2013:\s]\s*{_N}(?:\s*[-\u2013:\s]\s*{_N})?(?!\d)", text)
     if m:
         n = [F.number(x) for x in m.groups()[1:] if x]
@@ -240,6 +247,10 @@ _UNIT = re.compile(r"\s*(?:module|unit)\s*[-\u2013:]?\s*0*(\d{1,2}|[IVX]+)\b\s*[
 
 def units(rows, found):
     """Course contents as boxes one below the other: 'UNIT - I | 8 Hours', then the topics."""
+    for r in rows[:3]:
+        k = [F._key(c) for c in r]
+        if F._col(k, r"^sess", r"^hour$", r"^noofsessions$") is not None and F._col(k, r"^topics?", r"topic", r"^experiment") is not None:
+            return False  # a session plan with the module's name in its first column
     named = sum(bool(_UNIT.match(F._one(r[0]))) for r in rows if r)
     alone = named == 1 and 2 <= len(rows) <= 4 and re.fullmatch(r"(?:module|unit)\s*[-\u2013:]?\s*(\d{1,2}|[IVX]+)", F._one(rows[0][0]), re.I) \
         and re.search(r"\d\s*(h|hrs?|hours?)\b", " ".join(F._one(c) for c in rows[0][1:]), re.I)  # each module in a table of its own
@@ -247,20 +258,22 @@ def units(rows, found):
         return False
     if alone and any(m["no"] == _roman(_UNIT.match(F._one(rows[0][0])).group(1)) for m in found["modules"]):
         return False
-    now = None
+    now, hrs = None, F._col([F._key(c) for c in rows[0]], r"^(noof)?(contact)?(hours?|hrs)$")
     for r in rows:
         cells = [F._s(c) for n, c in enumerate(r) if c and (n == 0 or c != r[n - 1])]
         if not cells:
             continue
         m = _UNIT.match(cells[0])
-        if m and _roman(m.group(1)):
+        if m and now and _roman(m.group(1)) == now["no"]:  # the same module in one more row
+            now["topics"] = (now["topics"] + " " + F._one(" ".join(c for c in cells[1:] if not re.fullmatch(r"\d+", c)))).strip()
+        elif m and _roman(m.group(1)):
             first, _, rest = m.group(2).partition("\n")
             hours = next((x for x in [first, *cells[1:]] if re.search(r"\d\s*(\+\s*\d+\s*)?(h|hrs?|hours?)\b", x, re.I)), "")
             n = [int(x) for x in re.findall(r"\d+", hours.split("\n")[0])] if hours else []
-            title = F._one(re.sub(r"\(?\s*[\d+ ]+\s*(h|hrs?|hours?)\.?\s*\)?", " ", first, flags=re.I)).strip(" -:\u2013()")
+            title = F._one(re.sub(r"\(?\s*\d[\d+ ]*\s*(hours?|hrs?|h)\b\.?\s*\)?", " ", first, flags=re.I)).strip(" -:\u2013()")
             extra = [c for c in cells[1:] if c != hours]
             now = {"no": _roman(m.group(1)), "title": title or (F._one(extra.pop(0), 200) if extra else ""),
-                   "hours": str(sum(n)) if n else "", "topics": F._one(" ".join([rest, *extra]))}
+                   "hours": str(sum(n)) if n else F.number(F._cell(r, hrs)) if hrs is not None else "", "topics": F._one(" ".join([rest, *extra]))}
             found["modules"].append(now)
         elif now and not re.match(r"(pedagogy|skills?|activit)", cells[0], re.I):
             text = F._one(" ".join(cells))
@@ -357,8 +370,9 @@ def table(rows, found, state):
             return True
 
         # the assessment part
-        comp = col(head, r"^(assessment)?components?$", r"^assessment(tool|instrument|type)s?$", r"^(tool|instrument)s?$", r"assessmentinstrument", r"^assessments?$")
-        marks = col(head, r"^weight", r"^(max(imum)?)?marks$")
+        comp = col(head, r"^(assessment)?components?$", r"^assessment(tool|instrument|type)s?$", r"^(tool|instrument)s?$", r"assessmentinstrument", r"^assessments?$",
+                   r"^assessment(details?|scheme|requirements?|particulars)$")
+        marks = col(head, r"^(mark|suggested)?weight", r"^(max(imum)?)?marks$")
         if comp is not None and col(head, r"^policylevel", r"^ai(policy|use|level)") is not None:
             n = col(head, r"^policylevel", r"^ai(policy|use|level)")
             found["parts"]["ai"] += [f"{one(cell(r, comp))}: {one(cell(r, n))}" for r in body if one(cell(r, n))]
@@ -393,7 +407,7 @@ def table(rows, found, state):
                 prim, sec_ = col(head, r"^primary(%|marks)?$"), col(head, r"^secondary$")
                 for r in body:
                     c, name = split_code(cell(r, comp))
-                    if (c or name) and not re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?total\b|grand\s*total\b", name, re.I) and F.number(cell(r, marks)):
+                    if (c or name) and not re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?totals?\b|grand\s*totals?\b", name, re.I) and F.number(cell(r, marks)):
                         _part(found, "dist", c or name, name=name, weight=F.number(cell(r, marks)),
                               share=" ".join(one(cell(r, n)) for n in range(len(head)) if n not in (comp, marks) and re.match(r"(primary|secondary)", head[n])))
                 found["parts"]["spread"] = bool(found["parts"]["dist"])
@@ -405,7 +419,7 @@ def table(rows, found, state):
                 kind_ = col(head, r"^type", r"^assessmenttype")
                 for r in body:
                     c, name = split_code(cell(r, comp))
-                    if (c or name) and not re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?total\b|grand\s*total\b", name, re.I):
+                    if (c or name) and not re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?totals?\b|grand\s*totals?\b", name, re.I):
                         _part(found, "over", c or name, name=name or one(cell(r, kind_)), weight=F.number(cell(r, marks)),
                               when=one(cell(r, weeks)), dimension=names(cell(r, focus), found))
                 return True
@@ -413,22 +427,24 @@ def table(rows, found, state):
             text = col(head, r"^(assessmenttype|type|title)$")
             if col(head, r"question", r"^duration") is not None:
                 where = "summative"
-            if col(head, r"^cos?", r"cosassessed", r"^frequency", r"^formative") is None and where not in ("formative", "real_world", "summative"):
+            if col(head, r"^cos?", r"cosassessed", r"^frequency", r"^formative") is None and where not in ("formative", "real_world", "summative") \
+                    and not ("assessment" in head[comp] and 3 <= sum(bool(F.number(cell(r, marks))) for r in body)
+                             and sum(float(F.number(cell(r, marks)) or 0) for r in body if not re.search(r"total", " ".join(c or "" for c in r), re.I)) <= 100):
                 continue
             weighs = [n for n in cas if n not in (comp, marks)]
             if any(re.fullmatch(r"co0?\d+", h) for h in head) and not weighs:
                 return False  # marks CO by CO: the reader of the print knows it
             measures = col(head, r"^cosassessed$", r"^cos?(s|no|mapping|mapped|addressed|covered)?$", r"^courseoutcomes?$")
-            often = col(head, r"^frequency")
+            often, ends = col(head, r"^frequency"), col(head, r"^ca(ue|ese|see)$")
             for r in body:
                 c, name = split_code(cell(r, comp))
                 date = one(cell(r, often))  # "Once - 26-Oct-2026 (Session 20)"; "Once" alone says no date
                 date = re.sub(r"^once\s*[-:,\u2013\u2014]*\s*", "", date, flags=re.I) if _WHEN.search(date) else ""
                 name = one(cell(r, text)) if text not in (None, comp) and not name else name
                 w = F.number(cell(r, marks))
-                if not (c or name) or re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?total\b|grand\s*total\b", name, re.I) or not w:
+                if not (c or name) or re.match(r"(?:ca\s*)?(?:sub\s*-?\s*)?totals?\b|grand\s*totals?\b", name, re.I) or not w:
                     continue
-                kind = "last" if where == "summative" or _FINAL.search(f"{c} {name}") else "tools"
+                kind = "last" if where == "summative" or _FINAL.search(f"{c} {name} {one(cell(r, ends))}") else "tools"
                 _part(found, kind, c or name, name=name, weight=w, often=date, cos=one(cell(r, measures)), real="yes" if where == "real_world" else "")
                 if where == "real_world":
                     found["parts"]["real_world"].append(f"{name or c} ({w}%)")
@@ -447,7 +463,7 @@ def table(rows, found, state):
 
 def parts():
     return {"description": [], "objective": [], "real_world": [], "ai": [], "ai_text": [], "short": {}, "lo_dims": [], "weeks": {},
-            "split": {}, "dist": {}, "over": {}, "tools": {}, "last": {}, "calendar": False, "spread": False, "cos": {}}
+            "split": {}, "dist": {}, "over": {}, "tools": {}, "last": {}, "co_lines": {}, "calendar": False, "spread": False, "cos": {}}
 
 
 def finish(found):
@@ -463,17 +479,27 @@ def finish(found):
         if last is None:
             last = max(0.0, 100 - sum(n.values()))
         c["ue_max"], c["ca_max"] = c["ue_max"] or f"{last:g}", c["ca_max"] or f"{100 - last:g}"
+    for code, text in sorted(p["co_lines"].items()):  # outcomes written as lines, not in a table
+        if all(x["code"] != code for x in found["cos"]):
+            m = re.search(r"[\[(]?\s*\b(?:BTL|BL|L|K|Level)\s*-?\s*([1-6])\b\s*[\])]?\s*\.?$", text, re.I)
+            word = re.search(r"[\[(]\s*(remember|understand|apply|appli|analy[sz]|evaluat|creat)\w*[^\])]*[\])]\s*\.?$", text, re.I)
+            found["cos"].append({"code": code, "text": text, "level": F.level(m.group(1) if m else word.group() if word else ""), "po": {}})
+    found["cos"].sort(key=lambda x: x["code"])
+    n, last = [sum(float(r["weight"]) for r in p[k].values()) for k in ("tools", "last")]
+    if n and n + last == 100 and not c["ca_max"] and not c["ue_max"]:
+        c["ca_max"], c["ue_max"] = f"{n:g}", f"{last:g}"
     if not found["assessments"]:
         main = max((p["over"], p["dist"], p["tools"]), key=lambda t: sum(bool(re.match(r"C?I?A-", k)) for k in t) or len(t) / 100)
         for code, r in main.items():
             if _FINAL.search(f"{code} {r.get('name', '')}"):
                 continue
             is_code = bool(_CODE.match(code))
+            r = {**r, "name": re.sub(r"^\d{1,2}\s*[.)]\s*", "", r.get("name", ""))}
             same = [t.get(code, {}) for t in (p["dist"], p["tools"], p["over"])]
             pick = lambda k: next((x[k] for x in same if x.get(k)), "") or r.get(k, "")  # noqa: E731
             if pick("weight") in ("", "0") and not F._one(pick("dimension")) and not F._one(pick("when")):
                 continue  # the format has room for six; this one is not used
-            share = [x for x in re.split(r"[^\d.]+", pick("share")) if x and float(x) > 0]
+            share = [x for x in re.findall(r"\d+(?:\.\d+)?", pick("share")) if float(x) > 0]
             found["assessments"].append({
                 "code": code if is_code else "", "name": pick("name") or ("" if is_code else code), "weight": pick("weight"),
                 "dimension": pick("dimension") or ("As in the dimension distribution" if share else ""),

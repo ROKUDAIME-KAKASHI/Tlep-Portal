@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-gradient-to-b from-[#163b7a] to-[#0b244f] text-white border border-[#0b244f] shadow-[0_1px_0_rgba(255,255,255,0.16)_inset,0_2px_6px_rgba(11,36,79,0.2)] hover:from-[#1c4791] hover:to-[#103169]",
+          "bg-gradient-to-b from-[#2f6fe4] to-[#1a52b8] text-white border border-[#1a56c4] shadow-[0_1px_0_rgba(255,255,255,0.16)_inset,0_2px_6px_rgba(24,78,170,0.2)] hover:from-[#3474ea] hover:to-[#1a4fb0]",
         ghost:
-          "bg-white text-[#0b244f] border border-[#c2ccdc] shadow-[0_1px_2px_rgba(11,36,79,0.04)] hover:bg-slate-50 hover:border-slate-400",
+          "bg-white text-[#12408f] border border-[#b9d0f3] shadow-[0_1px_2px_rgba(24,78,170,0.04)] hover:bg-slate-50 hover:border-slate-400",
         subtle:
           "bg-slate-100 text-slate-800 border border-transparent hover:bg-slate-200",
         danger:

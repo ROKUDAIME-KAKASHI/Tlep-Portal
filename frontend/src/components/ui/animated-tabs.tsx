@@ -36,14 +36,14 @@ export function AnimatedTabs({
             onClick={() => onChange(t.id)}
             className={cn(
               "relative rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
-              isActive ? "text-[#0b244f]" : "text-slate-600 hover:text-slate-900"
+              isActive ? "text-[#12408f]" : "text-slate-600 hover:text-slate-900"
             )}
           >
             {isActive && (
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_3px_rgba(11,36,79,0.12),0_0_0_1px_rgba(220,227,238,0.65)]"
+                className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_3px_rgba(24,78,170,0.12),0_0_0_1px_rgba(220,227,238,0.65)]"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">

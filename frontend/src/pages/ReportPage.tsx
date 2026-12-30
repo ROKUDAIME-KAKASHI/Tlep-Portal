@@ -100,7 +100,7 @@ export default function ReportPage({ from }: { from: "office" | "department" | "
             <ArrowLeft className="h-3.5 w-3.5" /> Back
           </Link>
         )}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{title}</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#12408f]">{title}</h1>
         <p className="text-sm text-slate-500">
           {report.kind === "dept" ? `${report.dept.faculty ? `${report.dept.faculty} · ` : ""}${report.dept.school} · ` : ""}{report.dept.campus} · {report.term.year} · {report.term.name}
         </p>
@@ -141,7 +141,7 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
     <>
       <Card className="flex flex-wrap items-center justify-between gap-5 p-5">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-[#0b244f]">{r.course_code} · {r.course_title}</h2>
+          <h2 className="text-lg font-bold text-[#12408f]">{r.course_code} · {r.course_title}</h2>
           <p className="text-sm text-slate-600">{r.programme_name} · Semester {r.semester}</p>
           <p className="text-sm text-slate-500">{r.dept.name}</p>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -156,7 +156,7 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
           style={{ background: `conic-gradient(#059669 ${r.score.percent}%, #e2e8f0 0)` }}
         >
           <div className="grid h-[88px] w-[88px] place-items-center content-center rounded-full bg-white text-center">
-            <b className="text-2xl leading-none text-[#0b244f] tabular-nums">{r.score.met}</b>
+            <b className="text-2xl leading-none text-[#12408f] tabular-nums">{r.score.met}</b>
             <small className="text-[11px] text-slate-500">of {r.score.all} met</small>
           </div>
         </div>
@@ -165,7 +165,7 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {r.kinds.map((k) => (
           <Card key={k.name} className="grid gap-3 p-5">
-            <h3 className="text-sm font-bold text-[#0b244f]">{k.name}</h3>
+            <h3 className="text-sm font-bold text-[#12408f]">{k.name}</h3>
             <ScoreBar score={k.score} big />
           </Card>
         ))}
@@ -174,11 +174,11 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
       <List title={`To correct (${bad.length})`} empty={left.length ? "Nothing so far." : "Nothing."} points={bad} names={r.statuses} />
       {left.length > 0 && <List title={`For the Office to check (${left.length})`} points={left} names={r.statuses} />}
 
-      <h2 className="text-base font-bold text-[#0b244f]">Every point, by section</h2>
+      <h2 className="text-base font-bold text-[#12408f]">Every point, by section</h2>
       <div className="grid gap-3">
         {r.sections.map((s) => (
-          <details key={`${s.name}${open}`} open={open || s.score.bad > 0} className="rounded-xl border border-[#dce3ee] bg-white shadow-xs">
-            <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm font-bold text-[#0b244f]">
+          <details key={`${s.name}${open}`} open={open || s.score.bad > 0} className="rounded-xl border border-[#d3e2fa] bg-white shadow-xs">
+            <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm font-bold text-[#12408f]">
               {s.name}<span className="text-xs font-medium text-slate-500 tabular-nums">{s.score.met} of {s.score.all} met</span>
             </summary>
             <ul className="divide-y divide-slate-100 border-t border-slate-100">
@@ -198,7 +198,7 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
 function List({ title, points, names, empty }: { title: string; points: Point[]; names: Record<string, string>; empty?: string }) {
   return (
     <SpotlightCard>
-      <h3 className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#0b244f]">{title}</h3>
+      <h3 className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#12408f]">{title}</h3>
       {points.length ? (
         <ul className="divide-y divide-slate-100">
           {points.map((p) => (
@@ -230,11 +230,11 @@ function OneDepartment({ r }: { r: DeptReport }) {
       </Card>
       {r.unmet.length > 0 && (
         <SpotlightCard>
-          <h3 className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#0b244f]">Points most often to correct</h3>
+          <h3 className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#12408f]">Points most often to correct</h3>
           <ul className="divide-y divide-slate-100 text-sm">
             {r.unmet.map((u) => (
               <li key={u.item_no} className="flex items-center justify-between gap-4 px-5 py-2.5">
-                <span><strong className="text-[#0b244f]">{u.item_no}.</strong> {u.component}</span>
+                <span><strong className="text-[#12408f]">{u.item_no}.</strong> {u.component}</span>
                 <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{u.courses} course{u.courses > 1 ? "s" : ""}</span>
               </li>
             ))}
@@ -244,14 +244,14 @@ function OneDepartment({ r }: { r: DeptReport }) {
       {r.programmes.map((p) => (
         <SpotlightCard key={p.code}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
-            <h3 className="text-sm font-bold text-[#0b244f]">{p.name}</h3>
+            <h3 className="text-sm font-bold text-[#12408f]">{p.name}</h3>
             <span className="text-xs text-slate-500 tabular-nums">{p.n.approved} of {p.n.all} approved</span>
           </div>
           <ul className="divide-y divide-slate-100">
             {p.courses.map((c) => (
               <li key={`${c.semester}${c.course_code}`} className="grid gap-2 px-5 py-3 text-sm sm:grid-cols-[60px_minmax(0,1fr)_120px_220px] sm:items-center">
                 <span className="text-xs text-slate-500">Sem {c.semester}</span>
-                <span><strong className="text-[#0b244f]">{c.course_code}</strong> {c.course_title}</span>
+                <span><strong className="text-[#12408f]">{c.course_code}</strong> {c.course_title}</span>
                 <span><StatusPill state={c.state} /></span>
                 {c.score ? <ScoreBar score={c.score} /> : <span className="text-xs text-slate-400">Not submitted yet</span>}
               </li>

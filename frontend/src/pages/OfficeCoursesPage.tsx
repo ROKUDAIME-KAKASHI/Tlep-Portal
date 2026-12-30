@@ -6,8 +6,9 @@ import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
+import { DepartmentFilter, DepartmentRows, useDepartmentGroups } from "@/components/DepartmentGroups";
 
-interface Row { code: string; name: string; campus: string; programmes: number; filled: number; courses: number; }
+interface Row { code: string; name: string; campus: string; faculty: string; school: string; programmes: number; filled: number; courses: number; }
 
 export default function OfficeCoursesPage() {
   const { term, toast } = useApp();
@@ -17,6 +18,8 @@ export default function OfficeCoursesPage() {
   const [replace, setReplace] = React.useState("0");
   const [errors, setErrors] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
+
+  const groups = useDepartmentGroups(table, (r) => r);
 
   const load = React.useCallback(async () => {
     const r = await api<{ table: Row[]; template_url: string }>("/api/office/courses");
@@ -52,7 +55,7 @@ export default function OfficeCoursesPage() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#0b244f]">Course lists</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[#12408f]">Course lists</h1>
         <p className="text-sm text-slate-500">Courses departments choose from · {term.year} · {term.name}</p>
       </div>
 
@@ -65,15 +68,15 @@ export default function OfficeCoursesPage() {
 
       <SpotlightCard className="p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-[#0b244f]"><Upload className="h-4 w-4" /> Load from Excel</h2>
-          <a href={templateUrl} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-[#12408f]"><Upload className="h-4 w-4" /> Load from Excel</h2>
+          <a href={templateUrl} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#12408f] hover:bg-slate-50">
             <Download className="h-3.5 w-3.5" /> Download template
           </a>
         </div>
         <form onSubmit={onSubmit} className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="grid gap-1 text-xs font-semibold text-slate-600">
             Course list (.xlsx)
-            <input type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-xs file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#0b244f]" />
+            <input type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-xs file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#12408f]" />
           </label>
           <label className="grid gap-1 text-xs font-semibold text-slate-600">
             If a programme already has a list
@@ -87,23 +90,23 @@ export default function OfficeCoursesPage() {
       </SpotlightCard>
 
       <SpotlightCard>
-        <div className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#0b244f]"><Building2 className="mr-1.5 inline h-4 w-4" /> Departments</div>
+        <div className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#12408f]"><Building2 className="mr-1.5 inline h-4 w-4" /> Departments{table.length > 0 && ` (${groups.shown.length} of ${table.length})`}</div>
+        {table.length > 0 && <DepartmentFilter g={groups} />}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
               <tr><th className="px-3 py-2.5 sm:px-5 text-left">Department</th><th className="px-1.5 py-2.5 text-center sm:px-3">Programmes</th><th className="px-1.5 py-2.5 text-center sm:px-3">With list</th><th className="px-3 py-2.5 sm:px-5 text-center">Courses</th></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {!table.length && <SkeletonRows cols={4} />}
-              {table.map((r) => (
-                <tr key={r.code} className="hover:bg-slate-50/70">
+            {!table.length ? <tbody><SkeletonRows cols={4} /></tbody> : (
+              <DepartmentRows g={groups} cols={4} onClear={() => { groups.setFind(""); groups.choose(""); }} row={(r) => (
+                <tr key={r.code} className="border-t border-slate-100 hover:bg-slate-50/70">
                   <td className="px-3 py-2.5 sm:px-5"><strong>{r.name}</strong><div className="text-xs text-slate-500">{r.code} · {r.campus}</div></td>
                   <td className="px-1.5 py-2.5 text-center sm:px-3 tabular-nums">{r.programmes}</td>
                   <td className="px-1.5 py-2.5 text-center sm:px-3 tabular-nums">{r.filled}</td>
                   <td className="px-3 py-2.5 sm:px-5 text-center tabular-nums">{r.courses}</td>
                 </tr>
-              ))}
-            </tbody>
+              )} />
+            )}
           </table>
         </div>
       </SpotlightCard>

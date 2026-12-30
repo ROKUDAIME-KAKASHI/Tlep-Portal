@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS departments (code TEXT PRIMARY KEY, name TEXT NOT NUL
   credit_rule INTEGER NOT NULL, spoc TEXT NOT NULL DEFAULT '', hod TEXT NOT NULL DEFAULT '',
   faculty TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS programmes (dept TEXT NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL, last_semester INTEGER NOT NULL,
-  place INTEGER NOT NULL, started INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dept, code));
+  place INTEGER NOT NULL, started INTEGER NOT NULL DEFAULT 0, added TEXT NOT NULL DEFAULT '', PRIMARY KEY (dept, code));
 CREATE TABLE IF NOT EXISTS courses (dept TEXT NOT NULL, programme TEXT NOT NULL, code TEXT NOT NULL, title TEXT NOT NULL,
   semester INTEGER NOT NULL, credits TEXT NOT NULL, ltpe TEXT NOT NULL, ca TEXT NOT NULL, ue TEXT NOT NULL,
   PRIMARY KEY (dept, programme, code));
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password TEXT NOT N
 CREATE TABLE IF NOT EXISTS tleps (id INTEGER PRIMARY KEY AUTOINCREMENT, year TEXT NOT NULL, dept TEXT NOT NULL, programme TEXT NOT NULL,
   programme_name TEXT NOT NULL, semester INTEGER NOT NULL, course_code TEXT NOT NULL, course_title TEXT NOT NULL, data TEXT NOT NULL,
   rev INTEGER NOT NULL DEFAULT 1, todo INTEGER NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT NOT NULL,
-  sent_at TEXT, sent_by TEXT, approved_at TEXT, approved_by TEXT, review TEXT, returned TEXT,
+  sent_at TEXT, sent_by TEXT, approved_at TEXT, approved_by TEXT, review TEXT, returned TEXT, done TEXT NOT NULL DEFAULT '',
   UNIQUE (year, dept, programme, course_code));
 CREATE TABLE IF NOT EXISTS shares (token TEXT PRIMARY KEY, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, by TEXT NOT NULL,
   UNIQUE (kind, ref));
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 STRUCTURE = Path(__file__).parent / "data" / "structure.json"
 STARTED = STRUCTURE.with_name("started.json")   # the year each programme of the 2026-27 list started
 CHART = STRUCTURE.with_name("chart.json")   # the University's chart: faculty, school and name of each Bangalore department
-JSON = ("data", "review", "returned")
+JSON = ("data", "review", "returned", "done")
 
 
 class Taken(Exception):
@@ -64,8 +64,11 @@ class Postgres:
             raise Taken from e
 
     def executemany(self, sql, many):
-        with self.c.cursor() as cur:
-            cur.executemany(self._sql(sql), [self._args(a) for a in many])
+        try:
+            with self.c.cursor() as cur:
+                cur.executemany(self._sql(sql), [self._args(a) for a in many])
+        except self.errors.UniqueViolation as e:
+            raise Taken from e
 
     def close(self):
         self.c.close()
@@ -193,6 +196,8 @@ def _prepare_postgres(c, app, structure):
     c.execute("ALTER TABLE tleps ADD COLUMN IF NOT EXISTS seen_at TEXT")
     c.execute("ALTER TABLE departments ADD COLUMN IF NOT EXISTS faculty TEXT NOT NULL DEFAULT ''")
     c.execute("ALTER TABLE programmes ADD COLUMN IF NOT EXISTS started INTEGER NOT NULL DEFAULT 0")
+    c.execute("ALTER TABLE programmes ADD COLUMN IF NOT EXISTS added TEXT NOT NULL DEFAULT ''")
+    c.execute("ALTER TABLE tleps ADD COLUMN IF NOT EXISTS done TEXT NOT NULL DEFAULT ''")
     load_structure(c, structure)
     first = os.environ.get("OFFICE_PASSWORD", "")
     if first and not c.execute("SELECT 1 FROM users WHERE role='office'").fetchone():
@@ -225,6 +230,10 @@ def init_app(app):
         c.execute("ALTER TABLE departments ADD COLUMN faculty TEXT NOT NULL DEFAULT ''")
     if "started" not in {r["name"] for r in c.execute("PRAGMA table_info(programmes)")}:
         c.execute("ALTER TABLE programmes ADD COLUMN started INTEGER NOT NULL DEFAULT 0")
+    if "added" not in {r["name"] for r in c.execute("PRAGMA table_info(programmes)")}:    # who of the department added it; "": the University's list
+        c.execute("ALTER TABLE programmes ADD COLUMN added TEXT NOT NULL DEFAULT ''")
+    if "done" not in {r["name"] for r in c.execute("PRAGMA table_info(tleps)")}:          # how much of each part is filled
+        c.execute("ALTER TABLE tleps ADD COLUMN done TEXT NOT NULL DEFAULT ''")
     c.execute("BEGIN IMMEDIATE")
     load_structure(c, structure)
     if not c.execute("SELECT 1 FROM users WHERE role='office'").fetchone():

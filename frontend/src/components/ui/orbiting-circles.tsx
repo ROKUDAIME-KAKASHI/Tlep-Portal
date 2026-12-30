@@ -9,7 +9,7 @@ export function OrbitingCircles({
     <>
       {path && (
         <svg aria-hidden className="pointer-events-none absolute inset-0 size-full">
-          <circle className="stroke-[#0b244f]/12 stroke-1" cx="50%" cy="50%" r={radius} fill="none" strokeDasharray="3 5" />
+          <circle className="stroke-[#12408f]/12 stroke-1" cx="50%" cy="50%" r={radius} fill="none" strokeDasharray="3 5" />
         </svg>
       )}
       {React.Children.map(children, (child, i) => (

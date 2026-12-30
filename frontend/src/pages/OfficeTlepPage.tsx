@@ -142,12 +142,12 @@ export default function OfficeTlepPage() {
           <Link to={`/office/department/${p.dept.code}`} className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600">
             <ArrowLeft className="h-3.5 w-3.5" /> {p.dept.name}
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0b244f]">{p.row.course_code} · {p.row.course_title}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#12408f]">{p.row.course_code} · {p.row.course_title}</h1>
           <p className="text-sm text-slate-500">{p.row.programme_name} · Semester {p.row.semester}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!!p.row.review && (
-            <Link to={`/office/department/${p.dept.code}/tlep/${p.row.id}/report`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0b244f] hover:bg-slate-50">
+            <Link to={`/office/department/${p.dept.code}/tlep/${p.row.id}/report`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#12408f] hover:bg-slate-50">
               <Share2 className="h-3.5 w-3.5" /> Report to share
             </Link>
           )}
@@ -273,7 +273,7 @@ export default function OfficeTlepPage() {
             if (!list.length) return null;
             return (
               <SpotlightCard key={kind}>
-                <div className="border-b border-slate-100 px-5 py-3 text-sm font-bold capitalize text-[#0b244f]">{kind}</div>
+                <div className="border-b border-slate-100 px-5 py-3 text-sm font-bold capitalize text-[#12408f]">{kind}</div>
                 <div className="divide-y divide-slate-100">
                   {list.map((pt) => {
                     const a = answers[String(pt.item_no)] || { status: "", note: "" };
@@ -321,7 +321,7 @@ export default function OfficeTlepPage() {
           })}
 
           {edit && (
-            <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce3ee] bg-white/95 px-5 py-3 shadow-xl backdrop-blur-md">
+            <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d3e2fa] bg-white/95 px-5 py-3 shadow-xl backdrop-blur-md">
               <span className="text-xs font-bold text-slate-700 tabular-nums">
                 {metCount} of {p.points.length} passed
                 {badCount > 0 && <span className="text-red-700"> · {badCount} not met</span>}

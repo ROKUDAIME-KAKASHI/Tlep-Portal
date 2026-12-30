@@ -5,12 +5,12 @@ import re
 from . import STATES, TERM
 from . import form as F
 from . import review as V
-from .db import db, one, rows, transaction
+from .db import db, dump, one, rows, run, transaction
 
 HEADS = ["Department code", "Programme code", "Programme name", "Semester", "Course code", "Course title", "Credits", "L-T-P-E",
          "CA marks", "UE marks"]
 LIST = """id, programme, programme_name, semester, course_code, course_title, rev, todo, updated_at, updated_by,
-          sent_at, seen_at, sent_by, approved_at, approved_by, review, returned"""      # all but the form itself
+          sent_at, seen_at, sent_by, approved_at, approved_by, review, returned, done"""      # all but the form itself
 
 
 def code(text):
@@ -22,8 +22,8 @@ def title(text):
 
 
 def begins_in(semester):
-    """The year in which the batch now in that semester began."""
-    return TERM["start"] - (semester // 2 - 1)
+    """The year in which the batch now in that semester began (1 and 2: this year)."""
+    return TERM["start"] - ((semester + 1) // 2 - 1)
 
 
 def running(last, started):
@@ -66,6 +66,8 @@ def by_programme(dept=None):
     listed, have, out = {}, {}, {}
     for r in rows(f"SELECT * FROM courses {where} ORDER BY semester, code", *args):
         listed.setdefault((r["dept"], r["programme"]), []).append(r)
+    for r in rows("SELECT id, data FROM tleps WHERE done=''"):          # from before this was kept
+        run("UPDATE tleps SET done=? WHERE id=?", dump(F.done(F.clean(r["data"]))), r["id"])
     for r in rows(f"SELECT dept, {LIST} FROM tleps WHERE year=? {'AND dept=?' if dept else ''} ORDER BY semester, course_code", TERM["year"], *args):
         have.setdefault((r["dept"], r["programme"]), {})[r["course_code"]] = {**r, "state": state(r), "score": score(r)}
     for p in rows(f"SELECT * FROM programmes {where} ORDER BY dept, place", *args):
@@ -87,20 +89,24 @@ def by_programme(dept=None):
 
 def _percent(n):
     n["percent"] = round(100 * n["approved"] / n["all"]) if n["all"] else 0
+    n["done"] = round(n["filled"] / n["all"]) if n["all"] else 0       # how much is filled, over all the courses
     return n
 
 
 def count(items):
     """How many courses are in each state, and in all."""
-    n = dict.fromkeys(STATES, 0)
+    n, items = dict.fromkeys(STATES, 0), list(items)
     for r in items:
         n[r["state"]] += 1
     n["all"] = sum(n.values())
+    n["filled"] = 0
+    for r in items:
+        n["filled"] += (r.get("done") or {}).get("percent", 0)
     return _percent(n)
 
 
 def total(counts):
-    out = dict.fromkeys((*STATES, "all"), 0)
+    out = dict.fromkeys((*STATES, "all", "filled"), 0)
     for n in counts:
         for k in out:
             out[k] += n[k]
@@ -203,3 +209,110 @@ def save_list(courses, new, replace):
         db().executemany("""INSERT INTO courses VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT (dept, programme, code) DO UPDATE SET
                             title=excluded.title, semester=excluded.semester, credits=excluded.credits, ltpe=excluded.ltpe,
                             ca=excluded.ca, ue=excluded.ue""", courses)
+
+
+# ---- programmes a department adds itself: a file or a list of names, whatever its form
+_DEGREE = re.compile(r"\s*(bachelor|master|doctor|integrated|(post\s*-?\s*graduate|pg|advanced|under\s*-?\s*graduate)?\s*(diploma|certificate)|ph\.?\s*d|ll\.?\s*[bmd]\b|"
+                     r"[bm]\.?\s*(tech|sc|com|des|voc|ed|arch|pharm|plan|lib|phil|p\.?\s*ed|p\.?\s*t|b\.?\s*a|c\.?\s*a|f\.?\s*a|s\.?\s*w|e|a)\b)", re.I)
+_CODE = re.compile(r"(?=[^a-z]*[A-Z])[A-Z0-9-]{2,20}")
+
+
+def _semesters(name):
+    """The usual length of such a programme; the department can change it before it is added."""
+    if re.search(r"integrated|(b\.?\s*a|bba|b\.?\s*com)\W*(ll\.?\s*b|bachelor of law)", name, re.I):
+        return 10
+    if re.search(r"diploma|certificate", name, re.I):
+        return 2
+    if re.match(r"\s*(master|m\.?\s*[a-z]|ll\.?\s*m)", name, re.I):
+        return 4
+    return 8 if re.search(r"technology|b\.?\s*tech|physiotherapy|b\.?\s*p\.?\s*t\b|design|b\.?\s*des", name, re.I) else 6
+
+
+def _short(name, taken):
+    """A code for a programme that has none: BSCHEM for B.Sc. in Chemistry."""
+    head, _, subject = re.sub(r"\([^)]*\)", " ", name).partition(" in ")
+    letters = "".join(w[0] for w in re.findall(r"[A-Za-z]+", head) if w.lower() not in ("of", "the", "and"))[:4]
+    words = [w for w in re.findall(r"[A-Za-z]+", subject) if w.lower() not in ("of", "the", "and", "in")]
+    tail = words[0][:4] if len(words) == 1 else "".join(w[:2] if i else w[:3] for i, w in enumerate(words[:3]))
+    made = first = (letters + tail).upper()[:12] or "PROG"
+    n = 2
+    while len(made) < 2 or made in taken:
+        made, n = f"{first}{n}", n + 1
+    return made
+
+
+def read_programmes(dept, text="", raw=b"", filename=""):
+    """[{code, name, semesters, have}] found in the names typed, or in a Word, PDF or Excel file. Nothing is saved."""
+    lines = []                                # (code, name)
+    if raw:
+        kind = F._zip_kind(raw)
+        if raw.startswith(b"%PDF-"):
+            blocks = F._pdf_blocks(raw, F.blank())
+        elif kind in ("docx", "xlsx"):
+            blocks = (F._docx_blocks if kind == "docx" else F._xlsx_blocks)(raw)
+        else:
+            raise F.Unreadable("Upload a Word (.docx), PDF or Excel (.xlsx) file, or paste the names.")
+        for kind, b in blocks:
+            for row in (b if kind == "t" else [[x] for x in b.split("\n")]):
+                cells = [title(c) for c in row if c and c.strip()]
+                name = next((c for c in cells if _DEGREE.match(re.sub(r"^\W*\d*[.)]?\s*", "", c)) and len(c) > 6), "")
+                if name:
+                    lines.append((next((c for c in cells if c != name and _CODE.fullmatch(c) and not c.isdigit() and not re.fullmatch(r"[IVX]+|UG|PG", c)), ""), name))
+    for line in text.splitlines():
+        cells = [title(c) for c in re.split(r"\t|\s[-\u2013|]\s|,(?=\s*[A-Z0-9-]{2,20}\s*$)", line) if c.strip()]
+        first = re.match(r"\s*(?:\d+[.)]\s*)?([A-Z][A-Z0-9-]{1,19})\s*,\s*(\S.+)", line)
+        if first:
+            cells = [first.group(1), title(first.group(2))]
+        found = next((c for c in cells if len(cells) > 1 and _CODE.fullmatch(c)), "")
+        name = " - ".join(c for c in cells if c != found)
+        if len(name) > 3:
+            lines.append((found, name))
+    mine = rows("SELECT code, name FROM programmes WHERE dept=?", dept)
+    taken, names, out = {p["code"] for p in mine}, {F._key(p["name"]) for p in mine}, []
+    for c, name in lines:
+        name = title(re.sub(r"^(\W*\d{1,3}[.)]\s*|[^\w(]+)", "", name))
+        if F._key(name) in {F._key(p["name"]) for p in out} or not F._key(name):
+            continue
+        c = code(c)
+        have = F._key(name) in names or c in {p["code"] for p in mine}
+        c = c if c and (have or c not in taken) else _short(name, taken)
+        taken.add(c)
+        out.append({"code": c, "name": name, "semesters": _semesters(name), "have": have})
+    return out[:80]
+
+
+def add_programmes(dept, items, who):
+    """Add them all, or none. "" or what is wrong."""
+    mine, good = rows("SELECT code, name FROM programmes WHERE dept=?", dept), []
+    codes, names = {p["code"] for p in mine}, {F._key(p["name"]) for p in mine}
+    for p in items if isinstance(items, list) else []:
+        c, name = code(p.get("code") if isinstance(p, dict) else ""), title(p.get("name") if isinstance(p, dict) else "")
+        if len(name) < 4:
+            return "Write the full name of each programme."
+        if not re.fullmatch(r"[A-Z0-9-]{2,20}", c):
+            return f"{name}: the code needs 2 to 20 letters or numbers."
+        if str(p.get("semesters")) not in ("2", "4", "6", "8", "10"):
+            return f"{name}: choose how many semesters it has."
+        if c in codes or F._key(name) in names:
+            return f"{name} ({c}) is there already, or twice in the list."
+        codes.add(c)
+        names.add(F._key(name))
+        good.append((dept, c, name, int(p["semesters"]), len(mine) + len(good), who))
+    if not good:
+        return "There is no programme to add."
+    if len(good) > 80:
+        return "Add up to 80 programmes at a time."
+    with transaction():
+        db().executemany("INSERT INTO programmes (dept, code, name, last_semester, place, added) VALUES (?,?,?,?,?,?)", good)
+    return ""
+
+
+def remove_programme(dept, which):
+    """Only one the department added, while it has no TLEP and no course. "" or why not."""
+    p = one("SELECT added FROM programmes WHERE dept=? AND code=?", dept, which)
+    if not p or not p["added"]:
+        return "Only a programme that the department added can be removed."
+    if one("SELECT 1 x FROM tleps WHERE dept=? AND programme=?", dept, which) or one("SELECT 1 x FROM courses WHERE dept=? AND programme=?", dept, which):
+        return "This programme has courses or TLEPs, so it cannot be removed."
+    run("DELETE FROM programmes WHERE dept=? AND code=? AND added<>''", dept, which)
+    return ""

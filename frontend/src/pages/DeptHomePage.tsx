@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlertCircle, ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Search, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Plus, Search, Trash2, Sparkles } from "lucide-react";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, type Message } from "@/lib/api";
@@ -10,11 +10,13 @@ import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
+import { DoneBar, StepGuide, type Done } from "@/components/Guide";
+import { AddProgrammes } from "@/components/AddProgrammes";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 
-interface CourseCard { id: number; course_code: string; course_title: string; programme: string; semester: number; state: string; todo: number; score?: Score; }
-interface Prog { code: string; name: string; n: { all: number; new: number; draft: number; submitted: number; returned: number; approved: number; percent: number }; }
+interface CourseCard { id: number; course_code: string; course_title: string; programme: string; semester: number; state: string; todo: number; score?: Score; done?: Done | null; }
+interface Prog { code: string; name: string; added: string; n: { done: number;  all: number; new: number; draft: number; submitted: number; returned: number; approved: number; percent: number }; }
 interface DeptHome {
   dept: { code: string; name: string; spoc: string; hod: string };
   programmes: Prog[];
@@ -28,7 +30,8 @@ export default function DeptHomePage() {
   const { term, toast } = useApp();
   const nav = useNavigate();
   const [data, setData] = React.useState<DeptHome | null>(null);
-  const [prog, setProg] = React.useState("");
+  const [prog, setProg] = React.useState(useSearchParams()[0].get("programme") || "");
+  const [adding, setAdding] = React.useState(false);
   const [course, setCourse] = React.useState("");
   const [sem, setSem] = React.useState("");
   const [cCode, setCCode] = React.useState("");
@@ -97,6 +100,24 @@ export default function DeptHomePage() {
     }
   }
 
+  async function removeProgramme(p: Prog) {
+    if (!window.confirm(`Remove ${p.name}?`)) return;
+    try {
+      await api(`/api/dept/programmes/${encodeURIComponent(p.code)}`, { method: "DELETE" });
+      if (prog === p.code) setProg("");
+      toast("Programme removed.", "success");
+      load();
+    } catch (ex) { toast(ex instanceof ApiError ? ex.message : "Could not remove it.", "error"); }
+  }
+
+  const sentAny = data.n.submitted + data.n.approved > 0;
+  const steps = [
+    { title: "Add programmes", text: data.programmes.length ? `${data.programmes.length} in the portal` : "Upload or paste the names", done: data.programmes.length > 0, href: "#programmes" },
+    { title: "Add two emails", text: "SPOC and HoD, for the Office's reply", done: !!data.dept.spoc && !!data.dept.hod, href: "#emails" },
+    { title: "Fill a TLEP", text: "Upload a file or choose a course", done: data.n.draft + data.n.returned > 0 || sentAny, href: "#fill" },
+    { title: "Submit it", text: "Open the TLEP and press Submit", done: sentAny },
+  ];
+
   const kpis = [
     { label: "Sent back", sub: "correct and submit again", val: data.n.returned, tone: "text-red-700" },
     { label: "In progress", sub: "being filled", val: data.n.draft, tone: "text-blue-700" },
@@ -111,23 +132,20 @@ export default function DeptHomePage() {
       {busy && file && <LoadingScreen over text="Reading your document…" note="The boxes are being filled from it. Please keep this page open." />}
       <div>
         <div className="text-xs font-medium text-slate-500">{data.dept.name}</div>
-        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#0b244f]">Teaching Learning Evaluation Plan</h1>
+        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#12408f]">Teaching Learning Evaluation Plan</h1>
         <p className="mt-0.5 text-sm text-slate-500">{term.year} · {term.name}</p>
       </div>
 
       {/* Plain-English Next Action Banner */}
-      {(data.n.returned > 0 || !data.dept.spoc || !data.dept.hod) && (
-        <div className={`flex flex-wrap items-center gap-2.5 rounded-xl border px-4 py-3 text-sm ${
-          data.n.returned > 0 ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900"
-        }`}>
+      {steps.some((s) => !s.done) && <StepGuide steps={steps} />}
+      {data.n.returned > 0 && (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1 basis-60">
-            {data.n.returned > 0
-              ? <><strong>Action needed:</strong> {data.n.returned} TLEP{data.n.returned > 1 ? "s were" : " was"} sent back by the Office. Open {data.n.returned > 1 ? "them" : "it"} below, fix the flagged points, and resubmit.</>
-              : <><strong>Before you submit:</strong> Add your Department SPOC and HoD email addresses below so the Office can reply.</>}
+            <strong>Action needed:</strong> {data.n.returned} TLEP{data.n.returned > 1 ? "s were" : " was"} sent back by the Office. Open {data.n.returned > 1 ? "them" : "it"}, correct what is asked, and submit again.
           </span>
           {sentBack && (
-            <Link to={`/department/tlep/${sentBack.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0b244f] px-3.5 text-sm font-semibold text-white hover:bg-[#163b7a]">
+            <Link to={`/department/tlep/${sentBack.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1a56c4] px-3.5 text-sm font-semibold text-white hover:bg-[#12408f]">
               Correct {sentBack.course_code} <ArrowRight className="h-4 w-4" />
             </Link>
           )}
@@ -150,7 +168,7 @@ export default function DeptHomePage() {
       {/* Active TLEPs */}
       {(data.doing.length > 0 || data.away.length > 0) && (
         <section>
-          <h2 className="mb-3 text-base font-bold text-[#0b244f]">Your TLEPs now</h2>
+          <h2 className="mb-3 text-base font-bold text-[#12408f]">Your TLEPs now</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[...data.doing, ...data.away].map((r, i) => (
               <Link key={r.id} to={`/department/tlep/${r.id}`}>
@@ -160,7 +178,7 @@ export default function DeptHomePage() {
                   className={`h-full p-4 ${r.state === "returned" ? "border-orange-300 bg-gradient-to-b from-orange-50/70 to-white" : ""}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[#0b244f]">{r.course_code}</span>
+                    <span className="font-bold text-[#12408f]">{r.course_code}</span>
                     <StatusPill state={r.state} />
                   </div>
                   <div className="mt-1.5 text-sm font-medium text-slate-800">{r.course_title}</div>
@@ -169,9 +187,10 @@ export default function DeptHomePage() {
                     {r.state === "submitted" && r.score ? (
                       <ScoreBar score={r.score} />
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">
-                        {r.todo > 0 ? `${r.todo} to complete` : r.state === "returned" ? "See the reasons" : "Ready to submit"}
-                        <ArrowRight className="h-3.5 w-3.5" />
+                      <span className="grid gap-2 text-xs font-semibold text-blue-700">
+                        <DoneBar done={r.done} />
+                        <span className="inline-flex items-center gap-1">{r.todo > 0 ? `${r.todo} to complete` : r.state === "returned" ? "See the reasons" : "Ready to submit"}
+                        <ArrowRight className="h-3.5 w-3.5" /></span>
                       </span>
                     )}
                   </div>
@@ -183,13 +202,13 @@ export default function DeptHomePage() {
       )}
 
       {/* Upload-First Smart TLEP Launcher */}
-      <SpotlightCard className="p-5">
+      <SpotlightCard id="fill" className="scroll-mt-20 p-5">
         <div className="mb-4 flex items-center gap-2">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-[#0b244f]">Fill a TLEP</h2>
+            <h2 className="text-base font-bold text-[#12408f]">Fill a TLEP</h2>
             <p className="text-xs text-slate-500">Drop a Word, PDF, or Excel TLEP to pull code, title, and semester automatically — or pick a course manually.</p>
           </div>
         </div>
@@ -209,7 +228,7 @@ export default function DeptHomePage() {
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
               onDragLeave={() => setDrag(false)}
               onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-2.5 text-xs transition-colors ${
+              className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-2.5 text-xs transition-colors ${
                 drag ? "border-blue-500 bg-blue-50" : file ? "border-emerald-400 bg-emerald-50/70" : "border-slate-300 bg-slate-50 hover:border-blue-400"
               }`}
             >
@@ -268,13 +287,13 @@ export default function DeptHomePage() {
       </SpotlightCard>
 
       {/* SPOC/HoD Contacts */}
-      <SpotlightCard>
+      <SpotlightCard id="emails" className="scroll-mt-20">
         <button
           type="button"
           onClick={() => setContactsOpen((o) => !o)}
           className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left"
         >
-          <span className="flex items-center gap-2 text-sm font-bold text-[#0b244f]">
+          <span className="flex items-center gap-2 text-sm font-bold text-[#12408f]">
             <Mail className="h-4 w-4 text-slate-500" />
             Email for the Office&apos;s reply
           </span>
@@ -299,12 +318,14 @@ export default function DeptHomePage() {
       </SpotlightCard>
 
       {/* Programmes List */}
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-bold text-[#0b244f]">
+      <section id="programmes" className="scroll-mt-20">
+        <AddProgrammes open={adding} onClose={() => setAdding(false)} onAdded={load} />
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <h2 className="flex items-center gap-2 text-base font-bold text-[#12408f]">
             <GraduationCap className="h-4 w-4" />
             Programmes
           </h2>
+          <Button size="sm" variant="ghost" className="ml-auto h-9" onClick={() => setAdding(true)}><Plus className="h-3.5 w-3.5" /> Add programmes</Button>
           {data.programmes.length > 4 && (
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -312,7 +333,7 @@ export default function DeptHomePage() {
             </div>
           )}
         </div>
-        <div className="overflow-hidden rounded-xl border border-[#dce3ee] bg-white shadow-xs">
+        <div className="overflow-hidden rounded-xl border border-[#d3e2fa] bg-white shadow-xs">
           {filteredProgs.map((p) => {
             const sent = p.n.submitted + p.n.approved;
             return (
@@ -324,17 +345,24 @@ export default function DeptHomePage() {
                 <span className="col-span-2 font-mono text-xs font-semibold text-slate-500 sm:col-span-1">{p.code}</span>
                 <span className="text-sm font-medium text-slate-900">{p.name}</span>
                 <div className="hidden grid-cols-1 gap-1 sm:grid">
-                  <ProgressBar value={p.n.all ? (sent * 100) / p.n.all : 0} />
-                  <small className="text-xs text-slate-500 tabular-nums">{sent}/{p.n.all} submitted</small>
+                  <ProgressBar value={p.n.done} barClassName="from-blue-500 to-blue-700" />
+                  <small className="text-xs text-slate-500 tabular-nums">{p.n.all ? `${p.n.done}% filled · ${sent}/${p.n.all} submitted` : "Not begun"}</small>
                 </div>
                 <span className="hidden text-xs text-slate-500 sm:inline">
                   {p.n.returned ? `${p.n.returned} sent back` : p.n.approved ? `${p.n.approved} approved` : !p.n.all ? "No courses yet" : ""}
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" />
+                {p.added && !p.n.all ? (
+                  <button type="button" onClick={(e) => { e.preventDefault(); removeProgramme(p); }} aria-label={`Remove ${p.name}`} title="Remove" className="-m-2 p-2 text-slate-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                ) : <ChevronRight className="h-4 w-4 text-slate-400" />}
               </Link>
             );
           })}
-          {!filteredProgs.length && <p className="p-6 text-center text-sm text-slate-500">No programmes found.</p>}
+          {!filteredProgs.length && (data.programmes.length ? <p className="p-6 text-center text-sm text-slate-500">No programme matches “{find}”.</p> : (
+            <div className="grid-paper grid justify-items-center gap-3 p-8 text-center">
+              <p className="text-sm text-slate-600"><strong className="block text-base text-[#12408f]">Your department has no programmes here yet</strong>Upload a list or paste the names. Then you can fill TLEPs.</p>
+              <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add your programmes</Button>
+            </div>
+          ))}
         </div>
       </section>
     </div>

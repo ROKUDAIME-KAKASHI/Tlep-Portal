@@ -29,17 +29,17 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#07193a]/50 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-[#0f357a]/50 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative z-10 max-h-[86vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#dce3ee] bg-white p-6 shadow-2xl"
+            className="relative z-10 max-h-[86vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#d3e2fa] bg-white p-6 shadow-2xl"
           >
             <div className="mb-3 flex items-start justify-between gap-4">
-              <h2 className="text-lg font-bold tracking-tight text-[#0b244f]">{title}</h2>
+              <h2 className="text-lg font-bold tracking-tight text-[#12408f]">{title}</h2>
               <button
                 type="button"
                 onClick={onClose}
