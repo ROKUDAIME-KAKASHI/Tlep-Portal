@@ -12,6 +12,11 @@ The user asked for these. A box is ticked as soon as that piece is done, with wh
 - [x] Bluer and whiter colours (the hex values in `src`), a small grid behind the page and in empty boxes (`.grid-paper` in `index.css`),
   "What to do next" on the department's home page (`StepGuide`).
 - [x] Workflow link in the header of every page, the phone too, and on the sign-in page without scrolling. `public/workflow.html` is now five short steps.
+- [x] The workflow page moves (`frontend/public/workflow.html`, plain CSS and a little JavaScript, no new package): one TLEP travels through the five steps, each
+  with a small scene; Back, Pause/Play, Next, arrow keys; "If approved / If sent back" at the end. It plays once and stops. With reduced motion (Windows: Settings, Accessibility, Visual effects) it stands
+  still until "Play the animation" is pressed; without
+  JavaScript or on paper it stands still and still says everything (each scene is drawn finished; the animations only lead up to it).
+  The 10 squares in step 4 are the points in `review.py` that need a person: if that list changes, change them here too.
 - [x] The portal on this computer has 50 real TLEPs as drafts, put in by `tools/load_tleps.py`; the two that were there are unchanged. 238 files were left
   out because the programme, code, title or semester is not certain (nothing is guessed). `--undo` takes out those nobody has changed.
   Three more were added by hand after the user's yes (24BSMS4C01 and 26BSMS104 under BG-JCR, 26BBA103 under MS-LBG), so 53 in all; `--undo` covers them too.
@@ -20,7 +25,7 @@ The user asked for these. A box is ticked as soon as that piece is done, with wh
   Copy from before: `instance/backup before loading TLEPs 2026-12-30.db` (not in git).
 - [x] Tests (`python -m pytest`: 65), looked at on computer and phone, `npm run build` done.
 
-**Not done here, on purpose:** nothing is committed or pushed. The live site is as it was. After the push it makes the two new columns by itself. To put the
+**Not done here, on purpose:** nothing is committed or pushed by Claude (the user pushed `d452117` at 12:58; the moving workflow page came after it). The live site is as it was. After the push it makes the two new columns by itself. To put the
 same 50 drafts there: set `DATABASE_URL` to the live database in the terminal, take a copy (a Neon branch), run `tools/load_tleps.py "<folder>"` to look,
 then with `--save`. The departments will see these drafts as theirs, so tell them first.
 
