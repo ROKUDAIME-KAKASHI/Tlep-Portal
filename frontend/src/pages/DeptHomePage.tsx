@@ -1,18 +1,18 @@
 import * as React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AlertCircle, ArrowRight, ChevronDown, ChevronRight, FileUp, GraduationCap, Mail, Plus, Search, Trash2, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, FileUp, Plus, Search, Trash2 } from "lucide-react";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, type Message } from "@/lib/api";
 import { useApp, useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { NumberTicker } from "@/components/ui/number-ticker";
+import { Notice, PageHead, PanelHead, StatusRail } from "@/components/ui/page";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
 import { DoneBar, StepGuide, type Done } from "@/components/Guide";
 import { AddProgrammes } from "@/components/AddProgrammes";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 
 interface CourseCard { id: number; course_code: string; course_title: string; programme: string; semester: number; state: string; todo: number; score?: Score; done?: Done | null; }
@@ -42,6 +42,7 @@ export default function DeptHomePage() {
   const [find, setFind] = React.useState("");
   const [spoc, setSpoc] = React.useState("");
   const [hod, setHod] = React.useState("");
+  const [all, setAll] = React.useState(false);              // every TLEP, or the first eight
   const [contactsOpen, setContactsOpen] = React.useState(false);
 
   const load = React.useCallback(async () => {
@@ -118,103 +119,67 @@ export default function DeptHomePage() {
     { title: "Submit it", text: "Open the TLEP and press Submit", done: sentAny },
   ];
 
-  const kpis = [
-    { label: "Sent back", sub: "correct and submit again", val: data.n.returned, tone: "text-red-700" },
-    { label: "In progress", sub: "being filled", val: data.n.draft, tone: "text-blue-700" },
-    { label: "With the Office", sub: "submitted and checked", val: data.n.submitted, tone: "text-amber-700" },
-    { label: "Approved", sub: `of ${data.n.all} course${data.n.all === 1 ? "" : "s"}`, val: data.n.approved, tone: "text-emerald-700" },
-  ];
-
+  const tleps = [...data.doing, ...data.away].sort((a, b) => Number(b.state === "returned") - Number(a.state === "returned"));
   const sentBack = data.doing.find((r) => r.state === "returned");
+
+  const openButton = (
+    <Button type="submit" disabled={busy || !prog}>
+      {busy ? (file ? "Reading the file…" : "Opening…") : "Open the TLEP"}
+      <ArrowRight className="h-4 w-4" />
+    </Button>
+  );
+  const setup = steps.some((s) => !s.done);                 // the steps and the emails stand beside the form until they are done
+  const emails = (
+      <SpotlightCard id="emails" className="scroll-mt-20">
+        <button
+          aria-expanded={contactsOpen}
+          type="button"
+          onClick={() => setContactsOpen((o) => !o)}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563eb] sm:px-5"
+        >
+          <span className="min-w-0">
+            <span className="block text-[17px] font-bold leading-snug tracking-[-0.01em] text-[#12408f]">Emails for the Office&apos;s reply</span>
+            <span className="mt-0.5 block truncate text-sm text-slate-600">{data.dept.spoc && data.dept.hod ? "SPOC and HoD are saved" : "Needed before you submit"}</span>
+          </span>
+          <ChevronDown className={`h-5 w-5 shrink-0 text-[#1d56c4] transition-transform ${contactsOpen ? "rotate-180" : ""}`} />
+        </button>
+        {contactsOpen && (
+          <form onSubmit={saveContacts} className="grid gap-3 border-t border-[#e3edfd] p-4 sm:p-5">
+            <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
+              Department SPOC&apos;s email
+              <Input type="email" value={spoc} onChange={(e) => setSpoc(e.target.value)} required />
+            </label>
+            <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
+              HoD&apos;s email
+              <Input type="email" value={hod} onChange={(e) => setHod(e.target.value)} required />
+            </label>
+            <Button type="submit" variant="ghost">Save emails</Button>
+          </form>
+        )}
+      </SpotlightCard>
+  );
 
   return (
     <div className="grid grid-cols-1 gap-6">
       {busy && file && <LoadingScreen over text="Reading your document…" note="The boxes are being filled from it. Please keep this page open." />}
-      <div>
-        <div className="text-xs font-medium text-slate-500">{data.dept.name}</div>
-        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#12408f]">Teaching Learning Evaluation Plan</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{term.year} · {term.name}</p>
-      </div>
+      <PageHead title={data.dept.name}>Teaching Learning Evaluation Plans, {term.year}, {term.name}</PageHead>
 
-      {/* Plain-English Next Action Banner */}
-      {steps.some((s) => !s.done) && <StepGuide steps={steps} />}
       {data.n.returned > 0 && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 basis-60">
-            <strong>Action needed:</strong> {data.n.returned} TLEP{data.n.returned > 1 ? "s were" : " was"} sent back by the Office. Open {data.n.returned > 1 ? "them" : "it"}, correct what is asked, and submit again.
-          </span>
-          {sentBack && (
-            <Link to={`/department/tlep/${sentBack.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1a56c4] px-3.5 text-sm font-semibold text-white hover:bg-[#12408f]">
-              Correct {sentBack.course_code} <ArrowRight className="h-4 w-4" />
-            </Link>
-          )}
-        </div>
+        <Notice tone="bad" action={sentBack && (
+          <Link to={`/department/tlep/${sentBack.id}`} className={buttonVariants()}>Correct {sentBack.course_code} <ArrowRight className="h-4 w-4" /></Link>
+        )}>
+          <strong className="block text-base">{data.n.returned === 1 ? "One TLEP was sent back" : `${data.n.returned} TLEPs were sent back`}</strong>
+          Correct what the Office asks, then submit again.
+        </Notice>
       )}
 
-      {/* Bento KPI Tiles */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map((k, i) => (
-          <SpotlightCard key={k.label} delay={i * 0.04} className="p-4">
-            <div className={`text-3xl font-bold tracking-tight ${k.tone}`}>
-              <NumberTicker value={k.val} />
-            </div>
-            <div className="mt-1 text-sm font-semibold text-slate-900">{k.label}</div>
-            <div className="text-xs text-slate-500">{k.sub}</div>
-          </SpotlightCard>
-        ))}
-      </div>
+      <StatusRail counts={data.n} labels={{ submitted: "With the Office" }} />
 
-      {/* Active TLEPs */}
-      {(data.doing.length > 0 || data.away.length > 0) && (
-        <section>
-          <h2 className="mb-3 text-base font-bold text-[#12408f]">Your TLEPs now</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[...data.doing, ...data.away].map((r, i) => (
-              <Link key={r.id} to={`/department/tlep/${r.id}`}>
-                <SpotlightCard
-                  interactive
-                  delay={0.08 + i * 0.03}
-                  className={`h-full p-4 ${r.state === "returned" ? "border-orange-300 bg-gradient-to-b from-orange-50/70 to-white" : ""}`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[#12408f]">{r.course_code}</span>
-                    <StatusPill state={r.state} />
-                  </div>
-                  <div className="mt-1.5 text-sm font-medium text-slate-800">{r.course_title}</div>
-                  <div className="mt-0.5 text-xs text-slate-500">{r.programme} · Semester {r.semester}</div>
-                  <div className="mt-3">
-                    {r.state === "submitted" && r.score ? (
-                      <ScoreBar score={r.score} />
-                    ) : (
-                      <span className="grid gap-2 text-xs font-semibold text-blue-700">
-                        <DoneBar done={r.done} />
-                        <span className="inline-flex items-center gap-1">{r.todo > 0 ? `${r.todo} to complete` : r.state === "returned" ? "See the reasons" : "Ready to submit"}
-                        <ArrowRight className="h-3.5 w-3.5" /></span>
-                      </span>
-                    )}
-                  </div>
-                </SpotlightCard>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Upload-First Smart TLEP Launcher */}
-      <SpotlightCard id="fill" className="scroll-mt-20 p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-base font-bold text-[#12408f]">Fill a TLEP</h2>
-            <p className="text-xs text-slate-500">Drop a Word, PDF, or Excel TLEP to pull code, title, and semester automatically — or pick a course manually.</p>
-          </div>
-        </div>
-        <form onSubmit={onOpen} className="grid gap-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+      <div className={`grid grid-cols-1 items-start gap-6 ${setup ? "xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
+        <SpotlightCard id="fill" className="scroll-mt-20 overflow-hidden">
+          <PanelHead title="Fill a TLEP" note="Choose the programme, then drop your file or choose the course." />
+          <form onSubmit={onOpen} className="grid gap-4 px-4 pb-5 sm:px-5">
+            <label className="grid gap-1.5 text-[13px] font-semibold text-slate-700">
               Programme
               <Select value={prog} onChange={(e) => { setProg(e.target.value); setCourse(""); setSem(""); }} required>
                 <option value="">Choose the programme</option>
@@ -228,143 +193,138 @@ export default function DeptHomePage() {
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
               onDragLeave={() => setDrag(false)}
               onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
-              className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-2.5 text-xs transition-colors ${
-                drag ? "border-blue-500 bg-blue-50" : file ? "border-emerald-400 bg-emerald-50/70" : "border-slate-300 bg-slate-50 hover:border-blue-400"
+              className={`flex min-w-0 cursor-pointer items-center gap-4 rounded-2xl p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2563eb] sm:p-7 ${
+                file ? "border border-emerald-300 bg-emerald-50 text-emerald-950" : `blue-paper text-white ${drag ? "outline-3 -outline-offset-8 outline-dashed outline-white" : "outline-1 -outline-offset-8 outline-dashed outline-white/50 hover:outline-white"}`
               }`}
             >
-              <FileUp className={`h-5 w-5 shrink-0 ${file ? "text-emerald-600" : "text-slate-500"}`} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-slate-800">{file ? file.name : "Option 1: Drop your TLEP file (.docx, .pdf, .xlsx)"}</div>
-                <div className="text-slate-500">{file ? "Course code, title & semester will be read automatically" : "We'll fill everything straight from the file"}</div>
-              </div>
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white ${file ? "text-[#0a7d4b]" : "text-[#1d56c4]"}`}><FileUp className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-lg font-bold leading-tight">{file ? file.name : drag ? "Drop it here" : "Drop your TLEP file"}</span>
+                <span className={`mt-0.5 block text-sm ${file ? "text-emerald-900" : "text-blue-100"}`}>{file ? "Ready. Press Open the TLEP and the form fills from it." : "Word, PDF or Excel. The form fills itself from it."}</span>
+              </span>
               <input type="file" accept=".docx,.doc,.pdf,.xlsx,.xlsm" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
             </label>
-          </div>
 
-          <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
-            <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
-              <span>{file ? "Course (optional — read from your file)" : "Option 2: Choose a course manually"}</span>
-              <Select value={course} onChange={(e) => setCourse(e.target.value)} disabled={!prog} required={!file}>
-                <option value="">{!prog ? "Choose the programme first" : file ? "Read automatically from uploaded file" : "Choose the course"}</option>
-                {sems.map((s) => s.courses.length > 0 && (
-                  <optgroup key={s.semester} label={`Semester ${s.semester} · Batch ${s.batch}`}>
-                    {s.courses.map((c) => <option key={c.code} value={c.code}>{c.code} {c.title}{c.state ? ` (${c.state})` : ""}</option>)}
-                  </optgroup>
-                ))}
-                {prog && <option value="other">My course is not in this list</option>}
-              </Select>
-            </label>
-            <Button type="submit" disabled={busy || !prog}>
-              {busy ? (file ? "Reading file…" : "Opening…") : "Open the TLEP"}
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+              <label className="grid gap-1.5 text-[13px] font-semibold text-slate-700">
+                <span>{file ? "Course (optional, it is read from your file)" : "No file? Choose the course and type"}</span>
+                <Select value={course} onChange={(e) => setCourse(e.target.value)} disabled={!prog} required={!file}>
+                  <option value="">{!prog ? "Choose the programme first" : file ? "Read from the file" : "Choose the course"}</option>
+                  {sems.map((s) => s.courses.length > 0 && (
+                    <optgroup key={s.semester} label={`Semester ${s.semester}, batch ${s.batch}`}>
+                      {s.courses.map((c) => <option key={c.code} value={c.code}>{c.code} {c.title}{c.state ? ` (${c.state})` : ""}</option>)}
+                    </optgroup>
+                  ))}
+                  {prog && <option value="other">My course is not in this list</option>}
+                </Select>
+              </label>
+              {course !== "other" && openButton}
+            </div>
 
           {course === "other" && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
-              className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-[140px_180px_1fr]"
+              className="grid gap-3 rounded-xl border border-[#d3e2fa] bg-[#f3f8ff] p-4 md:grid-cols-[140px_180px_1fr]"
             >
-              <label className="grid gap-1 text-xs font-semibold text-slate-600">
+              <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
                 Semester
                 <Select value={sem} onChange={(e) => setSem(e.target.value)} required>
                   <option value="">Choose</option>
                   {sems.map((s) => <option key={s.semester} value={String(s.semester)}>Semester {s.semester}</option>)}
                 </Select>
               </label>
-              <label className="grid gap-1 text-xs font-semibold text-slate-600">
+              <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
                 Course code
                 <Input value={cCode} onChange={(e) => setCCode(e.target.value)} placeholder="26MAPSIR201" required />
               </label>
-              <label className="grid gap-1 text-xs font-semibold text-slate-600">
+              <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
                 Course title
                 <Input value={cTitle} onChange={(e) => setCTitle(e.target.value)} placeholder="Indian Political Thought" required />
               </label>
             </motion.div>
           )}
-        </form>
-      </SpotlightCard>
-
-      {/* SPOC/HoD Contacts */}
-      <SpotlightCard id="emails" className="scroll-mt-20">
-        <button
-          type="button"
-          onClick={() => setContactsOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left"
-        >
-          <span className="flex items-center gap-2 text-sm font-bold text-[#12408f]">
-            <Mail className="h-4 w-4 text-slate-500" />
-            Email for the Office&apos;s reply
-          </span>
-          <span className="flex items-center gap-2 text-xs text-slate-500">
-            {data.dept.spoc && data.dept.hod ? `${data.dept.spoc} · ${data.dept.hod}` : "Needed before you submit"}
-            <ChevronDown className={`h-4 w-4 transition-transform ${contactsOpen ? "rotate-180" : ""}`} />
-          </span>
-        </button>
-        {contactsOpen && (
-          <form onSubmit={saveContacts} className="grid gap-3 border-t border-slate-100 p-5 md:grid-cols-[1fr_1fr_auto] md:items-end">
-            <label className="grid gap-1 text-xs font-semibold text-slate-600">
-              Department SPOC&apos;s email
-              <Input type="email" value={spoc} onChange={(e) => setSpoc(e.target.value)} required />
-            </label>
-            <label className="grid gap-1 text-xs font-semibold text-slate-600">
-              HoD&apos;s email
-              <Input type="email" value={hod} onChange={(e) => setHod(e.target.value)} required />
-            </label>
-            <Button type="submit" variant="ghost">Save</Button>
+            {course === "other" && openButton}
           </form>
-        )}
-      </SpotlightCard>
+        </SpotlightCard>
+
+        {setup && <div className="grid grid-cols-1 gap-6">
+          <StepGuide steps={steps} />
+          {emails}
+
+        </div>}
+      </div>
+
+      {tleps.length > 0 && (
+        <SpotlightCard>
+          <PanelHead title="Your TLEPs" note={tleps.length > 1 ? `${tleps.length} opened. Those sent back come first.` : undefined} />
+          <ul className="divide-y divide-[#e3edfd] border-t border-[#e3edfd]">
+            {(all ? tleps : tleps.slice(0, 8)).map((r) => (
+              <li key={r.id}>
+                <Link to={`/department/tlep/${r.id}`} className="group grid items-center gap-x-6 gap-y-3 px-4 py-4 transition-colors hover:bg-[#f3f8ff] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563eb] sm:px-5 md:grid-cols-[minmax(0,1fr)_116px_minmax(200px,28%)_20px]">
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-semibold leading-snug text-[#0f2350]">{r.course_title}</span>
+                    <span className="mt-0.5 block text-[13px] text-slate-600">{r.course_code}, {r.programme}, Semester {r.semester}</span>
+                  </span>
+                  <span><StatusPill state={r.state} label={r.state === "submitted" ? "With Office" : undefined} /></span>
+                  <span>{r.state === "submitted" && r.score ? <ScoreBar score={r.score} /> : <DoneBar done={r.done} />}</span>
+                  <ChevronRight className="hidden h-5 w-5 text-[#7f9cc9] transition-transform group-hover:translate-x-1 md:block" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {tleps.length > 8 && <div className="border-t border-[#e3edfd] p-2"><Button variant="quiet" className="w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${tleps.length}`}</Button></div>}
+        </SpotlightCard>
+      )}
 
       {/* Programmes List */}
       <section id="programmes" className="scroll-mt-20">
         <AddProgrammes open={adding} onClose={() => setAdding(false)} onAdded={load} />
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h2 className="flex items-center gap-2 text-base font-bold text-[#12408f]">
-            <GraduationCap className="h-4 w-4" />
-            Programmes
-          </h2>
-          <Button size="sm" variant="ghost" className="ml-auto h-9" onClick={() => setAdding(true)}><Plus className="h-3.5 w-3.5" /> Add programmes</Button>
-          {data.programmes.length > 4 && (
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a programme" className="pl-9" />
+        <SpotlightCard className="overflow-hidden">
+          <PanelHead title="Programmes">
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              {data.programmes.length > 4 && (
+                <div className="relative min-w-0 flex-1 basis-48 sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-500" />
+                  <Input value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find a programme" placeholder="Find a programme" className="pl-9" />
+                </div>
+              )}
+              <Button variant="ghost" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add programmes</Button>
             </div>
-          )}
-        </div>
-        <div className="overflow-hidden rounded-xl border border-[#d3e2fa] bg-white shadow-xs">
+          </PanelHead>
           {filteredProgs.map((p) => {
             const sent = p.n.submitted + p.n.approved;
             return (
               <Link
                 key={p.code}
                 to={`/department/programme/${p.code}`}
-                className="grid grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 gap-y-1 border-b border-slate-100 px-5 py-3.5 transition-colors last:border-0 hover:bg-slate-50 sm:grid-cols-[100px_minmax(0,1fr)_160px_110px_20px]"
+                className="group grid grid-cols-[minmax(0,1fr)_20px] items-center gap-x-6 gap-y-2.5 border-t border-[#e3edfd] px-4 py-4 transition-colors hover:bg-[#f3f8ff] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563eb] sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(220px,34%)_20px]"
               >
-                <span className="col-span-2 font-mono text-xs font-semibold text-slate-500 sm:col-span-1">{p.code}</span>
-                <span className="text-sm font-medium text-slate-900">{p.name}</span>
-                <div className="hidden grid-cols-1 gap-1 sm:grid">
-                  <ProgressBar value={p.n.done} barClassName="from-blue-500 to-blue-700" />
-                  <small className="text-xs text-slate-500 tabular-nums">{p.n.all ? `${p.n.done}% filled · ${sent}/${p.n.all} submitted` : "Not begun"}</small>
-                </div>
-                <span className="hidden text-xs text-slate-500 sm:inline">
-                  {p.n.returned ? `${p.n.returned} sent back` : p.n.approved ? `${p.n.approved} approved` : !p.n.all ? "No courses yet" : ""}
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold leading-snug text-[#0f2350]">{p.name}</span>
+                  <span className="mt-0.5 block text-[13px] text-slate-600">{p.code}</span>
+                </span>
+                <span className="order-3 col-span-2 grid gap-1 md:order-none md:col-span-1">
+                  {p.n.all ? <>
+                    <ProgressBar value={p.n.done} />
+                    <small className="text-[13px] text-slate-600 tabular-nums"><b className="text-slate-900">{p.n.done}% filled</b>, {sent} of {p.n.all} submitted{p.n.returned > 0 && <b className="text-[#b02a2a]">, {p.n.returned} sent back</b>}</small>
+                  </> : <small className="text-[13px] text-slate-600">No TLEP yet</small>}
                 </span>
                 {p.added && !p.n.all ? (
-                  <button type="button" onClick={(e) => { e.preventDefault(); removeProgramme(p); }} aria-label={`Remove ${p.name}`} title="Remove" className="-m-2 p-2 text-slate-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
-                ) : <ChevronRight className="h-4 w-4 text-slate-400" />}
+                  <button type="button" onClick={(e) => { e.preventDefault(); removeProgramme(p); }} aria-label={`Remove ${p.name}`} title="Remove" className="-m-3 p-3 text-slate-500 hover:text-red-600"><Trash2 className="h-5 w-5" /></button>
+                ) : <ChevronRight className="h-5 w-5 text-[#7f9cc9] transition-transform group-hover:translate-x-1" />}
               </Link>
             );
           })}
-          {!filteredProgs.length && (data.programmes.length ? <p className="p-6 text-center text-sm text-slate-500">No programme matches “{find}”.</p> : (
-            <div className="grid-paper grid justify-items-center gap-3 p-8 text-center">
+          {!filteredProgs.length && (data.programmes.length ? <p className="border-t border-[#e3edfd] p-6 text-center text-sm text-slate-600">No programme matches “{find}”.</p> : (
+            <div className="grid-paper grid border-t border-[#e3edfd] justify-items-center gap-3 p-8 text-center">
               <p className="text-sm text-slate-600"><strong className="block text-base text-[#12408f]">Your department has no programmes here yet</strong>Upload a list or paste the names. Then you can fill TLEPs.</p>
               <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add your programmes</Button>
             </div>
           ))}
-        </div>
+        </SpotlightCard>
       </section>
+      {!setup && emails}
     </div>
   );
 }

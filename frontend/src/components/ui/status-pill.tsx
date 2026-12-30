@@ -13,8 +13,8 @@ export function StatusPill({ state, label }: { state: string; label?: string }) 
   const meta = MAP[state] || MAP.new;
   const Icon = meta.icon;   // a shape for each status, so that colour is not the only sign
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold", meta.cls)}>
-      <Icon className="h-3 w-3" aria-hidden />
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[13px] font-semibold leading-none", meta.cls)}>
+      <Icon className="h-3.5 w-3.5" aria-hidden />
       {label || meta.label}
     </span>
   );

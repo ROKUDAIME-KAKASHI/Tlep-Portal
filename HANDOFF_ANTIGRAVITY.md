@@ -33,7 +33,7 @@ then with `--save`. The departments will see these drafts as theirs, so tell the
 
 # Handoff, 30 December 2026 (from Claude): read this first
 
-Older notes are below. **Everything here is saved in `C:\coding\TLEP Portal` but NOT committed and NOT pushed.** The user commits and pushes
+Older notes are below. **Everything here is saved in `C:\coding\TLEP Portal` and committed to local `main`, but NOT pushed.** The user commits and pushes
 from Antigravity. Commit all of it together, `frontend/dist` too: the old `dist/assets/index-*` files are meant to be gone.
 
 ## What was asked
@@ -55,7 +55,28 @@ from Antigravity. Commit all of it together, `frontend/dist` too: the old `dist/
   overwriting the CO-PO mapping, "HOURS" no longer leaving "OURS" in module titles.
 - **Semester** is read from the document when it says it (`_semester` in `form.py`, `_detect_semester` in `dept.py`). One that is not running
   is still asked, never guessed.
-- Earlier and also not committed: Workflow page and button, departments by faculty and school, Back/Forward buttons, scroll place kept.
+- Earlier, also committed to local main: Workflow page and button, departments by faculty and school, Back/Forward buttons, scroll place kept.
+
+## New look of the whole portal (30 December 2026, committed to local main, not pushed)
+
+Asked: a login page that is not static, then the whole UI again. Only the screens changed; the server, the rules and the data did not.
+
+- **Login:** `components/LoginScene.tsx` shows one TLEP go Upload, Fill, Check, Approved, with Play and Pause. It rests after two rounds. Where the computer has animations turned off it stands still until Play is pressed.
+- **Menu:** `AppShell.tsx`. Computer: blue bar at the left (`.rail`). Below 1024px: bar at the bottom (`.dock`); its height is `--dock` in `index.css`, so anything that sticks to the bottom uses `bottom-[calc(var(--dock)+12px)]`.
+- **Shared parts:** `ui/page.tsx` has `PageHead`, `PanelHead`, `Notice`, `StatusRail` (the five statuses, also the filter) and `PointGrid` (the 53 points as squares). Use these on a new page, and `buttonVariants` for a link that looks like a button.
+- **Review page:** the squares and Approve, Send back, Save stay at the right. A square opens its point.
+- **Style:** font Hanken Grotesk, kept in `public/fonts` (open licence beside it). Blue `#1d56c4` / `#12408f`, green `#0a7d4b`, amber `#c77700`, red `#c93535`. A status always has an icon or a word, never colour alone. Text is 12px or more.
+- `ui/grid-pattern.tsx` was removed; nothing used it.
+- `workflow.html` has the same font.
+- After any screen change run `npm run build` in `frontend`; `frontend/dist` is what the portal serves.
+
+## Front page before the login (30 December 2026, committed to local main, not pushed)
+
+- `/` shows `frontend/public/welcome/index.html` to a person who is not signed in. A signed-in person still goes to their own page. The rule is in `spa()` in `tlep/api.py`.
+- It is a plain page, not React. Edit `index.html` by hand, then run `npx vite build` in `frontend/`. The files in `welcome/assets/` belong to the design kit; do not edit them.
+- Sign in goes to `/login`; Watch the workflow goes to `/workflow.html`. The course names in its pictures are made up.
+- It says 53 points (29 + 24) and 12 parts of the form. If the checklist or the form changes, change these words too.
+- Test: `test_the_front_page_shows_before_the_login_only`. All 66 tests pass.
 
 ## Still open
 - 10 of the 294 files are refused: scans, with no text in them.

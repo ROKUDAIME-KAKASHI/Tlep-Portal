@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api, type Term, type User } from "@/lib/api";
+import { MotionConfig } from "framer-motion";
 import { useTrail } from "@/lib/trail";
 import { AppContext, AppShell, PublicPage } from "@/components/AppShell";
 import { ToastStack, type ToastItem } from "@/components/ui/toast";
@@ -57,6 +58,7 @@ export default function App() {
   const homePath = !user ? "/login" : user.must_change ? "/password" : user.role === "office" ? "/office" : "/department";
 
   return (
+    <MotionConfig reducedMotion="user">
     <AppContext.Provider value={{ user, term, shortest, refreshUser, toast }}>
         <Routes location={loc} key={loc.pathname}>
           <Route path="/login" element={user ? <Navigate to={homePath} replace /> : <LoginPage />} />
@@ -83,5 +85,6 @@ export default function App() {
         </Routes>
       <ToastStack items={toasts} onDismiss={dismiss} />
     </AppContext.Provider>
+    </MotionConfig>
   );
 }

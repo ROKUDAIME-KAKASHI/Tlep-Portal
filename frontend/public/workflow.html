@@ -3,12 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How the TLEP Portal works</title>
 <style>
+@font-face{font-family:"Hanken Grotesk";src:url("/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap}
 /* Every scene is drawn in its finished state; the animations only lead up to it. So with motion turned off, without JavaScript or on
    paper, the page still says everything. Pause works by animation-play-state, and the bar in the step's button is the clock. */
 @property --n{syntax:"<integer>";inherits:true;initial-value:0}
 :root{color-scheme:light;--blue:#1a56c4;--deep:#12408f;--soft:#e8f1ff;--ink:#16233b;--ink2:#4c5b75;--line:#d3e2fa;--amber:#b45309;--red:#c81e1e;--green:#08784f;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);font:15px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:20px 16px 32px;
+body{margin:0;color:var(--ink);font:15px/1.5 "Hanken Grotesk","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:20px 16px 32px;
 background:linear-gradient(#2563eb12 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#2563eb12 1px,transparent 1px) 0 0/24px 24px,#f3f8ff}
 main{max-width:920px;margin:0 auto;display:grid;gap:16px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}

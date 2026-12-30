@@ -25,7 +25,7 @@ export function LoadingScreen({ text = "Opening the TLEP Portal…", note, over 
         </div>
         <div>
           <AnimatedShinyText className="text-base font-semibold">{text}</AnimatedShinyText>
-          {note && <p className="mt-1 text-xs text-slate-500">{note}</p>}
+          {note && <p className="mt-1 text-xs text-slate-600">{note}</p>}
         </div>
       </div>
     </div>

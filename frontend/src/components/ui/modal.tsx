@@ -29,24 +29,24 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-[#0f357a]/50 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-[#0b2658]/60"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative z-10 max-h-[86vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#d3e2fa] bg-white p-6 shadow-2xl"
+            role="dialog" aria-modal="true" aria-label={title} className="relative z-10 max-h-[86vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#d3e2fa] bg-white p-6 shadow-2xl"
           >
             <div className="mb-3 flex items-start justify-between gap-4">
-              <h2 className="text-lg font-bold tracking-tight text-[#12408f]">{title}</h2>
+              <h2 className="text-xl font-bold tracking-[-0.01em] text-[#12408f]">{title}</h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                className="-mr-2 -mt-1.5 grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
             {children}

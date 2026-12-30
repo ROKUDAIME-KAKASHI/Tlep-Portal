@@ -1,13 +1,14 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Copy, Link2, Printer } from "lucide-react";
+import { Check, Copy, Link2, Printer } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, fmtWhen, type Term } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
-import { StackedStatusBar, type StatusCounts } from "@/components/ui/status-legend";
+import { type StatusCounts } from "@/components/ui/status-legend";
+import { PageHead, PanelHead, PointGrid, StatusRail } from "@/components/ui/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -27,13 +28,13 @@ type Report = TlepReport | DeptReport;
 
 const MARK: Record<string, string> = {
   yes: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  na: "border-slate-200 bg-slate-100 text-slate-600",
+  na: "border-[#d3e2fa] bg-slate-100 text-slate-600",
   partially: "border-amber-300 bg-amber-50 text-amber-800",
   no: "border-red-200 bg-red-50 text-red-800",
   "": "border-blue-200 bg-blue-50 text-blue-800",
 };
 const Mark = ({ status, names }: { status: string; names: Record<string, string> }) => (
-  <span className={`inline-flex h-fit w-20 shrink-0 justify-center rounded-full border px-2 py-0.5 text-xs font-semibold ${MARK[status] || MARK[""]}`}>
+  <span className={`inline-flex h-fit w-[84px] shrink-0 justify-center rounded-md border px-2 py-1 text-[13px] font-semibold leading-none ${MARK[status] || MARK[""]}`}>
     {names[status] || "To check"}
   </span>
 );
@@ -90,27 +91,19 @@ export default function ReportPage({ from }: { from: "office" | "department" | "
     window.setTimeout(() => setCopied(false), 1800);
   }
 
-  const title = report.kind === "tlep" ? "TLEP Review Report" : `${report.dept.name}: TLEP report`;
+  const title = report.kind === "tlep" ? "TLEP review report" : `${report.dept.name}: TLEP report`;
 
   return (
     <div className="grid gap-5">
-      <div>
-        {from !== "shared" && back && (
-          <Link to={back} className="no-print inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back
-          </Link>
-        )}
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#12408f]">{title}</h1>
-        <p className="text-sm text-slate-500">
-          {report.kind === "dept" ? `${report.dept.faculty ? `${report.dept.faculty} · ` : ""}${report.dept.school} · ` : ""}{report.dept.campus} · {report.term.year} · {report.term.name}
-        </p>
-      </div>
+      <PageHead back={from !== "shared" && back ? { to: back, label: "Back" } : undefined} title={title}>
+        {[report.kind === "dept" && report.dept.faculty, report.kind === "dept" && report.dept.school, report.dept.campus, report.term.year, report.term.name].filter(Boolean).join(", ")}
+      </PageHead>
 
       {from !== "shared" && (
         <Card outer="no-print" className="flex flex-wrap items-end justify-between gap-3 p-4">
           {from === "office" ? (link ? (
             <div className="grid min-w-0 flex-1 gap-1.5">
-              <label htmlFor="share-link" className="text-xs font-semibold text-slate-600">Anyone with this link can read the report, without a login</label>
+              <label htmlFor="share-link" className="text-[13px] font-semibold text-slate-700">Anyone with this link can read the report, without a login</label>
               <div className="flex flex-wrap gap-2">
                 <Input id="share-link" ref={box} readOnly value={link} className="min-w-0 flex-1 basis-60" onFocus={(e) => e.target.select()} />
                 <Button onClick={copy}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy"}</Button>
@@ -135,37 +128,32 @@ export default function ReportPage({ from }: { from: "office" | "department" | "
 }
 
 function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
-  const points = r.sections.flatMap((s) => s.points);
+  const points = r.sections.flatMap((s) => s.points).sort((a, b) => a.item_no - b.item_no);
   const bad = points.filter((p) => p.status === "no" || p.status === "partially"), left = points.filter((p) => !p.status);
   return (
     <>
       <Card className="flex flex-wrap items-center justify-between gap-5 p-5">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-[#12408f]">{r.course_code} · {r.course_title}</h2>
-          <p className="text-sm text-slate-600">{r.programme_name} · Semester {r.semester}</p>
-          <p className="text-sm text-slate-500">{r.dept.name}</p>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <h2 className="text-xl font-bold text-[#12408f]">{r.course_title}</h2>
+          <p className="text-sm text-slate-600">{r.course_code}, {r.programme_name}, Semester {r.semester}</p>
+          <p className="text-sm text-slate-600">{r.dept.name}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <StatusPill state={r.state} label={r.state === "submitted" ? "With the Office" : r.state === "draft" ? "Being edited again" : undefined} />
             Checked {fmtWhen(r.checked_at)}
             {(r.state === "returned" || r.state === "draft") && "; corrections since then are not in this report"}
           </p>
         </div>
-        <div
-          role="img" aria-label={`${r.score.met} of ${r.score.all} points met`}
-          className="print-exact grid h-28 w-28 shrink-0 place-items-center rounded-full"
-          style={{ background: `conic-gradient(#059669 ${r.score.percent}%, #e2e8f0 0)` }}
-        >
-          <div className="grid h-[88px] w-[88px] place-items-center content-center rounded-full bg-white text-center">
-            <b className="text-2xl leading-none text-[#12408f] tabular-nums">{r.score.met}</b>
-            <small className="text-[11px] text-slate-500">of {r.score.all} met</small>
-          </div>
+        <div className="shrink-0">
+          <b className="text-[44px] font-bold leading-none tracking-[-0.03em] text-[#12408f] tabular-nums">{r.score.met}</b>
+          <span className="ml-2 text-[15px] text-slate-600">of {r.score.all} points met</span>
         </div>
+        <PointGrid points={points} className="w-full" />
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {r.kinds.map((k) => (
           <Card key={k.name} className="grid gap-3 p-5">
-            <h3 className="text-sm font-bold text-[#12408f]">{k.name}</h3>
+            <h3 className="text-[17px] font-bold text-[#12408f]">{k.name}</h3>
             <ScoreBar score={k.score} big />
           </Card>
         ))}
@@ -174,14 +162,14 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
       <List title={`To correct (${bad.length})`} empty={left.length ? "Nothing so far." : "Nothing."} points={bad} names={r.statuses} />
       {left.length > 0 && <List title={`For the Office to check (${left.length})`} points={left} names={r.statuses} />}
 
-      <h2 className="text-base font-bold text-[#12408f]">Every point, by section</h2>
+      <h2 className="text-xl font-bold text-[#12408f]">Every point, by section</h2>
       <div className="grid gap-3">
         {r.sections.map((s) => (
-          <details key={`${s.name}${open}`} open={open || s.score.bad > 0} className="rounded-xl border border-[#d3e2fa] bg-white shadow-xs">
+          <details key={`${s.name}${open}`} open={open || s.score.bad > 0} className="rounded-2xl border border-[#d3e2fa] bg-white">
             <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm font-bold text-[#12408f]">
-              {s.name}<span className="text-xs font-medium text-slate-500 tabular-nums">{s.score.met} of {s.score.all} met</span>
+              {s.name}<span className="text-xs font-medium text-slate-600 tabular-nums">{s.score.met} of {s.score.all} met</span>
             </summary>
-            <ul className="divide-y divide-slate-100 border-t border-slate-100">
+            <ul className="divide-y divide-[#e3edfd] border-t border-[#e3edfd]">
               {s.points.map((p) => (
                 <li key={p.item_no} className="flex items-start justify-between gap-4 px-5 py-2.5 text-sm">
                   <span className="text-slate-800">{p.item_no}. {p.component}</span><Mark status={p.status} names={r.statuses} />
@@ -198,9 +186,9 @@ function OneTlep({ r, open }: { r: TlepReport; open: boolean }) {
 function List({ title, points, names, empty }: { title: string; points: Point[]; names: Record<string, string>; empty?: string }) {
   return (
     <SpotlightCard>
-      <h3 className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#12408f]">{title}</h3>
+      <PanelHead title={title} />
       {points.length ? (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-[#e3edfd] border-t border-[#e3edfd]">
           {points.map((p) => (
             <li key={p.item_no} className="flex items-start gap-3 px-5 py-3 text-sm">
               <Mark status={p.status} names={names} />
@@ -209,33 +197,23 @@ function List({ title, points, names, empty }: { title: string; points: Point[];
             </li>
           ))}
         </ul>
-      ) : <p className="px-5 py-4 text-sm text-slate-500">{empty}</p>}
+      ) : <p className="px-5 py-4 text-sm text-slate-600">{empty}</p>}
     </SpotlightCard>
   );
 }
 
 function OneDepartment({ r }: { r: DeptReport }) {
-  const tiles: [string, string | number, string][] = [
-    ["Approved", `${r.n.percent}%`, "text-emerald-700"], ["To review", r.n.submitted, "text-amber-700"], ["Sent back", r.n.returned, "text-red-700"],
-    ["In progress", r.n.draft, "text-blue-700"], ["Not started", r.n.new, "text-slate-600"]];
   return (
     <>
-      <Card className="grid gap-4 p-5">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          {tiles.map(([label, v, cls]) => (
-            <div key={label}><div className={`text-2xl font-bold tabular-nums ${cls}`}>{v}</div><div className="text-xs font-semibold text-slate-600">{label}</div></div>
-          ))}
-        </div>
-        <StackedStatusBar counts={r.n} height="h-3" />
-      </Card>
+      <StatusRail counts={r.n}><b className="text-slate-900 tabular-nums">{r.n.percent}% approved</b> of {r.n.all} TLEP{r.n.all === 1 ? "" : "s"}.</StatusRail>
       {r.unmet.length > 0 && (
         <SpotlightCard>
-          <h3 className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#12408f]">Points most often to correct</h3>
-          <ul className="divide-y divide-slate-100 text-sm">
+          <PanelHead title="Points most often to correct" />
+          <ul className="divide-y divide-[#e3edfd] text-sm">
             {r.unmet.map((u) => (
               <li key={u.item_no} className="flex items-center justify-between gap-4 px-5 py-2.5">
                 <span><strong className="text-[#12408f]">{u.item_no}.</strong> {u.component}</span>
-                <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{u.courses} course{u.courses > 1 ? "s" : ""}</span>
+                <span className="shrink-0 font-semibold text-[#a35f00] tabular-nums">{u.courses} course{u.courses > 1 ? "s" : ""}</span>
               </li>
             ))}
           </ul>
@@ -243,23 +221,20 @@ function OneDepartment({ r }: { r: DeptReport }) {
       )}
       {r.programmes.map((p) => (
         <SpotlightCard key={p.code}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
-            <h3 className="text-sm font-bold text-[#12408f]">{p.name}</h3>
-            <span className="text-xs text-slate-500 tabular-nums">{p.n.approved} of {p.n.all} approved</span>
-          </div>
-          <ul className="divide-y divide-slate-100">
+          <PanelHead title={p.name} note={`${p.n.approved} of ${p.n.all} approved`} />
+          <ul className="divide-y divide-[#e3edfd] border-t border-[#e3edfd]">
             {p.courses.map((c) => (
               <li key={`${c.semester}${c.course_code}`} className="grid gap-2 px-5 py-3 text-sm sm:grid-cols-[60px_minmax(0,1fr)_120px_220px] sm:items-center">
-                <span className="text-xs text-slate-500">Sem {c.semester}</span>
-                <span><strong className="text-[#12408f]">{c.course_code}</strong> {c.course_title}</span>
+                <span className="text-xs text-slate-600">Sem {c.semester}</span>
+                <span><span className="block font-semibold text-[#0f2350]">{c.course_title}</span><span className="text-[13px] text-slate-600">{c.course_code}</span></span>
                 <span><StatusPill state={c.state} /></span>
-                {c.score ? <ScoreBar score={c.score} /> : <span className="text-xs text-slate-400">Not submitted yet</span>}
+                {c.score ? <ScoreBar score={c.score} /> : <span className="text-xs text-slate-500">Not submitted yet</span>}
               </li>
             ))}
           </ul>
         </SpotlightCard>
       ))}
-      {!r.programmes.length && <p className="text-sm text-slate-500">No courses yet.</p>}
+      {!r.programmes.length && <p className="text-sm text-slate-600">No courses yet.</p>}
     </>
   );
 }

@@ -1,14 +1,4 @@
-import * as React from "react";
-import { useMotionValue, useSpring, useTransform, motion } from "framer-motion";
-
+/** A number that keeps its width. It stands at once: a count that runs up from 0 is wrong while it runs. */
 export function NumberTicker({ value, suffix = "", className = "" }: { value: number; suffix?: string; className?: string }) {
-  const mv = useMotionValue(0);
-  const spring = useSpring(mv, { stiffness: 120, damping: 22, mass: 0.8 });
-  const text = useTransform(spring, (v) => `${Math.round(v)}${suffix}`);
-
-  React.useEffect(() => {
-    mv.set(value);
-  }, [value, mv]);
-
-  return <motion.span className={`tabular-nums ${className}`}>{text}</motion.span>;
+  return <span className={`tabular-nums ${className}`}>{value}{suffix}</span>;
 }

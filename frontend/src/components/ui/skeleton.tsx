@@ -4,14 +4,14 @@ import { cn } from "@/lib/utils";
 /** shadcn's Skeleton, with a light that passes over it. */
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-md bg-slate-200/70 motion-reduce:animate-calm", className)}>
+    <div className={cn("relative overflow-hidden rounded-md bg-[#dce8fb] motion-reduce:animate-calm", className)}>
       <div className="absolute inset-0 -translate-x-full animate-shimmer bg-linear-to-r from-transparent via-white/80 to-transparent motion-reduce:hidden" />
     </div>
   );
 }
 
 const Card = ({ className, children }: { className?: string; children: React.ReactNode }) => (
-  <div className={cn("rounded-xl border border-[#d3e2fa] bg-white shadow-xs", className)}>{children}</div>
+  <div className={cn("rounded-2xl border border-[#d3e2fa] bg-white", className)}>{children}</div>
 );
 
 const WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-2/3", "w-5/12", "w-7/12"];
@@ -75,7 +75,7 @@ export function PageSkeleton({ kind, label }: { kind: "office" | "department" | 
     <div role="status" className="animate-appear">
       <span className="sr-only">{label}</span>
       {slow && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           This is taking longer than usual. Please check your internet connection.
           <button type="button" onClick={() => window.location.reload()} className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-semibold">Try again</button>
         </div>

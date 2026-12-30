@@ -1,11 +1,9 @@
 import * as React from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { canGo } from "@/lib/trail";
 import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, LogOut, Users, Workflow } from "lucide-react";
 import { api, type Term, type User } from "@/lib/api";
-import { ToastStack, type ToastItem } from "@/components/ui/toast";
-import { Button } from "@/components/ui/button";
+import { type ToastItem } from "@/components/ui/toast";
 
 export const AppContext = React.createContext<{
   user: User | null;
@@ -32,7 +30,7 @@ export function PublicPage({ children }: { children: React.ReactNode }) {
       <div className="border-b border-[#d3e2fa] bg-white">
         <div className="mx-auto flex min-h-14 w-[min(1000px,calc(100%-2rem))] items-center gap-2.5 py-2 font-bold tracking-tight text-[#12408f]">
           <img src="/jain-logo.png" alt="JAIN University" className="h-7 w-auto" />
-          <span className="border-l border-slate-200 pl-2.5">Teaching Learning Evaluation Plan</span>
+          <span className="border-l border-[#d3e2fa] pl-2.5">Teaching Learning Evaluation Plan</span>
         </div>
       </div>
       <main className="mx-auto w-[min(1000px,calc(100%-2rem))] py-6 pb-16">{children}</main>
@@ -55,9 +53,9 @@ export function useNews(fn: () => void) {
 function BackForward() {
   const nav = useNavigate();
   const can = canGo();
-  const one = "inline-flex h-9 w-9 items-center justify-center text-[#12408f] transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 disabled:cursor-default disabled:bg-transparent disabled:text-slate-300 sm:h-8 sm:w-8";
+  const one = "inline-flex h-9 w-9 items-center justify-center text-[#12408f] transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 disabled:cursor-default disabled:bg-transparent disabled:text-slate-300 ";
   return (
-    <div role="group" aria-label="Page history" className="inline-flex shrink-0 divide-x divide-slate-200 overflow-hidden rounded-lg border border-slate-300 bg-white">
+    <div role="group" aria-label="Page history" className="inline-flex shrink-0 divide-x divide-[#e3edfd] overflow-hidden rounded-[10px] border border-[#b9d0f3] bg-white">
       <button type="button" className={one} disabled={!can.back} onClick={() => nav(-1)} aria-label="Back" title="Back"><ChevronLeft className="h-4.5 w-4.5" /></button>
       <button type="button" className={one} disabled={!can.forward} onClick={() => nav(1)} aria-label="Forward" title="Forward"><ChevronRight className="h-4.5 w-4.5" /></button>
     </div>
@@ -68,7 +66,7 @@ function BackForward() {
 let told: { who: string; keys: Set<string> } | null = null;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, refreshUser, toast } = useApp();
+  const { user, term, refreshUser, toast } = useApp();
   const nav = useNavigate();
   const [waiting, setWaiting] = React.useState(user?.waiting || 0);
 
@@ -105,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     nav("/login");
   }
 
-  const links = user?.role === "office"
+  const links: { to: string; label: string; icon: typeof Inbox; badge?: number }[] = user?.role === "office"
     ? [
         { to: "/office", label: "TLEPs", icon: Inbox, badge: waiting },
         { to: "/office/courses", label: "Course lists", icon: BookOpen },
@@ -116,108 +114,65 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         { to: "/department", label: "TLEPs", icon: FileText },
         { to: "/password", label: "Password", icon: KeyRound },
       ];
+  const home = user?.role === "office" ? "/office" : "/department";
+  const menu = !!user && !user.must_change;
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-[#d3e2fa]/90 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex min-h-14 w-[min(1260px,calc(100%-2rem))] flex-wrap items-center gap-2 py-2 sm:gap-3">
-          {user && !user.must_change && <BackForward />}
-          <button
-            type="button"
-            onClick={() => nav(user?.role === "office" ? "/office" : "/department")}
-            className="flex items-center gap-2.5 text-left font-bold tracking-tight text-[#12408f]"
-          >
-            <img src="/jain-logo.png" alt="JAIN University" className="h-7 w-auto" />
-            <span className="border-l border-slate-200 pl-2.5">TLEP Portal</span>
+    <div className="shell min-h-screen pb-[var(--dock)] lg:pl-[104px]">
+      {/* computer: the menu stands at the left */}
+      <aside className="rail blue-paper fixed inset-y-0 left-0 z-40 hidden w-[104px] flex-col items-stretch gap-1 overflow-y-auto px-2.5 py-4 text-white lg:flex">
+        <button type="button" onClick={() => nav(home)} aria-label="TLEP Portal: first page" className="mx-auto mb-4 grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          <img src="/jain-logo.png" alt="" className="h-10 w-10 object-cover object-left" />
+        </button>
+        {menu && (
+          <nav aria-label="Menu" className="grid gap-1.5">
+            {links.map((l) => <MenuLink key={l.to} {...l} />)}
+          </nav>
+        )}
+        <div className="mt-auto grid gap-1.5 pt-4">
+          <a href="/workflow.html" className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><Workflow className="h-5 w-5" /> Workflow</a>
+          {user && <button type="button" onClick={signOut} className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><LogOut className="h-5 w-5" /> Sign out</button>}
+        </div>
+      </aside>
+
+      <header className="sticky top-0 z-30 border-b border-[#d3e2fa] bg-white">
+        <div className="mx-auto flex h-14 w-[min(1240px,calc(100%-2rem))] items-center gap-3">
+          {menu && <BackForward />}
+          <button type="button" onClick={() => nav(home)} className="flex min-w-0 items-center gap-2.5 text-left text-[15px] font-bold tracking-[-0.01em] whitespace-nowrap text-[#12408f]">
+            <img src="/jain-logo.png" alt="JAIN University" className="h-7 w-auto lg:hidden" />
+            <span className="hidden border-l border-[#d3e2fa] pl-2.5 min-[360px]:inline lg:border-0 lg:pl-0 lg:text-base">TLEP Portal</span>
           </button>
-
-          {user && !user.must_change && (
-            <nav className="order-last flex w-full items-center justify-between gap-1 sm:order-none sm:w-auto sm:justify-start rounded-xl border border-slate-200/80 bg-slate-100/80 p-1">
-              {links.map((l) => {
-                const Icon = l.icon;
-                return (
-                  <NavLink key={l.to} to={l.to} end={l.to === "/office" || l.to === "/department"}>
-                    {({ isActive }) => (
-                      <span
-                        className={`relative inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs whitespace-nowrap sm:px-3 font-medium transition-colors sm:text-sm ${
-                          isActive ? "text-[#12408f]" : "text-slate-600 hover:text-slate-900"
-                        }`}
-                      >
-                        {isActive && (
-                          <motion.span
-                            layoutId="nav-active"
-                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                            className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_2px_rgba(24,78,170,0.08),0_0_0_1px_rgba(220,227,238,0.7)]"
-                          />
-                        )}
-                        <Icon className="relative z-10 hidden h-3.5 w-3.5 sm:block" />
-                        <span className="relative z-10">{l.label}</span>
-                        {!!l.badge && (
-                          <motion.span
-                            key={l.badge}
-                            initial={{ scale: 0.7 }}
-                            animate={{ scale: 1 }}
-                            className="relative z-10 rounded-full bg-red-600 px-1.5 py-0.2 text-[11px] font-bold text-white tabular-nums"
-                          >
-                            {l.badge}
-                          </motion.span>
-                        )}
-                      </span>
-                    )}
-                  </NavLink>
-                );
-              })}
-              {/* a page of its own, the same on the phone */}
-              <a href="/workflow.html" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium whitespace-nowrap text-slate-600 transition-colors hover:text-slate-900 sm:px-3 sm:text-sm">
-                <Workflow className="hidden h-3.5 w-3.5 sm:block" /> Workflow
-              </a>
-            </nav>
-          )}
-
+          <span className="ml-auto hidden truncate text-sm text-slate-600 sm:inline">{term.year}, {term.name}</span>
+          {user && <span className="hidden max-w-[22em] truncate border-l border-[#d3e2fa] pl-3 text-sm font-semibold text-[#12408f] md:inline">{user.name}</span>}
           {user && (
-            <div className="ml-auto flex items-center gap-3">
-              <span className="hidden text-xs font-medium text-slate-600 md:inline">{user.name}</span>
-              <Button variant="ghost" size="sm" onClick={signOut} aria-label="Sign out" title="Sign out" className="h-9 sm:h-8">
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign out</span>
-              </Button>
-            </div>
+            <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out" className="-mr-2 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#12408f] hover:bg-[#e8f0fe] sm:ml-0 lg:hidden"><LogOut className="h-5 w-5" /></button>
           )}
         </div>
       </header>
 
-      <main className="mx-auto w-[min(1260px,calc(100%-2rem))] py-6 pb-16">
-        <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {children}
-        </motion.div>
-      </main>
+      <main className="mx-auto w-[min(1240px,calc(100%-2rem))] py-6 pb-14 sm:py-8">{children}</main>
+
+      {/* phone: the same menu at the thumb */}
+      {menu && (
+        <nav aria-label="Menu" className="dock fixed inset-x-0 bottom-0 z-40 flex h-[66px] items-stretch gap-1 border-t border-[#d3e2fa] bg-white px-2 py-1.5 lg:hidden">
+          {links.map((l) => <MenuLink key={l.to} {...l} phone />)}
+          <a href="/workflow.html" className={`${ITEM} flex-1 text-slate-600`}><Workflow className="h-5 w-5" /> Workflow</a>
+        </nav>
+      )}
     </div>
   );
 }
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = React.useState<ToastItem[]>([]);
-  const dismiss = React.useCallback((id: string) => {
-    setItems((prev) => prev.filter((x) => x.id !== id));
-  }, []);
-  const toast = React.useCallback(
-    (text: string, kind: ToastItem["kind"] = "info", onClick?: () => void) => {
-      const id = `${Date.now()}-${Math.random()}`;
-      setItems((prev) => [...prev.slice(-3), { id, text, kind, onClick }]);
-      window.setTimeout(() => dismiss(id), 5500);
-    },
-    [dismiss]
-  );
+const ITEM = "relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
+/** /office is on for a department and a TLEP too, but not for the course lists and the logins. */
+function MenuLink({ to, label, icon: Icon, badge, phone = false }: { to: string; label: string; icon: typeof Inbox; badge?: number; phone?: boolean }) {
+  const at = useLocation().pathname, office = to === "/office";
   return (
-    <>
-      {children}
-      <ToastStack items={items} onDismiss={dismiss} />
-      <span className="hidden" data-toast-bridge={toast.name} />
-    </>
+    <NavLink to={to} end={office} className={({ isActive: same }) => { const isActive = same || (office && at.startsWith("/office/department")); return `${ITEM} ${phone ? "flex-1" : ""} ${
+      isActive ? (phone ? "bg-[#e8f0fe] text-[#12408f]" : "bg-white text-[#12408f]") : phone ? "text-slate-600" : "text-blue-100 hover:bg-white/12 hover:text-white"}`; }}>
+      <Icon className="h-5 w-5" /> {label}
+      {!!badge && <span className="absolute left-[calc(50%+6px)] top-1 min-w-[18px] rounded-full bg-[#c93535] px-1 text-center text-[11px] font-bold leading-[18px] text-white tabular-nums">{badge}</span>}
+    </NavLink>
   );
 }

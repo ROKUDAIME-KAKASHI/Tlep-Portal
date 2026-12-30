@@ -10,7 +10,7 @@ export interface ToastItem {
 
 export function ToastStack({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: string) => void }) {
   return (
-    <div className="fixed bottom-4 right-4 z-50 grid w-[min(380px,calc(100vw-2rem))] gap-2">
+    <div role="status" aria-live="polite" className="no-print fixed bottom-[calc(var(--dock)+16px)] right-4 z-50 grid w-[min(380px,calc(100vw-2rem))] gap-2">
       <AnimatePresence initial={false}>
         {items.map((t) => (
           <motion.div
@@ -20,12 +20,12 @@ export function ToastStack({ items, onDismiss }: { items: ToastItem[]; onDismiss
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 24, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-xl backdrop-blur-md ${
+            className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-xl ${
               t.kind === "error"
-                ? "border-red-300 bg-red-950/95 text-white"
+                ? "border-transparent bg-[#9c2323] text-white"
                 : t.kind === "success"
-                  ? "border-emerald-300 bg-emerald-950/95 text-white"
-                  : "border-white/15 bg-[#1a56c4]/95 text-white"
+                  ? "border-transparent bg-[#07603a] text-white"
+                  : "border-transparent bg-[#12408f] text-white"
             }`}
           >
             <div className="flex-1 font-medium leading-snug" onClick={t.onClick} style={{ cursor: t.onClick ? "pointer" : "default" }}>

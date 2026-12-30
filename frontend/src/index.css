@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root { --dock: 0px; }                                    /* the bar at the bottom of a phone: what sticks to the bottom stays above it */
+@media (max-width: 1023px) { body:has(.dock) { --dock: 66px; } }
+
 @theme inline {
   --color-navy: #12408f;
   --color-navy-deep: #0f357a;
@@ -7,7 +12,7 @@
   --color-canvas: #f3f8ff;
   --color-surface: #ffffff;
   --color-line: #d3e2fa;
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Hanken Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
   --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
   --animate-shiny-text: shiny-text 2.6s ease-in-out infinite;
   --animate-calm: calm 1.8s ease-in-out infinite;       /* for those who ask for less motion: it fades, nothing travels */
@@ -40,8 +45,8 @@
   }
   body {
     background:
-      linear-gradient(rgba(37, 99, 235, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
-      linear-gradient(90deg, rgba(37, 99, 235, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(rgba(37, 99, 235, 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, rgba(37, 99, 235, 0.055) 1px, transparent 1px) 0 0 / 24px 24px,
       #f3f8ff;
     font-family: var(--font-sans);
     color: #0f172a;
@@ -62,9 +67,91 @@
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
 @media print {
-  .no-print, header { display: none !important; }
+  .no-print, header, .dock, .rail { display: none !important; }
   body { background: #fff; }
+  .shell { padding: 0 !important; }
   main { width: 100% !important; padding: 0 !important; }
   details, li, section { break-inside: avoid; }
   * { box-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* the blue with the grid: the menu, the sign-in page, the box a file is dropped in */
+.blue-paper {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    #12408f;
+}
+textarea[rows="1"] { field-sizing: content; }              /* a small box grows with what is written in it */
+::selection { background: #bcd4fb; }
+
+/* The sign-in page: one TLEP goes from a file to approved (components/LoginScene.tsx sets data-phase 0 to 3) */
+@property --pct { syntax: "<integer>"; inherits: true; initial-value: 0; }
+.scene {
+  --px: 0; --py: 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 40px 40px,
+    #12408f;
+}
+.scene .stand { perspective: 1100px; }
+.scene .paper {
+  position: relative; width: min(100%, 430px); padding: 18px 20px; border-radius: 14px; background: #fff; color: #0f172a;
+  box-shadow: 0 30px 60px -18px rgba(6, 24, 66, 0.6);
+  transform: rotateX(calc(var(--py) * -9deg)) rotateY(calc(var(--px) * 12deg)) rotate(-2deg); transition: transform 0.35s ease-out;
+}
+.scene .pct { counter-reset: p var(--pct); --pct: 0; }
+.scene .pct::after { content: counter(p) "%"; }
+.scene:not([data-phase="0"]) .pct { --pct: 100; transition: --pct 2.3s linear 0.3s; }
+.scene .row { display: flex; align-items: center; gap: 10px; }
+.scene .track { flex: 1; height: 8px; border-radius: 9px; background: #e3edfd; overflow: hidden; }
+.scene .track i { display: block; height: 100%; border-radius: 9px; background: #2563eb; transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.25s; }
+.scene .tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #b9d0f3; color: transparent; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+.scene:not([data-phase="0"]) .track i { transform: none; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.3s + var(--i) * 0.5s); }
+.scene:not([data-phase="0"]) .tick { background: #1d56c4; border-color: #1d56c4; color: #fff; transition-delay: calc(0.75s + var(--i) * 0.5s); }
+.scene .dots { display: grid; grid-template-columns: repeat(18, 1fr); gap: 5px; }
+.scene .dots i { aspect-ratio: 1; border-radius: 3px; background: #dbe7fb; transition: background-color 0.2s; }
+.scene:is([data-phase="2"], [data-phase="3"]) .dots i { background: #0a7d4b; transition-delay: calc(var(--i) * 42ms); }
+.scene .stamp {
+  position: absolute; right: 26px; bottom: 74px; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border: 3px solid #0a7d4b; border-radius: 10px;
+  background: #fff; color: #0a7d4b; font-size: 21px; font-weight: 800; transform: rotate(-7deg) scale(1.9); opacity: 0; transition: opacity 0.15s;
+}
+.scene[data-phase="3"] .stamp { opacity: 1; transform: rotate(-7deg); transition: opacity 0.12s 0.25s, transform 0.38s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s; }
+.scene .file, .scene .status {
+  position: absolute; display: flex; align-items: center; gap: 7px; border-radius: 9px; background: #fff; color: #12408f; font-size: 13px; font-weight: 600; padding: 9px 13px;
+  box-shadow: 0 14px 30px -10px rgba(6, 24, 66, 0.6);
+}
+.scene .file { top: 50%; left: 50%; translate: -50% -50%; opacity: 0; scale: 0.6; transition: opacity 0.35s, scale 0.35s; }
+.scene[data-phase="0"] .file { opacity: 1; scale: 1; transition: none; }
+.scene .status { top: -15px; right: 26px; padding: 6px 12px; font-size: 13px; }
+.scene[data-phase="3"] .status { background: #0a7d4b; color: #fff; }
+.scene .clock { display: block; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+.scene .clock i { display: block; height: 100%; background: #fff; border-radius: 9px; transform-origin: 0 50%; }
+.scene .clock[data-at="next"] i { transform: scaleX(0); }
+.scene .beam { display: none; }
+.scene[data-moves="false"] * { transition: none !important; }
+
+.scene[data-playing="true"] .clock[data-at="now"] i { animation: scene-clock linear both; }
+.scene[data-moves="true"][data-phase="0"] .file { animation: scene-drop 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.scene[data-moves="true"] .status { animation: scene-pop 0.3s ease-out both; }
+.scene[data-playing="true"] .beam { display: block; position: absolute; animation: 5s linear infinite; }
+.scene .beam-a { left: 0; top: 200px; width: 120px; height: 1px; background: linear-gradient(90deg, transparent, #fff); translate: -200px 0; animation-name: scene-across !important; }
+.scene .beam-b { left: 0; top: 560px; width: 160px; height: 1px; background: linear-gradient(90deg, transparent, #fff); animation-name: scene-across !important; animation-duration: 7s !important; animation-delay: -3s !important; }
+.scene .beam-c { left: 92%; top: 0; width: 1px; height: 140px; background: linear-gradient(transparent, #fff); animation-name: scene-down !important; animation-duration: 6s !important; }
+@keyframes scene-clock { from { transform: scaleX(0); } }
+@keyframes scene-drop { from { opacity: 0; transform: translateY(-190px) rotate(9deg); } }
+@keyframes scene-pop { from { opacity: 0; transform: translateY(6px); } }
+@keyframes scene-across { to { transform: translateX(1500px); } }
+@keyframes scene-down { from { transform: translateY(-140px); } to { transform: translateY(1200px); } }
+@media (max-width: 1023px) {
+  .scene .paper { padding: 13px 15px; max-width: 340px; }
+  .scene .stamp { font-size: 17px; padding: 5px 12px; right: 10px; bottom: 12px; }
+  .scene .status { padding: 4px 10px; }
+}
+/* the sign-in side comes in part by part */
+@media (prefers-reduced-motion: no-preference) {
+  .come > * { animation: scene-come 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .come > :nth-child(2) { animation-delay: 0.06s; } .come > :nth-child(3) { animation-delay: 0.12s; }
+  .come > :nth-child(4) { animation-delay: 0.18s; } .come > :nth-child(n + 5) { animation-delay: 0.24s; }
+}
+@keyframes scene-come { from { opacity: 0; transform: translateY(14px); } }

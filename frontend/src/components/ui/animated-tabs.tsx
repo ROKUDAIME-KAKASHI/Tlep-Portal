@@ -23,7 +23,7 @@ export function AnimatedTabs({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-200/60 p-1",
+        "inline-flex items-center gap-1 rounded-xl border border-[#d3e2fa] bg-[#e8f0fe] p-1",
         className
       )}
     >
@@ -33,23 +33,24 @@ export function AnimatedTabs({
           <button
             key={t.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onChange(t.id)}
             className={cn(
-              "relative rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
-              isActive ? "text-[#12408f]" : "text-slate-600 hover:text-slate-900"
+              "relative min-h-9 rounded-lg px-3.5 text-sm font-semibold transition-colors",
+              isActive ? "text-[#12408f]" : "text-slate-700 hover:text-[#12408f]"
             )}
           >
             {isActive && (
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg bg-white shadow-[0_1px_3px_rgba(24,78,170,0.12),0_0_0_1px_rgba(220,227,238,0.65)]"
+                className="absolute inset-0 rounded-lg bg-white shadow-[0_0_0_1px_#b9d0f3]"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5">
               {t.label}
               {t.count !== undefined && (
-                <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums", isActive ? "bg-blue-50 text-blue-700" : "bg-slate-300/60 text-slate-700")}>
+                <span className={cn("rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums", isActive ? "bg-blue-50 text-blue-700" : "bg-white/70 text-slate-700")}>
                   {t.count}
                 </span>
               )}

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TLEP Portal: Teaching Learning Evaluation Plans at JAIN University</title>
+<meta name="description" content="Departments of JAIN University fill, check and submit their TLEPs here, and the Office of Academic Affairs approves them.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TLEP Portal of JAIN University">
+<meta property="og:description" content="Upload a TLEP as Word, PDF or Excel. The form fills from it and is checked against 53 points.">
+<meta property="og:image" content="/welcome/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon-32.png">
+<meta name="theme-color" content="#f5f9ff">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preload" href="/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/welcome/assets/system.css">
+<link rel="stylesheet" href="/welcome/assets/ui/cards.css">
+<link rel="stylesheet" href="/welcome/assets/motion/motion.css">
+<link rel="stylesheet" href="/welcome/assets/layout/layout.css">
+<link rel="stylesheet" href="/welcome/assets/icons/icon.css">
+<link rel="stylesheet" href="/welcome/assets/ui/base.css">
+<link rel="stylesheet" href="/welcome/assets/diagrams/diagram.css">
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --p-bg: #f5f9ff; --p-surface: #e8f0fe; --p-ink: #0f2350; --p-muted: #4b5f85;
+  --p-accent: #1d56c4; --p-accent-ink: #f5f9ff; --p-action: #1d56c4; --p-action-ink: #f5f9ff;
+  --p-inv-bg: #0f2350; --p-inv-surface: #1c315c; --p-inv-ink: #f5f9ff; --p-inv-muted: #95a2ba;
+  --p-inv-accent: #f5f9ff; --p-inv-accent-ink: #0f2350; --p-inv-action: #f5f9ff; --p-inv-action-ink: #0f2350;
+  --font-display: "Hanken Grotesk", system-ui, sans-serif;
+  --font-text: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --display-weight: 400; --display-tracking: -0.03em; --display-tracking-xl: -0.038em;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/welcome/assets/moments/moments.js">
+<link rel="modulepreload" href="/welcome/assets/moments/lib.js">
+<link rel="modulepreload" href="/welcome/assets/moments/line-carries-colour/moment.js">
+<style>
+/* only what sits inside a picture of the portal */
+.nav__logo img { display: block; width: auto; height: 30px; }
+.ui { --ui-font: var(--font-text); --y: #0a7d4b; --n: #c93535; --p: #a35f00; }
+.ui ul { list-style: none; margin: 0; padding: 0; }
+.ui b { font-weight: 500; } .ui em { font-style: normal; }
+.hero__media.hm { background: #cfe0fb; display: grid; place-items: center; overflow: hidden; }
+.tf { width: min(calc(100% - 64px), 500px); background: #fff; border: 1px solid #c3d6f5; border-radius: 14px; }
+.tf header { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 18px 20px 14px; }
+.tf header b { display: block; font-size: 18px; line-height: 24px; } .tf header span { color: #4b5f85; }
+.tf header strong { font-weight: 500; font-size: 22px; color: #1d56c4; }
+.tf .bar { height: 6px; margin: 0 20px 8px; border-radius: 9px; background: linear-gradient(90deg, #1d56c4 86%, #dfe9fa 0); }
+.tf li { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; min-height: 38px; padding: 0 20px; border-top: 1px solid #e6eefb; font-size: 14px; }
+.tf li em { font-size: 13px; color: #4b5f85; } .tf li.left { background: #fff8ec; } .tf li.left em { color: #8a5000; font-weight: 500; }
+.tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #0a7d4b; color: #fff; } .tick svg { width: 16px; } .left .tick { background: #fff; border: 2px solid #c77700; }
+.app.ui { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); margin-top: var(--s-7); background: #fff; border: 1px solid #c3d6f5; border-radius: 14px; overflow: hidden; }
+.app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app__pane + .app__pane { border-left: 1px solid #dbe7fb; }
+.app__pane::after { content: ""; position: absolute; inset: auto 0 0; height: 48px; background: linear-gradient(#fff0, #fff); }
+.app h4, .app__h { margin: 0; padding: 14px 20px; font-weight: 500; font-size: 15px; border-bottom: 1px solid #dbe7fb; display: flex; justify-content: space-between; } .app__h span { color: #4b5f85; font-weight: 400; }
+.app__pane--list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 11px 20px; border-bottom: 1px solid #e6eefb; } .app__pane--list li b { font-size: 14px; } .app__pane--list li span { grid-row: 2; color: #4b5f85; } .app__pane--list li.on { background: #e8f0fe; }
+.app__pane--list em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-weight: 500; } .s-r { color: #8a5000; } .s-d { color: #1d56c4; } .s-b { color: #b02a2a; } .s-a { color: #0a7d4b; }
+.sq { display: grid; grid-template-columns: repeat(18, 1fr); gap: 5px; padding: 16px 20px 12px; } .sq i { display: grid; place-items: center; aspect-ratio: 1.25; border-radius: 5px; font: 500 12px/1 var(--font-text); color: #fff; }
+i.y { background: #0a7d4b; } i.n { background: #c93535; } i.p { background: #a35f00; } i.x { background: #c6d1e2; } .sq i.x { color: #0f2350; } i.t { background: #fff; box-shadow: inset 0 0 0 1.5px #7fa3df; } .sq i.t { color: #1d56c4; }
+.chk li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 58px; padding: 8px 20px; border-top: 1px solid #e6eefb; } .chk b { display: block; font-size: 14px; } .chk div span, .chk .no { color: #4b5f85; }
+.ch { display: inline-flex; border: 1px solid #9dbbea; border-radius: 9px; overflow: hidden; } .ch u { text-decoration: none; padding: 6px 11px; font-weight: 500; border-left: 1px solid #dbe7fb; } .ch u:first-child { border-left: 0; } .on-n { background: #c93535; color: #fff; } .on-p { background: #a35f00; color: #fff; } .on-y { background: #0a7d4b; color: #fff; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; } .step h3 { margin-top: var(--s-5); font-size: var(--t-card); font-weight: 500; letter-spacing: 0; } .step p { margin-top: var(--s-2); }
+.mini { margin-top: var(--s-6); min-height: 268px; align-self: stretch; border-radius: var(--r-md); background: #1d56c4; padding: 20px; display: grid; align-content: center; gap: 10px; font: 500 14px/20px var(--font-text); color: #0f2350; }
+.mini b { font-weight: 500; } .m-file, .m-row { background: #fff; border-radius: 10px; padding: 12px 14px; } .m-row { display: flex; justify-content: space-between; gap: 8px; } .m-file span { display: block; } .mini span { font-weight: 400; color: #4b5f85; } .m-list { background: #fff; border-radius: 10px; overflow: hidden; } .m-list .m-row { background: none; border-radius: 0; padding: 15px 14px; } .m-list .m-left { background: #fff3dd; } .m-list .m-row + .m-row { border-top: 1px solid #dbe7fb; } .m-left span { color: #8a5000; font-weight: 500; }
+.m-btn { border-radius: 10px; padding: 12px 14px; background: #0f2350; color: #fff; text-align: center; }
+.m-dots { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; background: #fff; border-radius: 10px; padding: 16px; } .m-dots i { aspect-ratio: 1; border-radius: 4px; }
+.m-ok { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 26px 14px; background: #0a7d4b; border-radius: 10px; color: #fff; font-size: 20px; } .m-ok svg { width: 26px; }
+.close-name { font: var(--display-weight) 21.6cqw/.9 var(--font-display); letter-spacing: -0.05em; white-space: nowrap; color: var(--accent); margin: auto 0 0; } .close--word { container-type: inline-size; }
+#files .frame { background: #e8f0fe; }
+html[data-buttons] .btn-row .btn--secondary { border-color: #6f8fc4; }
+.q-left { display: flex; flex-direction: column; gap: var(--s-6); } .q-left .sb { flex: 1; display: grid; place-items: center; } .q-left .sb { grid-template-columns: minmax(0, 1fr); } .sbc { position: relative; justify-self: stretch; width: auto; } .app__h { gap: 12px; }
+.sb { background: #cfe0fb; padding: 28px; border-radius: var(--r-lg); height: auto; } .sb::before { content: none; } .sbc { background: #fff; border: 1px solid #c3d6f5; border-radius: 14px; overflow: hidden; } .sbc .chk li { grid-template-columns: 24px 1fr; border-top: 0; } .sbc .m-btn { margin: 8px 20px 20px; background: #1d56c4; font-weight: 500; } .sbc .app__h .s-b { color: #b02a2a; font-weight: 500; }
+.dg .dg-node--core { background: #1d56c4; border: 0; border-radius: 12px; } .dg .dg-node--core::before, .dg .dg-node--core::after { border-radius: 14px; }
+@media (min-width: 640px) and (max-width: 1023px) { .closing__links .footer__col { grid-column: span 6; } }
+@media (min-width: 640px) and (max-width: 800px) { .app .chk li:nth-child(n+5) { display: none; } }
+@media (min-width: 801px) and (max-width: 1023px) { .q-left .sb { min-height: 420px; } }
+@media (min-width: 1024px) { #files .frame { height: 100%; aspect-ratio: auto; } #files .frame::before { content: none; } }
+@media (min-width: 1024px) and (max-width: 1279px) { .app .chk li:nth-child(n+5) { display: none; } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); } .app.ui { grid-template-rows: auto minmax(0, 1fr); } .app__pane--list { max-height: 240px; } .app__pane--list::after { content: none; } .app__pane + .app__pane { border-left: 0; border-top: 1px solid #dbe7fb; }
+  .step.span-3 { grid-column: span 6; } .mini { min-height: 180px; margin-top: var(--s-4); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); } .app__pane--list { display: none; } .app__pane + .app__pane { border-top: 0; } .nav__logo img { height: 22px; } .sb { padding: 16px; } #files .frame { --ratio: 90%; } .sbc .chk div span { display: block; } .sbc li + li { display: none; } #questions .fill { flex: 0 0 auto; } #questions .grid { row-gap: var(--s-4); } #questions .q-left { gap: var(--s-4); } #questions .faq__item { padding: 12px 0; } .sbc .m-btn { display: none; } .sbc .chk { padding-bottom: 6px; }
+  .form header { padding: 12px 14px 10px; } .tf li { padding: 0 14px; min-height: 36px; } .tf { width: calc(100% - 32px); align-self: start; margin-top: 16px; } .tf .bar { margin: 0 14px 6px; }
+  .sq { grid-template-columns: repeat(11, 1fr); padding: 12px; gap: 4px; } .chk li { grid-template-columns: 20px minmax(0, 1fr); padding: 8px 12px; gap: 6px 8px; } .ch { grid-column: 2; justify-self: start; } .chk div span { display: none; }
+  .step.span-3 { grid-column: 1 / -1; } .mini { min-height: 150px; } .m-dots { grid-template-columns: repeat(14, 1fr); } .step h3 { margin-top: var(--s-3); }
+}
+</style>
+</head>
+<body>
+<!-- The page before the login of the TLEP Portal. Made by tasteskill 2.5.
+     type: software. deal: hero split, nav-mega (built as plain words: the page has four parts and nothing for a panel), close close-word,
+     footer footer-columns, rhythm dark-band, buttons tonal, mark: the University's own logo
+     colours: the portal's own (start.mjs brand), type hanken, kept in /fonts
+     moment: line-carries-colour on #steps. effect and scene: none (a University work page) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="/jain-logo.png" alt="JAIN University" width="104" height="30">TLEP Portal</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#review">Review</a></div>
+      <div class="nav__item"><a class="nav__link" href="#files">Files</a></div>
+      <div class="nav__item"><a class="nav__link" href="#steps">Steps</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions"><a class="btn btn--primary" href="/login">Sign in</a></div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">TLEP portal for JAIN University departments</h1>
+        <p class="hero__lead">Upload your Teaching Learning Evaluation Plan as Word, PDF or Excel. The form fills from the file and is checked against 53 points before the Office approves it.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/login">Sign in</a><a class="btn btn--secondary" href="/workflow.html">Watch the workflow</a></div>
+      </div>
+      <div class="hero__media hm span-6 start-7">
+        <div class="ui tf" role="img" aria-label="The TLEP of Data Structures in the portal: 10 of its 12 parts are filled">
+          <header><div><b>Data Structures</b><span>26CS201, Semester 2</span></div><strong>86%</strong></header><div class="bar"></div>
+          <ul><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Course details<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Programme outcomes<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Knowledge and attitude profile<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Year-wise learning outcomes<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Course outcomes<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>CO to PO mapping<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>BoS approved dimensions<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Pedagogy, skill and dimension<em>Filled</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Course contents<em>Filled</em></li><li class="left"><span class="tick"></span>Books and references<em>1 left</em></li><li class="left"><span class="tick"></span>Session plan<em>1 left</em></li><li class=""><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Assessment plan<em>Filled</em></li></ul>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="review" aria-labelledby="review-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="review-h" class="span-5">The Office reviews every TLEP on 53 points</h2>
+        <p class="span-6 start-7 t-lead">29 points ask if everything is there, and 24 ask if the plan agrees with itself. The computer answers what it can read from the form. The Office decides the others.</p>
+      </div>
+      <div class="ui app fill" data-visual role="img" aria-label="The Office's review page: a list of TLEPs, and beside it Compiler Design with 37 of 53 points met">
+        <div class="app__pane app__pane--list"><div class="app__h">TLEPs</div><ul><li class="on"><b>Compiler Design</b><span>24CS601, Semester 6</span><em class="s-r">To review</em></li><li class=""><b>Data Structures</b><span>26CS201, Semester 2</span><em class="s-r">To review</em></li><li class=""><b>Income Tax</b><span>24BC601, Semester 6</span><em class="s-r">To review</em></li><li class=""><b>Digital Logic Design</b><span>26CS202, Semester 2</span><em class="s-d">In progress</em></li><li class=""><b>Database Management Systems</b><span>25CS402, Semester 4</span><em class="s-b">Sent back</em></li><li class=""><b>Operating Systems</b><span>25CS401, Semester 4</span><em class="s-a">Approved</em></li><li class=""><b>Organic Chemistry</b><span>26CH201, Semester 2</span><em class="s-a">Approved</em></li><li class=""><b>Cost Accounting</b><span>25BC401, Semester 4</span><em class="s-d">In progress</em></li><li class=""><b>Thermodynamics</b><span>26ME201, Semester 2</span><em class="s-b">Sent back</em></li></ul></div>
+        <div class="app__pane app__pane--open"><div class="app__h">Compiler Design<span>37 of 53 points met</span></div><div class="sq"><i class="y">1</i><i class="y">2</i><i class="y">3</i><i class="n">4</i><i class="y">5</i><i class="y">6</i><i class="y">7</i><i class="y">8</i><i class="y">9</i><i class="y">10</i><i class="y">11</i><i class="y">12</i><i class="t">13</i><i class="n">14</i><i class="y">15</i><i class="y">16</i><i class="y">17</i><i class="y">18</i><i class="y">19</i><i class="y">20</i><i class="y">21</i><i class="y">22</i><i class="y">23</i><i class="y">24</i><i class="y">25</i><i class="y">26</i><i class="y">27</i><i class="y">28</i><i class="p">29</i><i class="y">30</i><i class="y">31</i><i class="t">32</i><i class="t">33</i><i class="t">34</i><i class="t">35</i><i class="t">36</i><i class="y">37</i><i class="t">38</i><i class="y">39</i><i class="y">40</i><i class="t">41</i><i class="y">42</i><i class="y">43</i><i class="y">44</i><i class="t">45</i><i class="t">46</i><i class="n">47</i><i class="x">48</i><i class="y">49</i><i class="p">50</i><i class="t">51</i><i class="y">52</i><i class="y">53</i></div><ul class="chk"><li><span class="no">4</span><div><b>Faculty In-charge</b><span>Faculty name is not filled.</span></div><span class="ch"><u class="on-n">No</u><u class="">Partly</u><u class="">Yes</u></span></li><li><span class="no">7</span><div><b>Credit value</b></div><span class="ch"><u class="">No</u><u class="">Partly</u><u class="on-y">Yes</u></span></li><li><span class="no">14</span><div><b>Programme Specific Outcomes</b><span>No PSO is given.</span></div><span class="ch"><u class="on-n">No</u><u class="">Partly</u><u class="">Yes</u></span></li><li><span class="no">21</span><div><b>Session plan</b></div><span class="ch"><u class="">No</u><u class="">Partly</u><u class="on-y">Yes</u></span></li><li><span class="no">29</span><div><b>Course In-charge and Co-ordinator</b><span>Not filled: faculty.</span></div><span class="ch"><u class="">No</u><u class="on-p">Partly</u><u class="">Yes</u></span></li><li><span class="no">32</span><div><b>Approved POs have been used</b></div><span class="ch"><u class="">No</u><u class="">Partly</u><u class="">Yes</u></span></li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="files" aria-labelledby="files-h">
+    <div class="wrap"><div class="grid grid--top fill">
+      <div class="span-5 stack-5">
+        <h2 id="files-h">One form for Word, PDF and Excel files</h2>
+        <p class="t-lead">Use the TLEP you already have. The portal reads the course details, outcomes, session plan and marks from it and puts each in its box. You type only what the file does not have.</p>
+        <p><a class="link" href="#steps">See the four steps</a></p>
+      </div>
+      <div class="frame frame--split span-6 start-7"><div class="dg" data-diagram='{"layout": "fanin", "alt": "A Word, PDF or Excel file fills the TLEP form, and the form is then checked against 53 points.", "sources": [{"label": "Word", "icon": "docx", "sub": ".docx or .doc"}, {"label": "PDF", "icon": "pdf", "sub": ".pdf"}, {"label": "Excel", "icon": "xlsx", "sub": ".xlsx"}], "target": {"label": "TLEP form", "icon": "ui:file-text"}, "then": {"label": "Check", "icon": "ui:list-checks", "meta": "53 points"}}'></div></div>
+    </div></div>
+  </section>
+
+  <section class="section ground-inverse" id="steps" style="--hm:2" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="steps-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="steps-h">Four steps from your file to the approval</h2></div>
+      <ol class="steps grid fill"><li class="step span-3"><span class="step-num">1</span><h3>Upload the file</h3><p>Choose the programme and drop the TLEP you already have.</p><div class="mini" role="img" aria-label="Upload the file, as the portal shows it" data-visual><div class="m-file"><b>Data Structures.docx</b><span>Ready to read</span></div><div class="m-btn">Open the TLEP</div></div></li><li class="step span-3"><span class="step-num">2</span><h3>Fill the TLEP form</h3><p>The form shows which of its 12 parts still need you.</p><div class="mini" role="img" aria-label="Fill the TLEP form, as the portal shows it" data-visual><div class="m-list"><div class="m-row"><b>Course outcomes</b><span>Filled</span></div><div class="m-row"><b>Assessment plan</b><span>Filled</span></div><div class="m-row m-left"><b>Session plan</b><span>1 left</span></div></div></div></li><li class="step span-3"><span class="step-num">3</span><h3>Submit the TLEP</h3><p>The computer answers what it can. The Office answers the rest.</p><div class="mini" role="img" aria-label="Submit the TLEP, as the portal shows it" data-visual><div class="m-dots"><i class="y"></i><i class="y"></i><i class="y"></i><i class="n"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="t"></i><i class="n"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="p"></i><i class="y"></i><i class="y"></i><i class="t"></i><i class="t"></i><i class="t"></i><i class="t"></i><i class="t"></i><i class="y"></i><i class="t"></i><i class="y"></i><i class="y"></i><i class="t"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="t"></i><i class="t"></i><i class="n"></i><i class="x"></i><i class="y"></i><i class="p"></i><i class="t"></i><i class="y"></i><i class="y"></i></div></div></li><li class="step span-3"><span class="step-num">4</span><h3>Get the TLEP approved</h3><p>Every point must be met. If one is not, the reasons come back to you.</p><div class="mini" role="img" aria-label="Get the TLEP approved, as the portal shows it" data-visual><div class="m-ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Approved</div><div class="m-row"><b>Data Structures</b><span>53 of 53</span></div></div></li></ol>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="q-h">
+    <div class="wrap"><div class="grid fill">
+      <div class="span-5 q-left"><h2 id="q-h">Department questions</h2><div class="frame sb" data-visual role="img" aria-label="A TLEP that was sent back, with two reasons to correct"><div class="ui sbc"><div class="app__h">Digital Logic Design<span class="s-b">Sent back</span></div><ul class="chk"><li><span class="no">4</span><div><b>Faculty In-charge</b><span>Faculty name is not filled.</span></div></li><li><span class="no">14</span><div><b>Programme Specific Outcomes</b><span>No PSO is given.</span></div></li></ul><div class="m-btn">Correct and submit again</div></div></div></div>
+      <div class="faq span-6 start-7"><div class="faq__item"><h3>Who gives a department its TLEP login?</h3><p>The Office of Academic Affairs. Each department has one.</p></div><div class="faq__item"><h3>Can I leave a TLEP half filled?</h3><p>Yes. What you type is saved, and the TLEP waits on your first page.</p></div><div class="faq__item"><h3>Can I submit a TLEP with empty boxes?</h3><p>Yes. The portal lists them first, and the Office may send the TLEP back.</p></div><div class="faq__item"><h3>How do I learn that my TLEP was sent back?</h3><p>The TLEP shows the reasons, and the Office can mail them to the SPOC and the HoD.</p></div></div>
+    </div></div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head section-head--split"><h2 id="close-h">Open your department's TLEPs</h2><a class="btn btn--primary" href="/login">Sign in</a></div>
+      <p class="close-name" aria-hidden="true">TLEP Portal</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4"><a class="nav__logo" href="#top"><img src="/jain-logo.png" alt="JAIN University" width="104" height="30">TLEP Portal</a></div>
+        <div class="span-3 footer__col"><h3>This page</h3><ul><li><a href="#review">Review</a></li><li><a href="#files">Files</a></li><li><a href="#steps">Steps</a></li><li><a href="#questions">Questions</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>The portal</h3><ul><li><a href="/workflow.html">Workflow</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>&copy; 2026 JAIN University, Office of Academic Affairs</span><span>Product names and logos are trademarks of their owners</span></div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="/welcome/assets/system.js"></script>
+<script type="module" src="/welcome/assets/motion/motion.js"></script>
+<script type="module" src="/welcome/assets/layout/layout.js"></script>
+<script type="module" src="/welcome/assets/diagrams/mount.js"></script>
+</body>
+</html>

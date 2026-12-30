@@ -116,10 +116,22 @@ def submitted(c, app):
 # ---- SPA serving
 def test_react_spa_served_at_root(app):
     c = app.test_client()
-    for path in ("/", "/login", "/department", "/office"):
+    for path in ("/login", "/department", "/office"):
         r = c.get(path)
         assert r.status_code == 200 and '<div id="root">' in r.text, path
     assert c.get("/app/").status_code == 301
+
+
+def test_the_front_page_shows_before_the_login_only(app):
+    c = app.test_client()
+    r = c.get("/")
+    assert r.status_code == 200 and 'href="/login"' in r.text and "53 points" in r.text and 'id="root"' not in r.text
+    assert r.headers["Cache-Control"] == "no-store"
+    for file in ("/welcome/assets/system.css", "/welcome/assets/system.js", "/jain-logo.png"):
+        assert c.get(file).status_code == 200, file
+    with c.session_transaction() as s:
+        s["user"] = "office"
+    assert 'id="root"' in c.get("/").text
 
 
 def test_the_workflow_page_opens_without_a_login(app):

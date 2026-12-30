@@ -95,6 +95,10 @@ def spa(path=""):
         r = send_from_directory(DIST, "index.html")
         r.headers.update({"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
         return r, 200 if found else 404
+    if not path and not session.get("user") and (DIST / "welcome" / "index.html").is_file():
+        r = send_from_directory(DIST / "welcome", "index.html")   # the page before the login; signed in, / is their own page
+        r.headers.update({"Cache-Control": "no-store", "Vary": "Cookie"})
+        return r
     target = DIST / path
     if path and target.is_file():
         return send_from_directory(DIST, path)

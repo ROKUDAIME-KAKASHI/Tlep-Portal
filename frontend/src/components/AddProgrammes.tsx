@@ -53,7 +53,7 @@ export function AddProgrammes({ open, onClose, onAdded }: { open: boolean; onClo
               <span><span className="block font-semibold text-slate-900">Drop a file, or press to choose</span><span className="text-xs text-slate-600">Any Word, PDF or Excel file that has the programme names</span></span>
               <input type="file" accept=".docx,.pdf,.xlsx" className="sr-only" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) read(f); }} />
             </label>
-            <label className="grid gap-1.5 text-xs font-semibold text-slate-600">Or paste the names, one on each line
+            <label className="grid gap-1.5 text-[13px] font-semibold text-slate-700">Or paste the names, one on each line
               <Textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={"B.Sc. in Chemistry\nM.Sc. in Biochemistry"} />
             </label>
           </>
@@ -63,13 +63,13 @@ export function AddProgrammes({ open, onClose, onAdded }: { open: boolean; onClo
             {fresh.length > 0 && (
               <ul className="grid max-h-[50vh] gap-2 overflow-y-auto pr-1">
                 {fresh.map((p, i) => (
-                  <li key={i} className="grid grid-cols-[1fr_1fr_36px] items-end gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <label className="col-span-3 grid gap-1 text-xs font-semibold text-slate-600">Programme<Input value={p.name} onChange={(e) => change(p, { name: e.target.value })} /></label>
-                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Code<Input value={p.code} onChange={(e) => change(p, { code: e.target.value.toUpperCase() })} /></label>
-                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Length
+                  <li key={i} className="grid grid-cols-[1fr_1fr_36px] items-end gap-2 rounded-lg border border-[#d3e2fa] bg-[#f3f8ff] p-3">
+                    <label className="col-span-3 grid gap-1 text-[13px] font-semibold text-slate-700">Programme<Input value={p.name} onChange={(e) => change(p, { name: e.target.value })} /></label>
+                    <label className="grid gap-1 text-[13px] font-semibold text-slate-700">Code<Input value={p.code} onChange={(e) => change(p, { code: e.target.value.toUpperCase() })} /></label>
+                    <label className="grid gap-1 text-[13px] font-semibold text-slate-700">Length
                       <Select value={p.semesters} onChange={(e) => change(p, { semesters: Number(e.target.value) })}>{[2, 4, 6, 8, 10].map((n) => <option key={n} value={n}>{n / 2} year{n > 2 ? "s" : ""}</option>)}</Select>
                     </label>
-                    <button type="button" onClick={() => setFound((f) => f!.filter((x) => x !== p))} aria-label={`Leave out ${p.name}`} title="Leave out" className="grid h-10 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-200"><X className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setFound((f) => f!.filter((x) => x !== p))} aria-label={`Leave out ${p.name}`} title="Leave out" className="grid h-10 w-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-200"><X className="h-4 w-4" /></button>
                   </li>
                 ))}
               </ul>

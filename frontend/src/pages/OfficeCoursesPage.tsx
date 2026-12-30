@@ -1,10 +1,11 @@
 import * as React from "react";
 import { SkeletonRows } from "@/components/ui/skeleton";
-import { Building2, Download, Upload } from "lucide-react";
+import { Download, FileUp } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
-import { Button } from "@/components/ui/button";
+import { PageHead, PanelHead } from "@/components/ui/page";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { DepartmentFilter, DepartmentRows, useDepartmentGroups } from "@/components/DepartmentGroups";
 
@@ -39,7 +40,7 @@ export default function OfficeCoursesPage() {
       fd.append("file", file);
       fd.append("replace", replace);
       const r = await api<{ count: number }>("/api/office/courses", { form: fd });
-      toast(`Loaded ${r.count} courses!`, "success");
+      toast(`${r.count} courses loaded.`, "success");
       setFile(null);
       load();
     } catch (ex) {
@@ -54,53 +55,50 @@ export default function OfficeCoursesPage() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#12408f]">Course lists</h1>
-        <p className="text-sm text-slate-500">Courses departments choose from · {term.year} · {term.name}</p>
-      </div>
+      <PageHead title="Course lists">The courses that departments choose from, {term.year}, {term.name}.</PageHead>
 
       {errors.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
-          <strong className="text-sm">Nothing was loaded. Fix these errors:</strong>
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950">
+          <strong className="text-base">Nothing was loaded. Fix these errors:</strong>
           <ul className="mt-2 max-h-56 list-disc space-y-0.5 overflow-y-auto pl-5">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
         </div>
       )}
 
-      <SpotlightCard className="p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-[#12408f]"><Upload className="h-4 w-4" /> Load from Excel</h2>
-          <a href={templateUrl} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#12408f] hover:bg-slate-50">
-            <Download className="h-3.5 w-3.5" /> Download template
-          </a>
-        </div>
-        <form onSubmit={onSubmit} className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
-          <label className="grid gap-1 text-xs font-semibold text-slate-600">
-            Course list (.xlsx)
-            <input type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-xs file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 file:py-1.5 file:font-semibold file:text-[#12408f]" />
+      <SpotlightCard>
+        <PanelHead title="Load a course list" note="Fill the template in Excel, then load it here.">
+          <a href={templateUrl} className={buttonVariants({ variant: "ghost" })}><Download className="h-4 w-4" /> Download template</a>
+        </PanelHead>
+        <form onSubmit={onSubmit} className="grid gap-4 px-4 pb-5 sm:px-5 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
+            Excel file (.xlsx)
+            <span className={`flex h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-dashed px-3 text-[15px] font-normal focus-within:ring-3 focus-within:ring-[#2563eb]/20 ${file ? "border-emerald-400 bg-emerald-50 text-emerald-950" : "border-[#1d56c4] bg-[#f3f8ff] text-[#12408f] hover:bg-[#e8f0fe]"}`}>
+              <FileUp className="h-5 w-5 shrink-0" /><span className="truncate">{file ? file.name : "Choose the file"}</span>
+              <input type="file" accept=".xlsx" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            </span>
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-slate-600">
+          <label className="grid gap-1 text-[13px] font-semibold text-slate-700">
             If a programme already has a list
             <Select value={replace} onChange={(e) => setReplace(e.target.value)}>
               <option value="0">Add to it, update matching codes</option>
               <option value="1">Replace it with the file</option>
             </Select>
           </label>
-          <Button type="submit" disabled={busy}>{busy ? "Loading…" : "Load"}</Button>
+          <Button type="submit" disabled={busy}>{busy ? "Loading…" : "Load the list"}</Button>
         </form>
       </SpotlightCard>
 
-      <SpotlightCard>
-        <div className="border-b border-slate-100 px-5 py-3 text-sm font-bold text-[#12408f]"><Building2 className="mr-1.5 inline h-4 w-4" /> Departments{table.length > 0 && ` (${groups.shown.length} of ${table.length})`}</div>
+      <SpotlightCard className="overflow-hidden">
+        <PanelHead title="Departments" note={table.length ? (groups.shown.length === table.length ? `All ${table.length}` : `${groups.shown.length} of ${table.length}`) : undefined} />
         {table.length > 0 && <DepartmentFilter g={groups} />}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+            <thead className="bg-[#f3f8ff] text-[13px] font-semibold text-slate-700">
               <tr><th className="px-3 py-2.5 sm:px-5 text-left">Department</th><th className="px-1.5 py-2.5 text-center sm:px-3">Programmes</th><th className="px-1.5 py-2.5 text-center sm:px-3">With list</th><th className="px-3 py-2.5 sm:px-5 text-center">Courses</th></tr>
             </thead>
             {!table.length ? <tbody><SkeletonRows cols={4} /></tbody> : (
               <DepartmentRows g={groups} cols={4} onClear={() => { groups.setFind(""); groups.choose(""); }} row={(r) => (
-                <tr key={r.code} className="border-t border-slate-100 hover:bg-slate-50/70">
-                  <td className="px-3 py-2.5 sm:px-5"><strong>{r.name}</strong><div className="text-xs text-slate-500">{r.code} · {r.campus}</div></td>
+                <tr key={r.code} className="border-t border-[#e3edfd] hover:bg-[#f7faff]">
+                  <td className="px-3 py-2.5 sm:px-5"><span className="text-[15px] font-semibold text-[#0f2350]">{r.name}</span><div className="text-[13px] text-slate-600">{r.campus}, {r.code}</div></td>
                   <td className="px-1.5 py-2.5 text-center sm:px-3 tabular-nums">{r.programmes}</td>
                   <td className="px-1.5 py-2.5 text-center sm:px-3 tabular-nums">{r.filled}</td>
                   <td className="px-3 py-2.5 sm:px-5 text-center tabular-nums">{r.courses}</td>
