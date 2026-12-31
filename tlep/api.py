@@ -95,7 +95,7 @@ def spa(path=""):
         r = send_from_directory(DIST, "index.html")
         r.headers.update({"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
         return r, 200 if found else 404
-    if not path and not session.get("user") and (DIST / "welcome" / "index.html").is_file():
+    if not path and not A.has_any_cookie() and (DIST / "welcome" / "index.html").is_file():
         r = send_from_directory(DIST / "welcome", "index.html")   # the page before the login; signed in, / is their own page
         r.headers.update({"Cache-Control": "no-store", "Vary": "Cookie"})
         return r
@@ -108,7 +108,8 @@ def spa(path=""):
 # ---- auth
 @bp.get("/api/me")
 def me():
-    return jsonify(ok=True, user=_user_json(A.me()), term=TERM, states=STATES, shortest=A.SHORTEST)
+    u = A.me()                                 # the token: a tab keeps the login it was opened with
+    return jsonify(ok=True, user=_user_json(u), term=TERM, states=STATES, shortest=A.SHORTEST, token=A.make_token(u) if u else None)
 
 
 @bp.post("/api/login")
@@ -129,14 +130,17 @@ def login():
         return _err("The username or password is not right.", 401)
     run("DELETE FROM wrong WHERE key=?", keys[0])
     run("UPDATE users SET last_login=? WHERE username=?", now(), name)
-    A._enter(u)
-    return jsonify(ok=True, user=_user_json(u), term=TERM, states=STATES)
+    token = A.make_token(u)
+    resp = jsonify(ok=True, user=_user_json(u), term=TERM, states=STATES, token=token)
+    A.set_role_cookie(resp, u)
+    return resp
 
 
 @bp.post("/api/logout")
 def logout():
-    session.clear()
-    return jsonify(ok=True)
+    resp = jsonify(ok=True)
+    A.clear_role_cookie(resp, A.request_area())
+    return resp
 
 
 @bp.post("/api/password")
@@ -156,8 +160,11 @@ def password():
     log(u["username"], "password changed")
     if u["role"] == "office":
         (current_app.config["FOLDER"] / "first-login.txt").unlink(missing_ok=True)
-    A._enter({**u, "version": u["version"] + 1})
-    return jsonify(ok=True, user=_user_json(one("SELECT * FROM users WHERE username=?", u["username"])))
+    fresh = one("SELECT * FROM users WHERE username=?", u["username"])
+    token = A.make_token(fresh)
+    resp = jsonify(ok=True, user=_user_json(fresh), token=token)
+    A.set_role_cookie(resp, fresh)
+    return resp
 
 
 # ---- live news
@@ -514,21 +521,52 @@ def office_courses_upload():
 @bp.get("/api/office/logins")
 @_need("office")
 def office_logins():
-    table = rows("""SELECT d.code, d.name, d.campus, d.faculty, d.school, u.username, u.last_login, u.must_change
-                    FROM departments d LEFT JOIN users u ON u.dept=d.code ORDER BY d.name, d.campus""")
-    return jsonify(ok=True, table=table)
+    have = {}
+    for u in rows("SELECT dept, username, last_login, must_change FROM users WHERE role='department' ORDER BY username"):
+        u["main"] = u["username"] == u["dept"].lower()
+        have.setdefault(u["dept"], []).append(u)
+    table = rows("SELECT code, name, campus, faculty, school FROM departments ORDER BY name, campus")
+    return jsonify(ok=True, table=[{**d, "logins": sorted(have.get(d["code"], []), key=lambda u: not u["main"])} for d in table])
 
 
 @bp.post("/api/office/logins")
 @_need("office")
 def office_logins_make():
+    """Body {}: every department without a login. {dept}: its main login. {dept, username}: one more, or that one's new password with {again}."""
     body = request.get_json(silent=True) or {}
-    which = body.get("dept")
+    which, username = body.get("dept"), str(body.get("username") or "").strip().lower()
     found = rows("SELECT * FROM departments WHERE code=?", which) if which else \
         rows("SELECT * FROM departments WHERE code NOT IN (SELECT dept FROM users WHERE dept IS NOT NULL) ORDER BY name, campus")
     if which and not found:
         return _err("Department not found.", 404)
+    if username:
+        if not which:
+            return _err("Choose the department.", 400)
+        if body.get("again"):
+            if not one("SELECT 1 there FROM users WHERE username=? AND dept=? AND role='department'", username, which):
+                return _err("This login is not here any more. Please reload.", 404)
+            password = A.set_login(username, "department", which, found[0]["name"])
+        else:
+            password, wrong = A.add_login(username, found[0])
+            if wrong:
+                return _err(wrong, 400)
+        log(A.me()["username"], "new password" if body.get("again") else "login made", f"{which} {username}")
+        return jsonify(ok=True, made=[{"dept": found[0], "username": username, "password": password}])
     made = [{"dept": d, "username": d["code"].lower(),
              "password": A.set_login(d["code"].lower(), "department", d["code"], d["name"])} for d in found]
     log(A.me()["username"], "logins made", ", ".join(m["dept"]["code"] for m in made))
     return jsonify(ok=True, made=made)
+
+
+@bp.delete("/api/office/logins/<username>")
+@_need("office")
+def office_login_remove(username):
+    """A login made by the Office is taken away; whoever uses it is signed out. The main one of a department stays."""
+    u = one("SELECT username, dept FROM users WHERE username=? AND role='department'", username)
+    if not u:
+        return _err("This login is not here any more. Please reload.", 404)
+    if u["username"] == u["dept"].lower():
+        return _err("The main login of a department cannot be removed. Give it a new password instead.", 409)
+    run("DELETE FROM users WHERE username=? AND role='department'", username)
+    log(A.me()["username"], "login removed", f"{u['dept']} {username}")
+    return jsonify(ok=True)

@@ -78,13 +78,24 @@ Asked: a login page that is not static, then the whole UI again. Only the screen
 - It says 53 points (29 + 24) and 12 parts of the form. If the checklist or the form changes, change these words too.
 - Test: `test_the_front_page_shows_before_the_login_only`. All 66 tests pass.
 
-## Faster pages, schools by campus, upload check (31 December 2026, not committed yet)
+## Faster pages, schools by campus, upload check (31 December 2026, committed as `e913f22`)
 - Slowness: each full page load was held 0.7 s by the loading screen (`App.tsx`), and the font, pictures and script were asked for again each time. The loading screen now comes only after 0.4 s of waiting; `/assets/*` is kept for a year (its names change with each build), fonts and pictures for a day (`tlep/__init__.py`). Pages and data are never kept. Full load 0.9 s before, 0.1 to 0.2 s after, on this computer.
 - Online: `tlep/db.py` opened a new connection to Neon for every request. Now up to 4 are kept open for each server (`Kept`), each with one request at a time; one that Neon closed is noticed and replaced. All tests also pass on a local Postgres. With a database 4 ms away: `/api/me` 44 to 16 ms, Office home 80 to 45 ms. Not measured on the live site.
 - To check online: Neon's region should be Singapore (`aws-ap-southeast-1`), because Vercel runs in Singapore (`sin1`). In another region every click stays slow whatever the code does.
 - Office lists (TLEPs, Course lists, Logins) are headed "Schools": buttons All campuses, Bangalore, Kochi, then the faculties (Bangalore) or schools (Kochi). No numbers on the buttons or headings. `components/DepartmentGroups.tsx`; the address keeps `?campus=&faculty=&school=`.
 - A file with no course code: the semester, code and title boxes open by themselves and the file is kept (`ASK_COURSE` in `tlep/dept.py`).
 - Uploads tried on a trial copy with 12 real files (Word, PDF, Excel): 11 read, the old .doc refused with what to do. Submit, Office checklist, Word download and phone also tried.
+
+## Many logins in one browser, and "Create login" (31 December 2026, committed to local main, not pushed)
+- Started in Antigravity (a cookie for each role, a token for each tab in `sessionStorage`), finished by Claude.
+- Each tab keeps the login it was opened with: `/api/me` gives the tab its token (`App.tsx`). Before, a tab without one changed department when someone else signed in.
+- The sign-in page always shows the form. If someone is signed in already, it says who, with "Continue as". Menu: "Another login" opens it in a new tab.
+- Sign out closes every tab of that login only, and goes to the sign-in page. Before, it could land inside another department.
+- The cookie ends when the browser is closed (`set_role_cookie` has no age), because many people share a computer. A browser set to reopen its old tabs can keep it.
+- Logins page: "Create login" (department, mail ID or username; the portal makes the password, shown once). Many logins for one department, each with
+  "New password"; those made this way can be removed, the main one (the department's code) cannot. No mail is sent and no mailbox is made.
+  Server: `add_login` in `auth.py`, `POST` and `DELETE /api/office/logins` in `api.py`. The answer of `GET /api/office/logins` now has `logins` (a list) for each department.
+- Tests: `test_the_office_makes_more_logins_for_a_department`, `test_a_browser_forgets_the_login_when_it_is_closed_and_a_tab_gets_its_own`.
 
 ## Still open
 - 10 of the 294 files are refused: scans, with no text in them.

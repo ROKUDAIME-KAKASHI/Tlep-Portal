@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Download, Eye, Pen, Plus, Trash2 } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { api, ApiError, fmtWhen } from "@/lib/api";
+import { api, ApiError, downloadFile, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -78,7 +78,7 @@ export default function DeptProgrammePage() {
                               {c.state === "draft" || c.state === "returned" ? <Pen className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                               {c.state === "draft" ? "Fill" : c.state === "returned" ? "Correct" : "View"}
                             </Button>
-                            <a href={`/department/tlep/${c.id}/word`} className={`${buttonVariants({ variant: "ghost", size: "sm" })} max-sm:hidden`}>
+                            <a href={`/department/tlep/${c.id}/word`} onClick={(e) => { e.preventDefault(); downloadFile(`/department/tlep/${c.id}/word`, `${c.course_code}.docx`).catch((ex) => toast(ex instanceof Error ? ex.message : "Download failed.", "error")); }} className={`${buttonVariants({ variant: "ghost", size: "sm" })} max-sm:hidden`}>
                               <Download className="h-3.5 w-3.5" /> Word
                             </a>
                             {!c.sent_at && (

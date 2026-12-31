@@ -2,7 +2,7 @@ import * as React from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { Download, Share2 } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { api, fmtWhen } from "@/lib/api";
+import { api, downloadFile, fmtWhen } from "@/lib/api";
 import { useNews } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Notice, PageHead, PanelHead, StatusRail } from "@/components/ui/page";
@@ -96,7 +96,7 @@ export default function OfficeDeptPage() {
                           {c.id ? (
                             <div className="inline-flex gap-1.5">
                               <Link to={`/office/department/${data.dept.code}/tlep/${c.id}`} aria-label={`${c.state === "submitted" ? "Review" : "View"} ${c.course_code}`} className={buttonVariants({ variant: c.state === "submitted" ? "primary" : "ghost", size: "sm" })}>{c.state === "submitted" ? "Review" : "View"}</Link>
-                              <a href={`/office/department/${data.dept.code}/tlep/${c.id}/word`} className={`${buttonVariants({ variant: "ghost", size: "sm" })} max-sm:hidden`}><Download className="h-4 w-4" /> Word</a>
+                              <a href={`/office/department/${data.dept.code}/tlep/${c.id}/word`} onClick={(e) => { e.preventDefault(); downloadFile(`/office/department/${data.dept.code}/tlep/${c.id}/word`, `${c.course_code}.docx`).catch(() => {}); }} className={`${buttonVariants({ variant: "ghost", size: "sm" })} max-sm:hidden`}><Download className="h-4 w-4" /> Word</a>
                             </div>
                           ) : (
                             <span className="text-xs text-slate-500">Not opened</span>

@@ -1,23 +1,125 @@
 """Signing in. The portal's own logins: one for the Office and one for each department, made by the Office."""
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .db import log, now, one, run
+from .db import Taken, log, now, one, run
 
 bp = Blueprint("auth", __name__)
 TRIES, MINUTES, SHORTEST = 8, 15, 10
 LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"       # none that look alike
+ROLE_COOKIES = {"office": "tlep_office_session", "department": "tlep_dept_session"}
+TOKEN_MAX_AGE = 60 * 60 * 24 * 30
+
+
+def _serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="tlep-session")
+
+
+def make_token(u):
+    return _serializer().dumps({"user": u["username"], "version": u["version"], "role": u["role"]})
+
+
+def read_token(tok):
+    if not tok:
+        return None
+    try:
+        data = _serializer().loads(tok, max_age=TOKEN_MAX_AGE)
+    except (BadSignature, SignatureExpired):
+        return None
+    if not isinstance(data, dict) or not data.get("user") or "version" not in data:
+        return None
+    return data
+
+
+def request_area():
+    """Which part of the portal this request belongs to: 'office', 'department', or None."""
+    p = request.path or ""
+    if p.startswith("/api/office/") or p == "/api/office" or p.startswith("/office/"):
+        return "office"
+    if p.startswith("/api/dept/") or p == "/api/dept" or p.startswith("/department/"):
+        return "department"
+    h = (request.headers.get("X-Portal-Area") or "").strip().lower()
+    return h if h in ROLE_COOKIES else None
+
+
+def has_any_cookie():
+    return bool(session.get("user") or any(request.cookies.get(name) for name in ROLE_COOKIES.values()))
+
+
+def _bearer_payload():
+    auth = request.headers.get("Authorization") or ""
+    if auth.lower().startswith("bearer "):
+        return read_token(auth[7:].strip())
+    return None
+
+
+def _session_payload():
+    """Find the active session payload: per-tab Bearer token first, then the cookie for this area
+    (falling back to the other role's cookie or legacy Flask session so single-login clients still get 403 on wrong role)."""
+    tok = _bearer_payload()
+    if tok is not None:
+        return tok
+    if (request.headers.get("Authorization") or "").lower().startswith("bearer "):
+        return None
+    area = request_area()
+    order = []
+    if area:
+        order.append(ROLE_COOKIES[area])
+        order.extend(name for k, name in ROLE_COOKIES.items() if k != area)
+    else:
+        order.extend(ROLE_COOKIES.values())
+    for name in order:
+        data = read_token(request.cookies.get(name))
+        if data:
+            return data
+    if session.get("user"):
+        return {"user": session["user"], "version": session.get("version")}
+    return None
+
+
+def set_role_cookie(resp, u):
+    """Set only this role's HttpOnly cookie so Office and Department stay signed in side by side.
+    Returns the signed token so the tab can also pin itself via sessionStorage."""
+    tok = make_token(u)
+    cookie = ROLE_COOKIES.get(u["role"])
+    if cookie:
+        resp.set_cookie(
+            cookie, tok,                       # no age: it ends when the browser is closed, for computers many people use
+            httponly=True, samesite="Lax", secure=bool(current_app.config.get("SESSION_COOKIE_SECURE")),
+        )
+    return tok
+
+
+def clear_role_cookie(resp, area=None):
+    """Sign out only this area's cookie (and leave the other role alone).
+    When a tab token is present, clear the role cookie only if it belongs to the same user."""
+    tok = _bearer_payload()
+    target = area if area in ROLE_COOKIES else (tok.get("role") if tok and tok.get("role") in ROLE_COOKIES else None)
+    if target:
+        cookie = ROLE_COOKIES[target]
+        current = read_token(request.cookies.get(cookie))
+        if not tok or not current or current.get("user") == tok.get("user"):
+            resp.delete_cookie(cookie)
+        if session.get("user") and (not tok or session.get("user") == tok.get("user")):
+            session.clear()
+    else:
+        for cookie in ROLE_COOKIES.values():
+            resp.delete_cookie(cookie)
+        session.clear()
 
 
 def me():
     """The signed-in user, afresh from the database: a new password signs the old sessions out."""
     if "me" not in g:
-        u = one("SELECT * FROM users WHERE username=?", session["user"]) if session.get("user") else None
-        g.me = u if u and u["version"] == session.get("version") else None
+        payload = _session_payload()
+        u = one("SELECT * FROM users WHERE username=?", payload["user"]) if payload else None
+        g.me = u if u and u["version"] == payload["version"] else None
     return g.me
 
 
@@ -41,6 +143,24 @@ def needs(role):
 
 def new_password():
     return "-".join("".join(secrets.choice(LETTERS) for _ in range(4)) for _ in range(3))
+
+
+USERNAME = re.compile(r"[a-z0-9][a-z0-9._@+-]{2,78}[a-z0-9]")
+
+
+def add_login(username, dept):
+    """One more login of a department, under a name or mail ID the Office types. (password, "") or ("", what is wrong)."""
+    if not USERNAME.fullmatch(username):
+        return "", "Type a mail ID, or a username of 4 to 80 small letters, numbers, dots or hyphens."
+    if username != dept["code"].lower() and one("SELECT 1 there FROM departments WHERE LOWER(code)=?", username):
+        return "", f"{username} is kept for another department. Choose another name."
+    password = new_password()
+    try:   # the version starts anywhere: a name removed and made again never opens with an old sign-in
+        run("INSERT INTO users (username, password, role, dept, name, version) VALUES (?,?,'department',?,?,?)",
+            username, generate_password_hash(password), dept["code"], dept["name"], 1000 + secrets.randbelow(10**9))
+    except Taken:
+        return "", f"{username} already has a login. Choose another, or give it a new password in the list."
+    return password, ""
 
 
 def set_login(username, role, dept, name):

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Download, FileUp } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, downloadFile } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { PageHead, PanelHead } from "@/components/ui/page";
@@ -66,7 +66,7 @@ export default function OfficeCoursesPage() {
 
       <SpotlightCard>
         <PanelHead title="Load a course list" note="Fill the template in Excel, then load it here.">
-          <a href={templateUrl} className={buttonVariants({ variant: "ghost" })}><Download className="h-4 w-4" /> Download template</a>
+          <a href={templateUrl} onClick={(e) => { e.preventDefault(); downloadFile(templateUrl, "TLEP course list template.xlsx").catch((ex) => toast(ex instanceof Error ? ex.message : "Download failed.", "error")); }} className={buttonVariants({ variant: "ghost" })}><Download className="h-4 w-4" /> Download template</a>
         </PanelHead>
         <form onSubmit={onSubmit} className="grid gap-4 px-4 pb-5 sm:px-5 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="grid gap-1 text-[13px] font-semibold text-slate-700">

@@ -2,14 +2,14 @@ import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Eye, EyeOff, Workflow } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, setTabToken } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { LoginScene } from "@/components/LoginScene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function LoginPage() {
-  const { term, refreshUser, toast } = useApp();
+  const { user, term, refreshUser, toast } = useApp();
   const nav = useNavigate();
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -23,9 +23,10 @@ export default function LoginPage() {
     setErr("");
     setBusy(true);
     try {
-      const r = await api<{ user: { role: string; must_change: boolean } }>("/api/login", {
+      const r = await api<{ user: { role: string; must_change: boolean }; token?: string }>("/api/login", {
         body: { username, password },
       });
+      if (r.token) setTabToken(r.token);
       await refreshUser();
       if (r.user.must_change) nav("/password", { replace: true });
       else nav(r.user.role === "office" ? "/office" : "/department", { replace: true });
@@ -36,6 +37,14 @@ export default function LoginPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Someone is signed in in this browser already: this tab may go on with that login. */
+  async function goOn() {
+    const r = await api<{ user: { role: string } | null; token?: string | null }>("/api/me").catch(() => null);
+    if (r?.user) setTabToken(r.token);
+    await refreshUser();
+    if (r?.user) nav(r.user.role === "office" ? "/office" : "/department", { replace: true });
   }
 
   return (
@@ -50,6 +59,14 @@ export default function LoginPage() {
             <h2 className="text-[28px] font-bold tracking-[-0.02em] text-[#12408f]">Sign in</h2>
             <p className="mt-1 text-sm text-slate-600">For departments and the Office.</p>
           </div>
+
+          {user && (
+            <div className="grid gap-2 rounded-xl border border-[#b9d0f3] bg-[#f3f8ff] p-3.5 text-sm text-slate-700">
+              <span>This browser is signed in as <b className="text-[#12408f]">{user.name}</b>{user.name.toLowerCase() !== user.username && ` (${user.username})`}.</span>
+              <Button type="button" variant="ghost" onClick={goOn} className="h-auto min-h-11 w-full py-2">Continue as {user.username}</Button>
+              <span className="text-[13px] text-slate-600">Or sign in below as someone else. Other tabs stay as they are.</span>
+            </div>
+          )}
 
           {err && (
             <motion.p

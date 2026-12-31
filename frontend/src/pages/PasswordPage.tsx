@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, setTabToken } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,10 @@ export default function PasswordPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await api<{ user: { role: string } }>("/api/password", {
+      const r = await api<{ user: { role: string }; token?: string }>("/api/password", {
         body: { old, new: pw, again },
       });
+      if (r.token) setTabToken(r.token);
       await refreshUser();
       toast("Your password is changed.", "success");
       nav(r.user.role === "office" ? "/office" : "/department");

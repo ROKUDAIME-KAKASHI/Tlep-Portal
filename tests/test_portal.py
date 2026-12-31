@@ -857,3 +857,80 @@ def test_postgres_is_opened_once_and_again_after_it_closed(app, office):
     assert len(kept.free) == 1 and pid() == first
     sql(app, "SELECT pg_terminate_backend(?)", first)
     assert c.get("/api/office/home").status_code == 200 and pid() != first
+
+
+def test_the_office_makes_more_logins_for_a_department(app, office):
+    make = lambda **b: office.post("/api/office/logins", json=b)
+    r = make(dept="CSE", username=" Asha.K@Example.edu ")
+    assert r.status_code == 200
+    who, pw = r.json["made"][0]["username"], r.json["made"][0]["password"]
+    assert who == "asha.k@example.edu"
+    c = app.test_client()
+    old = c.post("/api/login", json={"username": who, "password": pw}).json
+    assert old["user"]["dept"] == "CSE" and old["user"]["must_change"]
+    row = next(d for d in office.get("/api/office/logins").json["table"] if d["code"] == "CSE")
+    assert who in [u["username"] for u in row["logins"]]
+    for bad in ({"dept": "CSE", "username": who}, {"dept": "COM", "username": who}, {"dept": "CSE", "username": "a b"},
+                {"dept": "CSE", "username": "office"}, {"dept": "COM", "username": "cse"}, {"username": "new.person"}):
+        assert make(**bad).status_code == 400, bad
+    assert make(dept="COM", username=who, again=True).status_code == 404          # not a login of that department
+    assert make(dept="CSE", username=who, again=True).json["made"][0]["password"] != pw
+    assert office.delete(f"/api/office/logins/{who}").status_code == 200
+    assert make(dept="COM", username=who).status_code == 200                      # made again: the old sign-in stays closed
+    me = app.test_client().get("/api/me", headers={"Authorization": f"Bearer {old['token']}"})
+    assert me.json["user"] is None
+    make(dept="CSE")
+    assert office.delete("/api/office/logins/cse").status_code == 409             # the main login stays
+    assert office.delete("/api/office/logins/office").status_code == 404
+    assert c.delete(f"/api/office/logins/{who}").status_code in (401, 403)
+
+
+def test_a_browser_forgets_the_login_when_it_is_closed_and_a_tab_gets_its_own(app, office):
+    r = office.get("/api/me")
+    assert office.get("/api/me", headers={"Authorization": f"Bearer {r.json['token']}"}).json["user"]["role"] == "office"
+    assert app.test_client().get("/api/me").json["token"] is None
+    pw = sql_login(app)
+    cookie = app.test_client().post("/api/login", json={"username": "cse", "password": pw}).headers["Set-Cookie"]
+    assert "Max-Age" not in cookie and "Expires" not in cookie and "HttpOnly" in cookie
+
+
+def sql_login(app):
+    from tlep import auth
+    with app.app_context():
+        return auth.set_login("cse", "department", "CSE", "CSE")
+
+
+def test_dual_role_cookies_and_per_tab_tokens(app):
+    """Option 1: Office and Department cookies coexist in one browser without overwriting each other.
+    Option 2: Per-tab Bearer tokens keep two different departments + Office isolated simultaneously."""
+    from tlep import auth
+    with app.app_context():
+        pw_o = auth.set_login("office", "office", None, "Office")
+        pw_c = auth.set_login("cse", "department", "CSE", "CSE Dept")
+        pw_m = auth.set_login("com", "department", "COM", "Commerce Dept")
+    with app.app_context():
+        from tlep.db import run
+        run("UPDATE users SET must_change=0")
+    c = app.test_client()
+    r_o = c.post("/api/login", json={"username": "office", "password": pw_o})
+    r_c = c.post("/api/login", json={"username": "cse", "password": pw_c})
+    assert r_o.status_code == 200 and r_c.status_code == 200
+    tok_o, tok_c = r_o.json["token"], r_c.json["token"]
+    # Option 1: both role cookies live side by side in the same client
+    assert c.get("/api/office/home").status_code == 200
+    assert c.get("/api/dept/home").status_code == 200
+    assert c.get("/api/me", headers={"X-Portal-Area": "office"}).json["user"]["role"] == "office"
+    assert c.get("/api/me", headers={"X-Portal-Area": "department"}).json["user"]["role"] == "department"
+    # Option 2: signing in as a second department overwrites the dept cookie, while the first tab's Bearer token stays pinned
+    r_m = c.post("/api/login", json={"username": "com", "password": pw_m})
+    assert r_m.status_code == 200
+    tok_m = r_m.json["token"]
+    assert c.get("/api/dept/home", headers={"Authorization": f"Bearer {tok_c}"}).json["dept"]["code"] == "CSE"
+    assert c.get("/api/dept/home", headers={"Authorization": f"Bearer {tok_m}"}).json["dept"]["code"] == "COM"
+    assert c.get("/api/office/home", headers={"Authorization": f"Bearer {tok_o}"}).status_code == 200
+    # Signing out the CSE tab does not sign out Commerce or Office
+    assert c.post("/api/logout", headers={"Authorization": f"Bearer {tok_c}", "X-Portal-Area": "department"}).status_code == 200
+    assert c.get("/api/dept/home", headers={"Authorization": f"Bearer {tok_m}"}).json["dept"]["code"] == "COM"
+    assert c.get("/api/office/home").status_code == 200
+    # Invalid Bearer token fails cleanly with 401 (never falls back to another login's cookie)
+    assert c.get("/api/dept/home", headers={"Authorization": "Bearer invalid"}).status_code == 401

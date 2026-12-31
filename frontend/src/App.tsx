@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { api, type Term, type User } from "@/lib/api";
+import { api, clearTabToken, getTabToken, setTabToken, SIGNED_OUT, type Term, type User } from "@/lib/api";
 import { MotionConfig } from "framer-motion";
 import { useTrail } from "@/lib/trail";
 import { AppContext, AppShell, PublicPage } from "@/components/AppShell";
@@ -30,12 +30,13 @@ export default function App() {
 
   const refreshUser = React.useCallback(async () => {
     try {
-      const r = await api<{ user: User | null; term: Term; shortest: number }>("/api/me");
+      const r = await api<{ user: User | null; term: Term; shortest: number; token?: string | null }>("/api/me");
+      if (!r.user) clearTabToken();
+      else if (!getTabToken() && window.location.pathname !== "/login") setTabToken(r.token);   // this tab stays with this login
       setUser(r.user);
       setTerm(r.term);
       setShortest(r.shortest || 10);
-    } catch {
-      setUser(null);
+    } catch { /* no connection for a moment: the login stays */
     } finally {
       setLoading(false);
     }
@@ -51,6 +52,31 @@ export default function App() {
     window.setTimeout(() => dismiss(id), 5200);
   }, [dismiss]);
 
+  React.useEffect(() => {
+    let last = 0;
+    const onLost = (ev: Event) => {
+      const now = Date.now();
+      if (now - last < 2000) return;
+      last = now;
+      const msg = (ev as CustomEvent<{ message?: string }>).detail?.message || "Your login changed. Reloading…";
+      toast(msg, "error");
+      refreshUser();
+    };
+    window.addEventListener("tlep-auth-lost", onLost);
+    return () => window.removeEventListener("tlep-auth-lost", onLost);
+  }, [refreshUser, toast]);
+
+  // signed out in one tab: the other tabs of the same login too
+  React.useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key !== SIGNED_OUT || !user || e.newValue?.split("|")[0] !== user.username) return;
+      clearTabToken();
+      window.location.assign("/login");
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, [user]);
+
   if (loading) return slow ? <LoadingScreen /> : null;
 
   const homePath = !user ? "/login" : user.must_change ? "/password" : user.role === "office" ? "/office" : "/department";
@@ -59,25 +85,25 @@ export default function App() {
     <MotionConfig reducedMotion="user">
     <AppContext.Provider value={{ user, term, shortest, refreshUser, toast }}>
         <Routes location={loc} key={loc.pathname}>
-          <Route path="/login" element={user ? <Navigate to={homePath} replace /> : <LoginPage />} />
+          <Route path="/login" element={user && getTabToken() ? <Navigate to={homePath} replace /> : <LoginPage />} />
           <Route path="/password" element={!user ? <Navigate to="/login" replace /> : <AppShell><PasswordPage /></AppShell>} />
 
           {/* Department */}
           <Route path="/department" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "department" ? <Navigate to="/office" replace /> : <AppShell><DeptHomePage /></AppShell>} />
-          <Route path="/department/programme/:code" element={!user ? <Navigate to="/login" replace /> : <AppShell><DeptProgrammePage /></AppShell>} />
-          <Route path="/department/tlep/:id" element={!user ? <Navigate to="/login" replace /> : <AppShell><TlepEditorPage /></AppShell>} />
-          <Route path="/department/tlep/:id/report" element={!user ? <Navigate to="/login" replace /> : <AppShell><ReportPage from="department" /></AppShell>} />
+          <Route path="/department/programme/:code" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "department" ? <Navigate to="/office" replace /> : <AppShell><DeptProgrammePage /></AppShell>} />
+          <Route path="/department/tlep/:id" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "department" ? <Navigate to="/office" replace /> : <AppShell><TlepEditorPage /></AppShell>} />
+          <Route path="/department/tlep/:id/report" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "department" ? <Navigate to="/office" replace /> : <AppShell><ReportPage from="department" /></AppShell>} />
 
           {/* Office */}
           <Route path="/office" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeHomePage /></AppShell>} />
-          <Route path="/office/department/:code" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeDeptPage /></AppShell>} />
-          <Route path="/office/department/:code/tlep/:id" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeTlepPage /></AppShell>} />
-          <Route path="/office/department/:code/report" element={!user ? <Navigate to="/login" replace /> : <AppShell><ReportPage from="office" /></AppShell>} />
-          <Route path="/office/department/:code/tlep/:id/report" element={!user ? <Navigate to="/login" replace /> : <AppShell><ReportPage from="office" /></AppShell>} />
+          <Route path="/office/department/:code" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeDeptPage /></AppShell>} />
+          <Route path="/office/department/:code/tlep/:id" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeTlepPage /></AppShell>} />
+          <Route path="/office/department/:code/report" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><ReportPage from="office" /></AppShell>} />
+          <Route path="/office/department/:code/tlep/:id/report" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><ReportPage from="office" /></AppShell>} />
           {/* a shared report: opens for anyone, with nothing of the portal around it */}
           <Route path="/office/shared/:token" element={<PublicPage><ReportPage from="shared" /></PublicPage>} />
-          <Route path="/office/courses" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeCoursesPage /></AppShell>} />
-          <Route path="/office/logins" element={!user ? <Navigate to="/login" replace /> : <AppShell><OfficeLoginsPage /></AppShell>} />
+          <Route path="/office/courses" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeCoursesPage /></AppShell>} />
+          <Route path="/office/logins" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeLoginsPage /></AppShell>} />
 
           <Route path="*" element={<Navigate to={homePath} replace />} />
         </Routes>

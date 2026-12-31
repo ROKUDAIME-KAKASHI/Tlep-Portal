@@ -2,6 +2,7 @@ import * as React from "react";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Download, FileUp, Plus, Trash2 } from "lucide-react";
+import { downloadFile } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ProgressBar } from "@/components/ui/animated-progress";
@@ -575,7 +576,7 @@ export function TlepEditor({
         <div className={`${narrow ? "" : "sticky bottom-[calc(var(--dock)+12px)] z-20 shadow-[0_10px_30px_-10px_rgba(18,64,143,0.35)]"} flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-2xl border border-[#b9d0f3] bg-white px-3 py-2.5 sm:px-5`}>
           <span role="status" className="text-sm font-semibold text-slate-700">{savedText || `${gaps.length + checks.length} left to complete`}</span>
           <div className="flex items-center gap-2">
-            <a href={wordUrl} className={buttonVariants({ variant: "ghost" })}>
+            <a href={wordUrl} onClick={(e) => { e.preventDefault(); downloadFile(wordUrl, "TLEP.docx").catch(() => {}); }} className={buttonVariants({ variant: "ghost" })}>
               <Download className="h-3.5 w-3.5" /> Word file
             </a>
             {!readOnly && onSubmitClick && (

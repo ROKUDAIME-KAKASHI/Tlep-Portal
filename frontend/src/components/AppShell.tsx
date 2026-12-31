@@ -1,8 +1,8 @@
 import * as React from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { canGo } from "@/lib/trail";
-import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, LogOut, Users, Workflow } from "lucide-react";
-import { api, type Term, type User } from "@/lib/api";
+import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, LogOut, UserPlus, Users, Workflow } from "lucide-react";
+import { api, clearTabToken, SIGNED_OUT, type Term, type User } from "@/lib/api";
 import { type ToastItem } from "@/components/ui/toast";
 
 export const AppContext = React.createContext<{
@@ -66,7 +66,7 @@ function BackForward() {
 let told: { who: string; keys: Set<string> } | null = null;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, term, refreshUser, toast } = useApp();
+  const { user, term, toast } = useApp();
   const nav = useNavigate();
   const [waiting, setWaiting] = React.useState(user?.waiting || 0);
 
@@ -98,9 +98,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user, nav, toast]);
 
   async function signOut() {
-    await api("/api/logout", { method: "POST" });
-    await refreshUser();
-    nav("/login");
+    try {
+      await api("/api/logout", { method: "POST" });
+    } finally {
+      clearTabToken();
+      try { localStorage.setItem(SIGNED_OUT, `${user?.username}|${Date.now()}`); } catch { /* private window */ }
+      window.location.assign("/login");        // never into another department that is signed in in this browser
+    }
   }
 
   const links: { to: string; label: string; icon: typeof Inbox; badge?: number }[] = user?.role === "office"
@@ -131,6 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <div className="mt-auto grid gap-1.5 pt-4">
           <a href="/workflow.html" className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><Workflow className="h-5 w-5" /> Workflow</a>
+          {user && <a href="/login?another=1" target="_blank" rel="noopener" title="Sign in as another department in a new tab. This tab stays as it is." className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><UserPlus className="h-5 w-5" /> Another login</a>}
           {user && <button type="button" onClick={signOut} className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><LogOut className="h-5 w-5" /> Sign out</button>}
         </div>
       </aside>
