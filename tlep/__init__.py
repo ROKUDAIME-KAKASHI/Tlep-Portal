@@ -74,7 +74,12 @@ def create_app(folder=None, **config):
         r.headers.setdefault("X-Frame-Options", "DENY")
         r.headers.setdefault("X-Content-Type-Options", "nosniff")
         r.headers.setdefault("Referrer-Policy", "same-origin")
-        if not request.path.startswith("/assets/"):
+        page = r.status_code not in (200, 206, 304) or r.mimetype in ("text/html", "application/json")
+        if not page and request.path.startswith("/assets/"):         # a new build gives these files new names
+            r.headers["Cache-Control"] = "public, max-age=31536000, s-maxage=31536000, immutable"
+        elif not page and request.path.endswith((".woff2", ".png", ".jpg", ".svg", ".ico", ".webp")):
+            r.headers["Cache-Control"] = "public, max-age=86400, s-maxage=86400"
+        else:
             r.headers["Cache-Control"] = "no-store"
         return r
 

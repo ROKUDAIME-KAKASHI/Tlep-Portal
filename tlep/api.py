@@ -264,7 +264,7 @@ def dept_open():
     key, wrong = D._open(dept, programmes, was)
     said = [{"kind": kind, "text": text} for kind, text in get_flashed_messages(with_categories=True)]
     if not key:
-        more = {"need": "semester", "course_code": was["course_code"], "course_title": was["course_title"]} if wrong == D.ASK_SEMESTER else {}
+        more = {"need": "semester", "course_code": was["course_code"], "course_title": was["course_title"]} if wrong in (D.ASK_SEMESTER, D.ASK_COURSE) else {}
         return _err(wrong, 400, **more)
     return jsonify(ok=True, id=key, messages=said)
 

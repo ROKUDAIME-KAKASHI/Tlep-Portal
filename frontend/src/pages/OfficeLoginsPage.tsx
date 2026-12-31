@@ -73,7 +73,7 @@ export default function OfficeLoginsPage() {
       )}
 
       <SpotlightCard className="overflow-hidden">
-        <PanelHead title="Departments" note={table.length ? (groups.shown.length === table.length ? `All ${table.length}` : `${groups.shown.length} of ${table.length}`) : undefined} />
+        <PanelHead title="Schools" />
         {table.length > 0 && <DepartmentFilter g={groups} />}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

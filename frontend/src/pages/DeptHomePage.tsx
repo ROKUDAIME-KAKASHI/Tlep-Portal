@@ -79,7 +79,7 @@ export default function DeptHomePage() {
       const r = await api<{ id: number; messages: Message[] }>("/api/dept/open", { form: fd });
       nav(`/department/tlep/${r.id}`, { state: { messages: r.messages } });
     } catch (ex) {
-      if (ex instanceof ApiError && ex.data.need === "semester") {      // the file is kept; only the semester is asked
+      if (ex instanceof ApiError && ex.data.need === "semester") {      // the file is kept; only what it does not say is asked
         setCourse("other");
         setCCode(String(ex.data.course_code || ""));
         setCTitle(String(ex.data.course_title || ""));

@@ -3,6 +3,7 @@ send-back email, Excel course lists, logins, cross-dept isolation, Word export, 
 import io
 import json
 import os
+import re
 import uuid
 import pytest
 
@@ -61,7 +62,10 @@ def app(tmp_path, monkeypatch, fast_hash):
     monkeypatch.setenv("OFFICE_PASSWORD", "first-office-password")
     schema, c = f"t{uuid.uuid4().hex}", connect(url)
     c.execute(f"CREATE SCHEMA {schema}")
-    yield create_app(tmp_path, TESTING=True, STRUCTURE=STRUCTURE, SMTP={}, DATABASE=f"{url}?options=-csearch_path%3D{schema}")
+    made = create_app(tmp_path, TESTING=True, STRUCTURE=STRUCTURE, SMTP={}, DATABASE=f"{url}?options=-csearch_path%3D{schema}")
+    yield made
+    for k in made.extensions["kept"].free:
+        k.close()
     c.execute(f"DROP SCHEMA {schema} CASCADE")
     c.close()
 
@@ -120,6 +124,22 @@ def test_react_spa_served_at_root(app):
         r = c.get(path)
         assert r.status_code == 200 and '<div id="root">' in r.text, path
     assert c.get("/app/").status_code == 301
+
+
+def test_files_with_a_new_name_each_build_are_kept_by_the_browser(app):
+    """Everything was fetched again on every page: it made the portal feel slow. Pages and data are never kept."""
+    c = app.test_client()
+    script = re.search(r'src="(/assets/[^"]+)"', c.get("/login").text)[1]
+    assert "immutable" in c.get(script).headers["Cache-Control"] and "max-age" in c.get("/fonts/hanken-grotesk.woff2").headers["Cache-Control"]
+    for path in ("/login", "/api/me", "/assets/gone.js", "/welcome/assets/system.css"):
+        assert c.get(path).headers["Cache-Control"] == "no-store", path
+
+
+def test_a_file_with_no_course_code_asks_for_it_and_keeps_what_it_read(cse):
+    doc = F.make_docx(filled("", "Data Structures"))
+    r = open_tlep(cse, course="", file=(io.BytesIO(doc), "tlep.docx"))
+    assert r.status_code == 400 and r.json["need"] == "semester" and r.json["course_code"] == "" and r.json["course_title"] == "Data Structures"
+    assert "file is kept" in r.json["error"]
 
 
 def test_the_front_page_shows_before_the_login_only(app):
@@ -798,3 +818,42 @@ def test_loading_a_folder_of_tleps_guesses_nothing():
     code = lambda said: (L.programme(said, "", have) or {}).get("code")   # noqa: E731
     assert code("M.Sc. Physics") == "MSCPHY" and code("B.Sc") == "BSCCHE" and code("M.Sc.") is None and code("All programmes") is None and code("") is None
     assert not L.disagrees("22MSPH3H03", have[2], 3) and L.disagrees("22MSPH3H03", have[2], 1) and L.disagrees("22BSPH3C03", have[2], 3)
+
+
+# ---- online: the connection to Postgres is kept open between requests
+def test_a_connection_is_used_again_never_shared_and_a_dead_one_is_replaced(monkeypatch):
+    from tlep import db
+
+    class Fake:
+        def __init__(self, url): self.works, self.half, self.closed = True, False, False
+        def usable(self): return self.works
+        def idle(self): return not self.half
+        def close(self): self.closed = True
+    monkeypatch.setattr(db, "Postgres", Fake)
+    kept = db.Kept()
+    a, b = kept.take("x"), kept.take("x")
+    assert a is not b                          # two requests at once
+    kept.give(a)
+    assert kept.take("x") is a                 # not opened again
+    kept.give(a)
+    a.works = False                            # Neon went to sleep
+    assert kept.take("x") not in (a, b)
+    b.half = True                              # a request that broke in the middle of its writes
+    kept.give(b)
+    assert b.closed and not kept.free
+    many = [Fake("x") for _ in range(9)]
+    for c in many:
+        kept.give(c)
+    assert len(kept.free) == kept.MOST and sum(c.closed for c in many) == 9 - kept.MOST
+
+
+@pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="needs a throwaway Postgres")
+def test_postgres_is_opened_once_and_again_after_it_closed(app, office):
+    c, kept = office, app.extensions["kept"]
+    pid = lambda: kept.free[-1].execute("SELECT pg_backend_pid() n").fetchone()["n"]
+    first = pid()
+    for _ in range(5):
+        assert c.get("/api/office/home").status_code == 200
+    assert len(kept.free) == 1 and pid() == first
+    sql(app, "SELECT pg_terminate_backend(?)", first)
+    assert c.get("/api/office/home").status_code == 200 and pid() != first

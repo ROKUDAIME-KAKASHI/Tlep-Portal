@@ -78,6 +78,14 @@ Asked: a login page that is not static, then the whole UI again. Only the screen
 - It says 53 points (29 + 24) and 12 parts of the form. If the checklist or the form changes, change these words too.
 - Test: `test_the_front_page_shows_before_the_login_only`. All 66 tests pass.
 
+## Faster pages, schools by campus, upload check (31 December 2026, not committed yet)
+- Slowness: each full page load was held 0.7 s by the loading screen (`App.tsx`), and the font, pictures and script were asked for again each time. The loading screen now comes only after 0.4 s of waiting; `/assets/*` is kept for a year (its names change with each build), fonts and pictures for a day (`tlep/__init__.py`). Pages and data are never kept. Full load 0.9 s before, 0.1 to 0.2 s after, on this computer.
+- Online: `tlep/db.py` opened a new connection to Neon for every request. Now up to 4 are kept open for each server (`Kept`), each with one request at a time; one that Neon closed is noticed and replaced. All tests also pass on a local Postgres. With a database 4 ms away: `/api/me` 44 to 16 ms, Office home 80 to 45 ms. Not measured on the live site.
+- To check online: Neon's region should be Singapore (`aws-ap-southeast-1`), because Vercel runs in Singapore (`sin1`). In another region every click stays slow whatever the code does.
+- Office lists (TLEPs, Course lists, Logins) are headed "Schools": buttons All campuses, Bangalore, Kochi, then the faculties (Bangalore) or schools (Kochi). No numbers on the buttons or headings. `components/DepartmentGroups.tsx`; the address keeps `?campus=&faculty=&school=`.
+- A file with no course code: the semester, code and title boxes open by themselves and the file is kept (`ASK_COURSE` in `tlep/dept.py`).
+- Uploads tried on a trial copy with 12 real files (Word, PDF, Excel): 11 read, the old .doc refused with what to do. Submit, Office checklist, Word download and phone also tried.
+
 ## Still open
 - 10 of the 294 files are refused: scans, with no text in them.
 - ERP PDFs with "Assessment Method | No Of Activity | For CA | Marks Each": these assessments are not read (marks = number x marks each).

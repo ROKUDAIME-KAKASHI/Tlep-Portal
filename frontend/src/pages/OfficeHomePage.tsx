@@ -10,7 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
 import { type StatusCounts } from "@/components/ui/status-legend";
-import { DepartmentFilter, DepartmentRows, useDepartmentGroups } from "@/components/DepartmentGroups";
+import { BANGALORE, DepartmentFilter, DepartmentRows, groupOf, KOCHI, placeOf, useDepartmentGroups, type Dept } from "@/components/DepartmentGroups";
 
 interface OfficeHome {
   n: StatusCounts & { percent: number; done: number; filled: number };
@@ -33,8 +33,9 @@ export default function OfficeHomePage() {
 
   if (!data) return <PageSkeleton kind="office" label="Loading Office dashboard…" />;
 
-  const byFaculty = [...new Set(data.table.map((r) => (r.dept.campus === "Kochi Campus" ? "Kochi Campus" : r.dept.faculty || "Other departments")))].map((name) => {
-    const mine = data.table.filter((r) => (r.dept.campus === "Kochi Campus" ? "Kochi Campus" : r.dept.faculty || "Other departments") === name);
+  const tile = (d: Dept) => placeOf(d) === KOCHI ? "Kochi Campus" : groupOf(d);
+  const byFaculty = [...new Set(data.table.map((r) => tile(r.dept)))].map((name) => {
+    const mine = data.table.filter((r) => tile(r.dept) === name);
     const all = mine.reduce((a, r) => a + r.n.all, 0), filled = mine.reduce((a, r) => a + r.n.filled, 0);
     return { name, all, done: all ? Math.round(filled / all) : 0, begun: mine.filter((r) => r.n.all > r.n.new).length, of: mine.length };
   }).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
@@ -78,7 +79,7 @@ export default function OfficeHomePage() {
       <StatusRail counts={data.n} active={filter} onSelect={(k) => setFilter(k as FilterKey)}>
         {filter === "all"
           ? <><b className="text-slate-900 tabular-nums">{data.n.percent}% approved</b> of {data.n.all} TLEPs. Press a status to see only its departments.</>
-          : <>The list of departments shows only those with “{FILTER_NAME[filter]}”. <button type="button" onClick={() => setFilter("all")} className="font-semibold text-[#1d56c4] underline">Show all</button></>}
+          : <>The list of schools shows only the departments with “{FILTER_NAME[filter]}”. <button type="button" onClick={() => setFilter("all")} className="font-semibold text-[#1d56c4] underline">Show all</button></>}
       </StatusRail>
 
       <SpotlightCard>
@@ -86,7 +87,7 @@ export default function OfficeHomePage() {
         <ul className="grid gap-x-6 gap-y-1 px-2 pb-3 sm:grid-cols-2 sm:px-3 lg:grid-cols-3">
           {byFaculty.map((f) => (
             <li key={f.name}>
-              <button type="button" onClick={() => { groups.choose(f.name); document.getElementById("departments")?.scrollIntoView({ behavior: "smooth" }); }} className="grid w-full gap-1.5 rounded-xl p-2 text-left transition-colors hover:bg-[#f3f8ff] focus-visible:outline-2 focus-visible:outline-[#2563eb]">
+              <button type="button" onClick={() => { if (f.name === "Kochi Campus") groups.choose(KOCHI); else groups.choose(BANGALORE, f.name); document.getElementById("departments")?.scrollIntoView({ behavior: "smooth" }); }} className="grid w-full gap-1.5 rounded-xl p-2 text-left transition-colors hover:bg-[#f3f8ff] focus-visible:outline-2 focus-visible:outline-[#2563eb]">
                 <span className="flex items-end justify-between gap-3 text-sm font-semibold leading-snug text-[#0f2350]"><span>{f.name.replace(/^Faculty of /, "")}</span><span className="tabular-nums">{f.done}%</span></span>
                 <ProgressBar value={f.done} />
                 <span className="text-[13px] text-slate-600">{f.begun} of {f.of} departments have begun</span>
@@ -97,7 +98,7 @@ export default function OfficeHomePage() {
       </SpotlightCard>
 
       <SpotlightCard id="departments" className="scroll-mt-20 overflow-hidden">
-        <PanelHead title="Departments" note={groups.shown.length === data.table.length ? `All ${data.table.length}` : `${groups.shown.length} of ${data.table.length}`}>
+        <PanelHead title="Schools">
           {filter !== "all" && <Button variant="ghost" size="sm" onClick={() => setFilter("all")}>{FILTER_NAME[filter]} <X className="h-4 w-4" /></Button>}
         </PanelHead>
         <DepartmentFilter g={groups} />

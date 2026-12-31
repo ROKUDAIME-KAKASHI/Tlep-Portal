@@ -135,6 +135,7 @@ def programme(code):
 
 
 ASK_SEMESTER = "The file does not say which semester this course is in, and the course is not in the list. Please choose the semester."
+ASK_COURSE = "The file does not show a clear course code. Type the semester, code and title below, then press Open the TLEP again. Your file is kept."
 
 
 def _detect_semester(read, p):
@@ -171,7 +172,8 @@ def _open(dept, programmes, was):
         code = C.code(pre_read["course"]["course_code"])
         title = C.title(pre_read["course"]["course_title"]) or code
         if not code or len(code) > 25 or " " in pre_read["course"]["course_code"].strip():
-            return None, "No clean course code was found in that file. Please choose or enter the course below, then re-select the file."
+            was.update(course_code="", course_title="" if len(title) > 120 or title == code else title)
+            return None, ASK_COURSE
         listed_match = one("SELECT * FROM courses WHERE dept=? AND programme=? AND code=?", dept["code"], p["code"], code)
         semester = listed_match["semester"] if listed_match else _detect_semester(pre_read, p)
         if not semester:

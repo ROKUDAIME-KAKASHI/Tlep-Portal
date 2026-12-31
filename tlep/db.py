@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -70,8 +71,47 @@ class Postgres:
         except self.errors.UniqueViolation as e:
             raise Taken from e
 
+    def usable(self):
+        """Still open at the other end? Neon closes them when it sleeps. One short trip, where a new connection takes many."""
+        try:
+            self.c.execute("SELECT 1")
+            return True
+        except self.errors.Error:
+            self.c.close()
+            return False
+
+    def idle(self):
+        """Nothing half done, so the next request may have it."""
+        return not self.c.closed and self.c.info.transaction_status == 0
+
     def close(self):
         self.c.close()
+
+
+class Kept:
+    """Postgres connections kept open from one request to the next. Opening one for every request made each click slow online.
+    Each is with a single request at a time, and is tried before it is used again."""
+    MOST = 4
+
+    def __init__(self):
+        self.free, self.lock = [], threading.Lock()
+
+    def take(self, url):
+        while True:
+            with self.lock:
+                c = self.free.pop() if self.free else None
+            if c is None:
+                return Postgres(url)
+            if c.usable():
+                return c
+
+    def give(self, c):
+        if c.idle():
+            with self.lock:
+                if len(self.free) < self.MOST:
+                    self.free.append(c)
+                    return
+        c.close()
 
 
 def is_postgres(target):
@@ -89,7 +129,8 @@ def connect(path):
 
 def db():
     if "db" not in g:
-        g.db = connect(current_app.config["DATABASE"])
+        kept = current_app.extensions.get("kept")
+        g.db = kept.take(current_app.config["DATABASE"]) if kept else connect(current_app.config["DATABASE"])
     return g.db
 
 
@@ -214,14 +255,18 @@ def init_app(app):
     @app.teardown_appcontext
     def close(_):
         if "db" in g:
-            g.pop("db").close()
+            c, kept = g.pop("db"), app.extensions.get("kept")
+            kept.give(c) if kept else c.close()
 
     c = connect(app.config["DATABASE"])
     if is_postgres(app.config["DATABASE"]):
+        kept = app.extensions["kept"] = Kept()
         try:
             _prepare_postgres(c, app, structure)
-        finally:
+        except BaseException:
             c.close()
+            raise
+        kept.give(c)                           # the first request has it
         return
     c.executescript(SCHEMA)
     if "seen_at" not in {r["name"] for r in c.execute("PRAGMA table_info(tleps)")}:       # when the Office first opened this submission
