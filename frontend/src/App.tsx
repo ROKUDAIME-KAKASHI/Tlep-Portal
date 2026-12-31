@@ -15,6 +15,7 @@ import OfficeHomePage from "@/pages/OfficeHomePage";
 import OfficeDeptPage from "@/pages/OfficeDeptPage";
 import OfficeTlepPage from "@/pages/OfficeTlepPage";
 import OfficeCoursesPage from "@/pages/OfficeCoursesPage";
+import OfficePendingPage from "@/pages/OfficePendingPage";
 import OfficeLoginsPage from "@/pages/OfficeLoginsPage";
 import ReportPage from "@/pages/ReportPage";
 
@@ -111,6 +112,7 @@ export default function App() {
           {/* a shared report: opens for anyone, with nothing of the portal around it */}
           <Route path="/office/shared/:token" element={<PublicPage><ReportPage from="shared" /></PublicPage>} />
           <Route path="/office/courses" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeCoursesPage /></AppShell>} />
+          <Route path="/office/pending" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficePendingPage /></AppShell>} />
           <Route path="/office/logins" element={!user ? <Navigate to="/login" replace /> : user.must_change ? <Navigate to="/password" replace /> : user.role !== "office" ? <Navigate to="/department" replace /> : <AppShell><OfficeLoginsPage /></AppShell>} />
 
           <Route path="*" element={<Navigate to={homePath} replace />} />

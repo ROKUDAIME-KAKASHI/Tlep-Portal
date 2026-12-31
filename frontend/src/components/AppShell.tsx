@@ -1,7 +1,7 @@
 import * as React from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { canGo } from "@/lib/trail";
-import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, LogOut, Users, Workflow } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, ListChecks, LogOut, Users, Workflow } from "lucide-react";
 import { api, clearTabToken, SIGNED_OUT, type Term, type User } from "@/lib/api";
 import { type ToastItem } from "@/components/ui/toast";
 
@@ -114,10 +114,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const links: { to: string; label: string; icon: typeof Inbox; badge?: number }[] = user?.role === "office"
+  const links: { to: string; label: string; short?: string; icon: typeof Inbox; badge?: number }[] = user?.role === "office"
     ? [
         { to: "/office", label: "TLEPs", icon: Inbox, badge: waiting },
-        { to: "/office/courses", label: "Course lists", icon: BookOpen },
+        { to: "/office/pending", label: "Pending", icon: ListChecks },
+        { to: "/office/courses", label: "Course lists", short: "Courses", icon: BookOpen },
         { to: "/office/logins", label: "Logins", icon: Users },
         { to: "/password", label: "Password", icon: KeyRound },
       ]
@@ -174,9 +175,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* phone: the same menu at the thumb */}
       {menu && (
-        <nav aria-label="Menu" className="dock fixed inset-x-0 bottom-0 z-40 flex h-[66px] items-stretch gap-1 border-t border-[#d3e2fa] bg-white px-2 py-1.5 lg:hidden">
+        <nav aria-label="Menu" className="dock fixed inset-x-0 bottom-0 z-40 flex h-[66px] items-stretch gap-0.5 border-t border-[#d3e2fa] bg-white px-1 py-1.5 lg:hidden">
           {links.map((l) => <MenuLink key={l.to} {...l} phone />)}
-          <a href="/workflow.html" className={`${ITEM} flex-1 text-slate-600`}><Workflow className="h-5 w-5" /> Workflow</a>
+          <a href="/workflow.html" className={`${ITEM} flex-1 text-slate-600 max-[360px]:px-0 max-[360px]:text-[10px]`}><Workflow className="h-5 w-5" /> Workflow</a>
         </nav>
       )}
     </div>
@@ -186,12 +187,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 const ITEM = "relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current";
 
 /** /office is on for a department and a TLEP too, but not for the course lists and the logins. */
-function MenuLink({ to, label, icon: Icon, badge, phone = false }: { to: string; label: string; icon: typeof Inbox; badge?: number; phone?: boolean }) {
+function MenuLink({ to, label, short, icon: Icon, badge, phone = false }: { to: string; label: string; short?: string; icon: typeof Inbox; badge?: number; phone?: boolean }) {
   const at = useLocation().pathname, office = to === "/office";
   return (
-    <NavLink to={to} end={office} className={({ isActive: same }) => { const isActive = same || (office && at.startsWith("/office/department")); return `${ITEM} ${phone ? "flex-1" : ""} ${
+    <NavLink to={to} end={office} className={({ isActive: same }) => { const isActive = same || (office && at.startsWith("/office/department")); return `${ITEM} ${phone ? "flex-1 max-[360px]:px-0 max-[360px]:text-[10px]" : ""} ${
       isActive ? (phone ? "bg-[#e8f0fe] text-[#12408f]" : "bg-white text-[#12408f]") : phone ? "text-slate-600" : "text-blue-100 hover:bg-white/12 hover:text-white"}`; }}>
-      <Icon className="h-5 w-5" /> {label}
+      <Icon className="h-5 w-5" /> {(phone && short) || label}
       {!!badge && <span className="absolute left-[calc(50%+6px)] top-1 min-w-[18px] rounded-full bg-[#c93535] px-1 text-center text-[11px] font-bold leading-[18px] text-white tabular-nums">{badge}</span>}
     </NavLink>
   );

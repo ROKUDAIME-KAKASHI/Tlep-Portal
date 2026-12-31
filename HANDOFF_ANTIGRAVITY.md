@@ -112,6 +112,16 @@ Asked: a login page that is not static, then the whole UI again. Only the screen
 - Server: `POST /api/office/logins/many` with `{depts, used}`, `set_logins` in `auth.py`: all are saved, or none.
 - Test: `test_the_office_makes_passwords_for_many_departments`.
 
+## Tracking: course counts, last date, pending list, Excel (31 December 2026, committed to local main, not pushed)
+- Department's first page: "How many courses do you have this semester?", a box for each programme and even semester running now (0: none). A step in "What to do next".
+- Office menu: "Pending". The last date (each department sees it with the days left; uploading is not stopped after it), what is still to submit by
+  department, programme and semester, and "Download Excel" (sheets: Departments, Still to come, TLEPs).
+- How many are expected: what the department typed; else what the course list has; never fewer than the TLEPs there are. "Submitted" is submitted or approved.
+- TLEPs of odd semesters are not counted there (the page says how many). They stay in the other pages and totals as before. No mail is sent.
+- Server: `tlep/track.py`, the new table `expected` (made by itself at the next start, on Neon too), the last date in `meta`. Screens: `components/Tracking.tsx`, `pages/OfficePendingPage.tsx`.
+- Not done: reminders by mail; `tools/copy_to_neon.py` does not copy the counts.
+- Tests: `test_course_counts_and_what_is_still_to_come`, `test_the_status_excel`, `test_the_last_date`.
+
 ## Still open
 - 10 of the 294 files are refused: scans, with no text in them.
 - ERP PDFs with "Assessment Method | No Of Activity | For CA | Marks Each": these assessments are not read (marks = number x marks each).

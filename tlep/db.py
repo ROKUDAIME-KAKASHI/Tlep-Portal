@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS shares (token TEXT PRIMARY KEY, kind TEXT NOT NULL, r
   UNIQUE (kind, ref));
 CREATE TABLE IF NOT EXISTS log (at TEXT NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, about TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS wrong (key TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS expected (year TEXT NOT NULL, dept TEXT NOT NULL, programme TEXT NOT NULL, semester INTEGER NOT NULL,
+  n INTEGER NOT NULL, at TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (year, dept, programme, semester));
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 STRUCTURE = Path(__file__).parent / "data" / "structure.json"

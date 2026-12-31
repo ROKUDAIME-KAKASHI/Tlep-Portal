@@ -9,6 +9,7 @@ from flask import Blueprint, current_app, get_flashed_messages, jsonify, redirec
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import STATES, TERM
+from . import track as T
 from . import auth as A
 from . import courses as C
 from . import dept as D
@@ -202,7 +203,8 @@ def dept_home():
         for r in s["rows"]]} for s in p["sems"]] for p in programmes}
     mine = sorted((r for p in programmes for s in p["sems"] for r in s["rows"] if r["state"] != "new"),
                   key=lambda r: r["updated_at"], reverse=True)
-    return jsonify(ok=True, dept=dept, programmes=programmes, choices=choices,
+    return jsonify(ok=True, dept=dept, programmes=programmes, choices=choices, last_date=T.last_date(),
+                   track=T.of({dept["code"]: programmes}, dept["code"])[dept["code"]],
                    n=C.count(r for p in programmes for s in p["sems"] for r in s["rows"]),
                    doing=sorted((r for r in mine if r["state"] in ("returned", "draft")), key=lambda r: r["state"] != "returned")[:6],
                    away=[r for r in mine if r["state"] == "submitted"][:6])
@@ -216,6 +218,18 @@ def dept_contacts():
     if wrong:
         return _err(wrong, 400)
     return jsonify(ok=True, dept=D.department())
+
+
+@bp.post("/api/dept/expected")
+@_need("department")
+def dept_expected():
+    """Body {items: [{programme, semester, n}]}: how many courses there are this term. n null: not known."""
+    body = request.get_json(silent=True)
+    wrong = T.save_expected(A.me()["dept"], body.get("items") if isinstance(body, dict) else None, A.me()["name"])
+    if wrong:
+        return _err(wrong, 400)
+    log(A.me()["username"], "course counts saved", A.me()["dept"])
+    return jsonify(ok=True)
 
 
 @bp.post("/api/dept/programmes/read")
@@ -559,6 +573,32 @@ def office_logins_make():
              "password": A.set_login(d["code"].lower(), "department", d["code"], d["name"])} for d in found]
     log(A.me()["username"], "logins made", ", ".join(m["dept"]["code"] for m in made))
     return jsonify(ok=True, made=made)
+
+
+@bp.get("/api/office/pending")
+@_need("office")
+def office_pending():
+    table, total, odd, _ = T.everyone()
+    return jsonify(ok=True, table=table, total=total, odd=odd, last_date=T.last_date())
+
+
+@bp.get("/api/office/pending.xlsx")
+@_need("office")
+def office_pending_file():
+    return send_file(T.workbook(), as_attachment=True, download_name=f"TLEP status {TERM['year']} even.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@bp.post("/api/office/last-date")
+@_need("office")
+def office_last_date():
+    body = request.get_json(silent=True)
+    text = body.get("date") if isinstance(body, dict) else None
+    wrong = "Choose a date." if text is None else T.set_last_date(text)
+    if wrong:
+        return _err(wrong, 400)
+    log(A.me()["username"], "last date", text or "taken away")
+    return jsonify(ok=True, last_date=T.last_date())
 
 
 @bp.post("/api/office/logins/many")

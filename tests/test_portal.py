@@ -951,6 +951,71 @@ def test_the_office_makes_passwords_for_many_departments(app, office):
     assert app.test_client().post("/api/office/logins/many", json={"depts": ["CSE"]}).status_code == 401
 
 
+def test_course_counts_and_what_is_still_to_come(app, cse, office):
+    track = lambda: cse.get("/api/dept/home").json["track"]
+    line = lambda p, s: next(x for x in track()["lines"] if (x["programme"], x["semester"]) == (p, s))
+    t = track()
+    assert [(x["programme"], x["semester"]) for x in t["lines"]] == [("BT", 2), ("BT", 4), ("BT", 6), ("BT", 8), ("MT", 2), ("MT", 4)]
+    assert line("BT", 2)["expected"] == 1 and line("BT", 4)["expected"] is None and t["status"] == "counts"     # the course list has one
+    save = lambda *items: cse.post("/api/dept/expected", json={"items": [dict(zip(("programme", "semester", "n"), i)) for i in items]})
+    assert save(("BT", 2, 3), ("BT", 4, 0), ("BT", 6, 0), ("BT", 8, 0), ("MT", 2, 0), ("MT", 4, 0)).status_code == 200
+    key = submitted(cse, app)
+    t = track()
+    assert (t["expected"], t["sent"], t["pending"], t["status"]) == (3, 1, 2, "pending")
+    total = office.get("/api/office/pending").json["total"]
+    assert (total["expected"], total["sent"], total["pending"], total["by"]["pending"]) == (3, 1, 2, 1)
+    for bad in (("BT", 2, -1), ("BT", 2, 301), ("BT", 2, "3"), ("BT", 2, True), ("BT", 3, 1), ("BCOM", 2, 1)):
+        assert save(("BT", 2, 9), bad).status_code == 400, bad
+    assert line("BT", 2)["said"] == 3                                      # one wrong: none is saved
+    assert cse.post("/api/dept/expected", json=[]).status_code == 400
+    save(("BT", 2, 0))
+    assert line("BT", 2)["expected"] == 1 and track()["status"] == "done"   # never fewer than the TLEPs there are
+    save(("BT", 2, None))
+    assert line("BT", 2)["said"] is None and line("BT", 2)["expected"] == 1
+
+    sql_run(app, "INSERT INTO tleps (year, dept, programme, programme_name, semester, course_code, course_title, data, todo, updated_at, updated_by)"
+                 " SELECT year, dept, programme, programme_name, 3, 'CSE301', '=1+1', data, todo, updated_at, updated_by FROM tleps WHERE id=?", key)
+    r = office.get("/api/office/pending").json
+    row = {x["dept"]["code"]: x for x in r["table"]}
+    assert r["odd"] == 1 and row["CSE"]["opened"] == 1 and row["COM"]["status"] == "counts"
+    assert r["total"]["departments"] == 2 and r["total"]["by"] == {"none": 0, "counts": 1, "pending": 0, "done": 1}
+    assert cse.get("/api/office/pending").status_code == 403 and cse.get("/api/office/pending.xlsx").status_code == 403
+
+
+def sql_run(app, query, *args):
+    from tlep import db
+    with app.app_context():
+        db.run(query, *args)
+
+
+def test_the_status_excel(app, cse, office):
+    from openpyxl import load_workbook
+    submitted(cse, app)
+    sql_run(app, "UPDATE tleps SET course_title='=1+1'")
+    r = office.get("/api/office/pending.xlsx")
+    assert r.status_code == 200
+    wb = load_workbook(io.BytesIO(r.data))
+    assert wb.sheetnames == ["Departments", "Still to come", "TLEPs"]
+    names = [x[0].value for x in wb["Departments"].iter_rows(min_row=2)]
+    assert "Computer Science" in names and names[-1] == "Total"
+    assert wb["TLEPs"]["G2"].value == "=1+1" and wb["TLEPs"]["G2"].data_type == "s"      # words, not a formula
+    assert {x[4].value for x in wb["Still to come"].iter_rows(min_row=2)} >= {"BT", "MT", "BCOM"}
+
+
+def test_the_last_date(app, cse, office):
+    from datetime import date, timedelta
+    put = lambda d: office.post("/api/office/last-date", json={"date": d})
+    assert cse.get("/api/dept/home").json["last_date"] is None
+    day = date.today() + timedelta(days=10)
+    assert put(day.isoformat()).status_code == 200
+    seen = cse.get("/api/dept/home").json["last_date"]
+    assert seen["date"] == day.isoformat() and seen["days"] in (9, 10, 11)
+    for bad in ("tomorrow", "1999-01-01", 5, None):
+        assert put(bad).status_code == 400, bad
+    assert cse.post("/api/office/last-date", json={"date": ""}).status_code == 403
+    assert put("").json["last_date"] is None
+
+
 def test_dual_role_cookies_and_per_tab_tokens(app):
     """Option 1: Office and Department cookies coexist in one browser without overwriting each other.
     Option 2: Per-tab Bearer tokens keep two different departments + Office isolated simultaneously."""

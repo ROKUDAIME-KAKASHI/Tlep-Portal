@@ -11,6 +11,7 @@ import { Notice, PageHead, PanelHead, StatusRail } from "@/components/ui/page";
 import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-progress";
 import { StatusPill } from "@/components/ui/status-pill";
 import { DoneBar, StepGuide, type Done } from "@/components/Guide";
+import { CourseCounts, LastDateNotice, type LastDate, type Track } from "@/components/Tracking";
 import { AddProgrammes } from "@/components/AddProgrammes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -24,6 +25,8 @@ interface DeptHome {
   n: Prog["n"];
   doing: CourseCard[];
   away: CourseCard[];
+  track: Track;
+  last_date: LastDate | null;
 }
 
 export default function DeptHomePage() {
@@ -115,6 +118,7 @@ export default function DeptHomePage() {
   const steps = [
     { title: "Add programmes", text: data.programmes.length ? `${data.programmes.length} in the portal` : "Upload or paste the names", done: data.programmes.length > 0, href: "#programmes" },
     { title: "Add two emails", text: "SPOC and HoD, for the Office's reply", done: !!data.dept.spoc && !!data.dept.hod, href: "#emails" },
+    { title: "Say how many courses", text: data.track.asked ? `${data.track.given} of ${data.track.asked} semesters given` : "After the programmes", done: data.track.asked > 0 && data.track.given === data.track.asked, href: "#counts" },
     { title: "Fill a TLEP", text: "Upload a file or choose a course", done: data.n.draft + data.n.returned > 0 || sentAny, href: "#fill" },
     { title: "Submit it", text: "Open the TLEP and press Submit", done: sentAny },
   ];
@@ -163,6 +167,8 @@ export default function DeptHomePage() {
     <div className="grid grid-cols-1 gap-6">
       {busy && file && <LoadingScreen over text="Reading your document…" note="The boxes are being filled from it. Please keep this page open." />}
       <PageHead title={data.dept.name}>Teaching Learning Evaluation Plans, {term.year}, {term.name}</PageHead>
+
+      {data.last_date && <LastDateNotice last={data.last_date} track={data.track} />}
 
       {data.n.returned > 0 && (
         <Notice tone="bad" action={sentBack && (
@@ -254,6 +260,8 @@ export default function DeptHomePage() {
 
         </div>}
       </div>
+
+      {data.track.asked > 0 && <CourseCounts track={data.track} onSaved={load} />}
 
       {tleps.length > 0 && (
         <SpotlightCard>
