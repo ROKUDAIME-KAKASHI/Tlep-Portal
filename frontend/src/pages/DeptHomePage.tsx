@@ -12,6 +12,7 @@ import { ProgressBar, ScoreBar, type Score } from "@/components/ui/animated-prog
 import { StatusPill } from "@/components/ui/status-pill";
 import { DoneBar, StepGuide, type Done } from "@/components/Guide";
 import { CourseCounts, LastDateNotice, type LastDate, type Track } from "@/components/Tracking";
+import { ManyFiles } from "@/components/ManyFiles";
 import { AddProgrammes } from "@/components/AddProgrammes";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -40,6 +41,7 @@ export default function DeptHomePage() {
   const [cCode, setCCode] = React.useState("");
   const [cTitle, setCTitle] = React.useState("");
   const [file, setFile] = React.useState<File | null>(null);
+  const [many, setMany] = React.useState<File[]>([]);        // more than one file: read one after another
   const [drag, setDrag] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [find, setFind] = React.useState("");
@@ -67,6 +69,18 @@ export default function DeptHomePage() {
     (p) => !find.trim() || `${p.code} ${p.name}`.toLowerCase().includes(find.toLowerCase())
   );
 
+  function choose(list?: FileList | null) {
+    const got = [...(list || [])];
+    if (got.length > 1) { setMany(got); setFile(null); } else if (got.length) { setMany([]); setFile(got[0]); }
+  }
+
+  /** Only what the file does not say is asked. */
+  function ask(d: Record<string, unknown>) {
+    setCourse("other");
+    setCCode(String(d.course_code || ""));
+    setCTitle(String(d.course_title || ""));
+  }
+
   async function onOpen(e: React.FormEvent) {
     e.preventDefault();
     if (!prog) { toast("Choose the programme first.", "error"); return; }
@@ -82,11 +96,7 @@ export default function DeptHomePage() {
       const r = await api<{ id: number; messages: Message[] }>("/api/dept/open", { form: fd });
       nav(`/department/tlep/${r.id}`, { state: { messages: r.messages } });
     } catch (ex) {
-      if (ex instanceof ApiError && ex.data.need === "semester") {      // the file is kept; only what it does not say is asked
-        setCourse("other");
-        setCCode(String(ex.data.course_code || ""));
-        setCTitle(String(ex.data.course_title || ""));
-      }
+      if (ex instanceof ApiError && ex.data.need === "semester") ask(ex.data);      // the file is kept
       toast(ex instanceof ApiError ? ex.message : "Could not open TLEP.", "error");
     } finally {
       setBusy(false);
@@ -183,7 +193,7 @@ export default function DeptHomePage() {
 
       <div className={`grid grid-cols-1 items-start gap-6 ${setup ? "xl:grid-cols-[minmax(0,1fr)_336px]" : ""}`}>
         <SpotlightCard id="fill" className="scroll-mt-20 overflow-hidden">
-          <PanelHead title="Fill a TLEP" note="Choose the programme, then drop your file or choose the course." />
+          <PanelHead title="Fill a TLEP" note="Choose the programme, then drop one file or many, or choose the course." />
           <form onSubmit={onOpen} className="grid gap-4 px-4 pb-5 sm:px-5">
             <label className="grid gap-1.5 text-[13px] font-semibold text-slate-700">
               Programme
@@ -198,20 +208,23 @@ export default function DeptHomePage() {
             <label
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
               onDragLeave={() => setDrag(false)}
-              onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f) setFile(f); }}
+              onDrop={(e) => { e.preventDefault(); setDrag(false); choose(e.dataTransfer.files); }}
               className={`flex min-w-0 cursor-pointer items-center gap-4 rounded-2xl p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#2563eb] sm:p-7 ${
                 file ? "border border-emerald-300 bg-emerald-50 text-emerald-950" : `blue-paper text-white ${drag ? "outline-3 -outline-offset-8 outline-dashed outline-white" : "outline-1 -outline-offset-8 outline-dashed outline-white/50 hover:outline-white"}`
               }`}
             >
               <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white ${file ? "text-[#0a7d4b]" : "text-[#1d56c4]"}`}><FileUp className="h-6 w-6" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-bold leading-tight">{file ? file.name : drag ? "Drop it here" : "Drop your TLEP file"}</span>
-                <span className={`mt-0.5 block text-sm ${file ? "text-emerald-900" : "text-blue-100"}`}>{file ? "Ready. Press Open the TLEP and the form fills from it." : "Word, PDF or Excel. The form fills itself from it."}</span>
+                <span className="block truncate text-lg font-bold leading-tight">{file ? file.name : drag ? "Drop it here" : "Drop your TLEP files"}</span>
+                <span className={`mt-0.5 block text-sm ${file ? "text-emerald-900" : "text-blue-100"}`}>{file ? "Ready. Press Open the TLEP and the form fills from it." : "One or many. Word is the quickest; PDF and Excel work too."}</span>
               </span>
-              <input type="file" accept=".docx,.doc,.pdf,.xlsx,.xlsm" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              <input type="file" multiple accept=".docx,.doc,.pdf,.xlsx,.xlsm" className="sr-only" onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
             </label>
 
-            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            {many.length > 0 && <ManyFiles key={many.map((f) => f.name + f.size).join("|")} programme={prog} files={many} onClose={() => setMany([])} onDone={load}
+              onAlone={(f, d) => { setMany([]); setFile(f); if (d?.need) ask(d); }} />}
+
+            {!many.length && <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
               <label className="grid gap-1.5 text-[13px] font-semibold text-slate-700">
                 <span>{file ? "Course (optional, it is read from your file)" : "No file? Choose the course and type"}</span>
                 <Select value={course} onChange={(e) => setCourse(e.target.value)} disabled={!prog} required={!file}>
@@ -225,9 +238,9 @@ export default function DeptHomePage() {
                 </Select>
               </label>
               {course !== "other" && openButton}
-            </div>
+            </div>}
 
-          {course === "other" && (
+          {!many.length && course === "other" && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -250,7 +263,7 @@ export default function DeptHomePage() {
               </label>
             </motion.div>
           )}
-            {course === "other" && openButton}
+            {!many.length && course === "other" && openButton}
           </form>
         </SpotlightCard>
 

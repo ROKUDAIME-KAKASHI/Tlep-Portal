@@ -1016,6 +1016,68 @@ def test_the_last_date(app, cse, office):
     assert put("").json["last_date"] is None
 
 
+def test_the_uploaded_file_is_kept_as_it_came(app, cse, office, monkeypatch):
+    raw = F.make_docx(filled())
+    up = lambda url, body=raw, name="My plan (final).docx", **more: cse.post(url, data={"file": (io.BytesIO(body), name), **more}, content_type="multipart/form-data")
+    key = up("/api/dept/open", programme="BT", course="CSE201").json["id"]
+    kept = cse.get(f"/api/dept/tlep/{key}").json["files"]
+    assert [f["name"] for f in kept] == ["My plan (final).docx"] and kept[0]["size"] == len(raw)
+    for c, base in ((cse, f"/api/dept/tlep/{key}"), (office, f"/api/office/department/CSE/tlep/{key}")):
+        r = c.get(f"{base}/file/{kept[0]['id']}")
+        assert r.data == raw and "attachment" in r.headers["Content-Disposition"] and r.mimetype == "application/octet-stream"
+    assert office.get(f"/api/office/department/CSE/tlep/{key}").json["files"] == kept
+    other = enter(app, "com", "department", "COM")
+    assert other.get(f"/api/dept/tlep/{key}/file/{kept[0]['id']}").status_code == 404
+    assert app.test_client().get(f"/api/dept/tlep/{key}/file/{kept[0]['id']}").status_code == 401
+
+    read = f"/api/dept/tlep/{key}/read"
+    assert len(up(read).json["files"]) == 1                                    # the same file again
+    wrong = F.make_docx(filled("CSE999"))
+    assert len(up(read, wrong).json["files"]) == 1 and len(up(read, wrong, keep="1").json["files"]) == 2   # another course's: only when it is said to be right
+    for i in range(3):
+        last = up(read, F.make_docx(filled(title=f"Data {i}")), f"..\\x/{i}.docx").json
+    assert [f["name"] for f in last["files"]] == ["2.docx", "1.docx", "0.docx"]
+
+    monkeypatch.setenv("FILES_MAX_MB", "0")                                    # no room: the TLEP is still made, and it is said
+    r = up("/api/dept/open", F.make_docx(filled("CSE801", "Project")), programme="BT", course="CSE801")
+    assert r.status_code == 200 and "could not be kept" in " ".join(m["text"] for m in r.json["messages"])
+    assert cse.get(f"/api/dept/tlep/{r.json['id']}").json["files"] == []
+    assert office.get("/api/office/pending").json["files"]["files"] == 3
+    assert cse.delete(f"/api/dept/tlep/{key}").status_code == 200
+    assert sql(app, "SELECT COUNT(*) n FROM files")[0]["n"] == 0
+
+
+def test_a_send_back_says_what_is_wrong_what_is_needed_and_ticks_off(app, cse, office):
+    assert all(it["need"] and it["at"] in dict(F.SECTIONS) for it in V.POINTS)
+    d = filled()
+    d["course"]["real_world"] = ""
+    r = cse.post("/api/dept/open", data={"programme": "BT", "course": "CSE201", "file": (io.BytesIO(F.make_docx(d)), "a.docx")}, content_type="multipart/form-data")
+    key = r.json["id"]
+    assert cse.get(f"/api/dept/tlep/{key}").json["fixes"] == []                 # nothing before it is sent back
+    rev = cse.get(f"/api/dept/tlep/{key}").json["rev"]
+    assert cse.post("/api/dept/contacts", json={"spoc": "s@example.edu", "hod": "h@example.edu"}).status_code == 200
+    r = cse.post(f"/api/dept/tlep/{key}/submit", json={"rev": rev})
+    assert r.status_code == 200, r.json
+    url = f"/api/office/department/CSE/tlep/{key}"
+    row = office.get(url).json
+    answers = {str(p["item_no"]): {"status": "yes", "note": ""} for p in row["points"]}
+    answers["24"] = {"status": "no", "note": "Nothing real here."}                # the computer can see this one
+    answers["16"] = {"status": "partially", "note": "Too short."}                 # filled, but the Office does not like it
+    answers["41"] = {"status": "no", "note": ""}                                  # only a person can say
+    body = {"rev": row["row"]["rev"], "what": "return", "answers": answers, "spoc": "s@example.edu", "hod": "h@example.edu"}
+    text = office.post(url + "/review", json=body).json["draft_letter"]
+    assert "Too short." in text and text.count("Needed: ") == 3
+    assert office.post(url + "/review", json={**body, "send": True, "text": text}).json["returned"]
+    t = cse.get(f"/api/dept/tlep/{key}").json
+    got = {f["no"]: f for f in t["fixes"]}
+    assert {n: f["state"] for n, f in got.items()} == {24: "open", 16: "eye", 41: "eye"} and not t["letter_edited"]
+    assert got[24]["at"] == "course" and got[24]["need"] and got[16]["wrong"] == "Too short."
+    data = t["row"]["data"]
+    data["course"]["real_world"] = "A survey of a real shop."
+    r = cse.post(f"/api/dept/tlep/{key}/save", json={"data": data, "rev": t["rev"]}).json
+    assert {f["no"]: f["state"] for f in r["fixes"]} == {24: "done", 16: "eye", 41: "eye"}
+
+
 def test_dual_role_cookies_and_per_tab_tokens(app):
     """Option 1: Office and Department cookies coexist in one browser without overwriting each other.
     Option 2: Per-tab Bearer tokens keep two different departments + Office isolated simultaneously."""

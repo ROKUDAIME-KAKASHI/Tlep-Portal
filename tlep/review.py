@@ -313,6 +313,29 @@ def score(statuses):
     return {**n, "met": met, "bad": bad, "left": n[""], "all": total, "percent": round(100 * met / total) if total else 0}
 
 
+def by_eye(row, answers):
+    """The points the Office marked not met though the computer finds them in order: only the Office can say they are corrected."""
+    found = review(tf.clean(row["data"]), {"code": row["course_code"], "semester": row["semester"]})
+    return [it["item_no"] for it in POINTS if (answers.get(str(it["item_no"])) or {}).get("status") in ("no", "partially")
+            and found.get(it["item_no"], (None,))[0] in MET]
+
+
+def fixes(row, found):
+    """What a TLEP sent back still needs, point by point: what is wrong, what is needed, and where. `state`: "done" once the
+    computer finds it in order in the form as it is now, "open", or "eye" when only the Office can tell."""
+    if not row["returned"] or row["sent_at"]:
+        return []
+    answers, eye, out = (row["review"] or {}).get("answers") or {}, row["returned"].get("eye") or [], []
+    for it in POINTS:
+        a, now = answers.get(str(it["item_no"])) or {}, found.get(it["item_no"], (None, "", ""))
+        if a.get("status") not in ("no", "partially"):
+            continue
+        state = "eye" if it["item_no"] in eye or not now[0] else "done" if now[0] in MET else "open"
+        out.append({"no": it["item_no"], "name": it["component"], "at": it["at"], "need": it["need"], "state": state,
+                    "wrong": (state == "open" and now[1]) or a.get("note") or ""})
+    return out
+
+
 def letter(row, answers, person=""):
     """The reasons in plain words, for the department; "" when no point is marked No or Partly."""
     parts = []
@@ -322,7 +345,7 @@ def letter(row, answers, person=""):
             a = answers.get(str(it["item_no"])) or {}
             if a.get("status") == status:
                 note = (a.get("note") or "").strip()
-                lines.append(f"{it['item_no']}. {it['component']}" + (f": {note}" if note else ""))
+                lines.append(f"{it['item_no']}. {it['component']}" + (f": {note}" if note else "") + f"\n   Needed: {it['need']}")
         if lines:
             parts.append(head + ":\n" + "\n".join(lines))
     if not parts:

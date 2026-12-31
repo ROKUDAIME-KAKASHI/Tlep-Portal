@@ -5,6 +5,7 @@ import re
 from flask import g, Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from . import STATES, TERM
+from . import files
 from . import courses as C
 from . import form as F
 from . import review as V
@@ -48,7 +49,7 @@ def _reply(row, dept, **more):
     data = F.clean(row["data"])
     found = V.review(data, {"code": row["course_code"], "semester": row["semester"]})
     points = [f"{it['component']}: {found[it['item_no']][1]}" for it in V.POINTS if found[it["item_no"]][0] in ("no", "partially")]
-    return {"ok": True, "rev": row["rev"], "points": points, "gaps": F.gaps(data), "checks": wrong_in(data, dept),
+    return {"ok": True, "rev": row["rev"], "points": points, "fixes": V.fixes(row, found), "gaps": F.gaps(data), "checks": wrong_in(data, dept),
             "saved": f"Last saved by {row['updated_by']}, {when(row['updated_at'])}.", **more}
 
 
@@ -71,7 +72,8 @@ def _read_upload():
     if not f or not f.filename:
         return None, [], "Choose a TLEP document first."
     try:
-        data, missing = F.read_document(f.read(), f.filename)
+        g.upload = (f.filename, f.read())     # to be kept with the TLEP
+        data, missing = F.read_document(g.upload[1], f.filename)
     except F.Unreadable as e:
         return None, [], str(e)
     optional = dict(F.SECTIONS)["wks"]        # only some programmes have it: not worth a warning
@@ -134,6 +136,7 @@ def programme(code):
     return render_template("dept/programme.html", dept=department(), p=p)
 
 
+NO_ROOM = "The form is filled, but the file itself could not be kept: there is no more room for files. Please keep your copy and tell the Office."
 ASK_SEMESTER = "The file does not say which semester this course is in, and the course is not in the list. Please choose the semester."
 ASK_COURSE = "The file does not show a clear course code. Type the semester, code and title below, then press Open the TLEP again. Your file is kept."
 
@@ -226,7 +229,10 @@ def _open(dept, programmes, was):
         flash("Filled from the document. Please read it through." + other
               + (f" Not found in it: {', '.join(missing)}." if missing else ""), "warning" if missing or other else "success")
     log(me()["username"], "TLEP added", f"{p['code']} {code}")
-    return one("SELECT id FROM tleps WHERE year=? AND dept=? AND programme=? AND course_code=?", TERM["year"], dept["code"], p["code"], code)["id"], ""
+    key = one("SELECT id FROM tleps WHERE year=? AND dept=? AND programme=? AND course_code=?", TERM["year"], dept["code"], p["code"], code)["id"]
+    if upload and not files.keep(key, *g.upload, me()["name"]):
+        flash(NO_ROOM, "warning")
+    return key, ""
 
 
 @bp.route("/tlep/<int:key>")
@@ -279,14 +285,19 @@ def save(key):
 @bp.post("/tlep/<int:key>/read")
 @needs("department")
 def read(key):
-    """Read a document for the form on the page. Saves nothing."""
+    """Read a document for the form on the page, and keep the file. The form is not saved here. One for another course is
+    kept only when the person says it is right (`keep`)."""
     row = course(me()["dept"], key)
+    if row["sent_at"]:
+        return _refuse("This TLEP is submitted, so it cannot be changed. Reload the page.", 409)
     data, missing, wrong = _read_upload()
     if wrong:
         return _refuse(wrong)
     theirs = C.code(data["course"]["course_code"])
-    return jsonify(ok=True, data=data, not_found=missing, warning=f"This document is for {theirs}, but this course is {row['course_code']}."
-                   if theirs and theirs != row["course_code"] else "")
+    warning = f"This document is for {theirs}, but this course is {row['course_code']}." if theirs and theirs != row["course_code"] else ""
+    kept = (not warning or typed("keep") == "1") and files.keep(key, *g.upload, me()["name"])
+    return jsonify(ok=True, data=data, not_found=missing, warning=warning, files=files.of(key),
+                   no_room="" if kept or warning and typed("keep") != "1" else NO_ROOM)
 
 
 @bp.route("/tlep/<int:key>/word")
@@ -338,6 +349,7 @@ def remove(key):
     row = course(me()["dept"], key)
     if run("DELETE FROM tleps WHERE id=? AND sent_at IS NULL", key):
         run("DELETE FROM shares WHERE kind='tlep' AND ref=?", str(key))
+        files.forget(key)
         log(me()["username"], "TLEP removed", f"{row['programme']} {row['course_code']}")
         flash(f"The TLEP of {row['course_code']} is removed.", "success")
     else:

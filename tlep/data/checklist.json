@@ -6,319 +6,425 @@
    "item_no": 1,
    "section": "Course Details",
    "component": "Name of Department / School",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The department's full name, as in the portal. If it is wrong, tell the Office."
   },
   {
    "item_no": 2,
    "section": "Course Details",
    "component": "Programme",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The full programme name, as in the approved list."
   },
   {
    "item_no": 3,
    "section": "Course Details",
    "component": "Semester",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The semester the course runs in, the same everywhere in the TLEP."
   },
   {
    "item_no": 4,
    "section": "Course Details",
    "component": "Faculty In-charge",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The name of the faculty member who teaches the course."
   },
   {
    "item_no": 5,
    "section": "Course Details",
    "component": "Course Code and Title",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The course code and title exactly as the BoS approved them."
   },
   {
    "item_no": 6,
    "section": "Course Details",
    "component": "Faculty Co-ordinator",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The name of the faculty co-ordinator."
   },
   {
    "item_no": 7,
    "section": "Course Details",
    "component": "Credit Value",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The credits the BoS approved for the course, as a number."
   },
   {
    "item_no": 8,
    "section": "Course Details",
    "component": "Year / Academic Year",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The academic year in which the course runs."
   },
   {
    "item_no": 9,
    "section": "Course Details",
    "component": "Total Notional Hours Available",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "Total notional hours: credits x 30. A 4-credit course has 120."
   },
   {
    "item_no": 10,
    "section": "Course Details",
    "component": "LTPE Distribution (L-T-P-E)",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "All four numbers, L-T-P-E (for example 3-0-2-0), and the contact hours."
   },
   {
    "item_no": 11,
    "section": "Course Details",
    "component": "Faculty Email ID",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The faculty member's official email address."
   },
   {
    "item_no": 12,
    "section": "POs",
    "component": "Program Outcomes",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "pos",
+   "need": "Every Programme Outcome with its number and full statement."
   },
   {
    "item_no": 13,
    "section": "WK",
    "component": "Knowledge and Attitude Profile (WK) — identifier and statement",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "wks",
+   "need": "Each WK with its number and statement. Leave it empty only if the programme does not use WK."
   },
   {
    "item_no": 14,
    "section": "PSO",
    "component": "Programme Specific Outcomes (PSOs) — number and statement",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "pos",
+   "need": "Every PSO with its number (PSO1, PSO2) and full statement."
   },
   {
    "item_no": 15,
    "section": "Los",
    "component": "Year-wise Learning Outcomes",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "los",
+   "need": "The learning outcomes of this year of study, each with its number and statement."
   },
   {
    "item_no": 16,
    "section": "Course Details",
    "component": "Course Description",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "A short paragraph on what the course covers."
   },
   {
    "item_no": 17,
    "section": "Course Details",
    "component": "Course Learning Objectives (CLOs) — objective statements",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "What the course sets out to teach, as clear objectives."
   },
   {
    "item_no": 18,
    "section": "COs",
    "component": "Course Outcomes (COs) — CO number and outcome statement",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "cos",
+   "need": "Every Course Outcome with its number and full statement."
   },
   {
    "item_no": 19,
    "section": "CO-PO Mapping",
    "component": "CO-PO-PSO Mapping",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "mapping",
+   "need": "A level (1, 2 or 3) for each CO against the POs and PSOs it supports. No CO left without one."
   },
   {
    "item_no": 20,
    "section": "Pedagogy, Skill and Dimension Mapping",
    "component": "Pedagogy, Skill, Learning Activity, Dimension & LO Mapping",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "activities",
+   "need": "For each row: CO, pedagogy, skill, learning activity, dimension and learning outcome."
   },
   {
    "item_no": 21,
    "section": "Session Plan",
    "component": "Session Plan",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "sessions",
+   "need": "For each session: module, topic, references, pedagogy, CO and mode of delivery. The course contents and books must be filled too."
   },
   {
    "item_no": 22,
    "section": "Assessment Strategy Design",
    "component": "Overall Assessment Distribution",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The CA and UE maximum marks, and the passing percentage."
   },
   {
    "item_no": 23,
    "section": "Assessment Strategy Design",
    "component": "Formative (Continuous) Assessment Components",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "assessments",
+   "need": "Every continuous assessment with its name and weightage."
   },
   {
    "item_no": 24,
    "section": "Assessment Strategy Design",
    "component": "Real-world Application assessment",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The task in which students use the course on a real problem."
   },
   {
    "item_no": 25,
    "section": "Assessment Strategy Design",
    "component": "Summative Assessment",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "UE maximum marks, UE passing marks and the question paper marks. For 100% CA, put 0 as the UE maximum."
   },
   {
    "item_no": 26,
    "section": "Assessment Strategy Design",
    "component": "BOS Approved Dimensions List",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "dimensions",
+   "need": "The list of assessment dimensions that your BoS approved."
   },
   {
    "item_no": 27,
    "section": "Assessment Strategy Design",
    "component": "Dimension Distribution across Components",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "assessments",
+   "need": "A dimension from the approved list for every assessment."
   },
   {
    "item_no": 28,
    "section": "Assessment Strategy Design",
    "component": "Assessment Calendar",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "assessments",
+   "need": "A date or a week for every assessment."
   },
   {
    "item_no": 29,
    "section": "Assessment Strategy Design",
    "component": "Course In-charge, Faculty In Charge, Coordinator",
-   "kind": "completeness"
+   "kind": "completeness",
+   "at": "course",
+   "need": "The names of the course in-charge, the faculty and the co-ordinator."
   },
   {
    "item_no": 30,
    "section": "Course Details",
    "component": "The L-T-P-E Structure is aligned to Credits",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "course",
+   "need": "L-T-P-E hours that give exactly the credits of the course."
   },
   {
    "item_no": 31,
    "section": "Course Details",
    "component": "The L-T-P-E Structure is aligned to the Notional Hours",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "course",
+   "need": "Notional hours equal to credits x 30."
   },
   {
    "item_no": 32,
    "section": "POs",
    "component": "Approved POs have been used",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "pos",
+   "need": "The approved POs of the programme, in the approved words."
   },
   {
    "item_no": 33,
    "section": "WKs",
    "component": "Approved WK have been used",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "wks",
+   "need": "The approved WK statements, in the approved words."
   },
   {
    "item_no": 34,
    "section": "PSOs",
    "component": "PSO are aligned to the Specific Program (Branch)",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "pos",
+   "need": "The PSOs of this programme (branch), not of another one."
   },
   {
    "item_no": 35,
    "section": "Los",
    "component": "Year-Wise LOs are aligned to the Semester",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "los",
+   "need": "The learning outcomes of the year this semester belongs to."
   },
   {
    "item_no": 36,
    "section": "COs",
    "component": "No. of COs are appropriate for the credits",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "cos",
+   "need": "A number of COs that suits the credits of the course."
   },
   {
    "item_no": 37,
    "section": "COs",
    "component": "COs start with the Bloom's Taxonomy verb",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "cos",
+   "need": "Each CO starts with a Bloom's verb such as Explain, Apply, Analyse or Design, not \"Know\" or \"Students will\"."
   },
   {
    "item_no": 38,
    "section": "COs",
    "component": "BT Level is appropriate for the level of the course",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "cos",
+   "need": "A Bloom's level for each CO, high enough for the year of study."
   },
   {
    "item_no": 39,
    "section": "CO-PO Mapping",
    "component": "Each CO maps to atleast one PO at a high level",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "mapping",
+   "need": "At least one 3 for each CO."
   },
   {
    "item_no": 40,
    "section": "CO-PO Mapping",
    "component": "Each CO does not map to atleast one PO",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "mapping",
+   "need": "Each CO mapped to at least one PO."
   },
   {
    "item_no": 41,
    "section": "CO-PO Mapping",
    "component": "The linkage between the knowledge component of the CO and the PO is high for 3s",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "mapping",
+   "need": "A 3 only where the CO really teaches what the PO asks. Lower the others to 2 or 1."
   },
   {
    "item_no": 42,
    "section": "CO-PO Mapping",
    "component": "Articulation indicates that atleast 40% of the POs / PSOs are >=2",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "mapping",
+   "need": "At least 40% of the POs and PSOs with an average of 2 or more."
   },
   {
    "item_no": 43,
    "section": "Pedagogy, Skill and Dimension Mapping",
    "component": "All COs are covered",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "activities",
+   "need": "Every CO in at least one row of this table."
   },
   {
    "item_no": 44,
    "section": "Pedagogy, Skill and Dimension Mapping",
    "component": "The Dimensions are aligned to the BoS approved Dimensions",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "activities",
+   "need": "Only dimensions that are in your BoS approved list, spelt the same way."
   },
   {
    "item_no": 45,
    "section": "Pedagogy, Skill and Dimension Mapping",
    "component": "The Pedagogy is aligned to the BT level of the CO",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "activities",
+   "need": "A pedagogy that fits the CO's Bloom's level: a lecture for Understand, a case or project for Analyse and above."
   },
   {
    "item_no": 46,
    "section": "Session plan",
    "component": "The Number of sessions plan align with the Credit Strucutre",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "sessions",
+   "need": "As many sessions as the credits and L-T-P-E give."
   },
   {
    "item_no": 47,
    "section": "Session plan",
    "component": "The Session plan incorporates the Sessions for in-classroom assessment",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "sessions",
+   "need": "At least one session kept for an assessment in class, named in the plan."
   },
   {
    "item_no": 48,
    "section": "Session plan",
    "component": "Session Plan identifies the Experiential Learning separately",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "sessions",
+   "need": "The experiential learning sessions marked as such in the mode of delivery."
   },
   {
    "item_no": 49,
    "section": "Assessment Strategy Design",
    "component": "Overall assessment distribution is aligned to the Evaluation Schema",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "assessments",
+   "need": "Weightages that add up to the CA and UE marks in Course details."
   },
   {
    "item_no": 50,
    "section": "Assessment Strategy Design",
    "component": "The assessment components and the assessment calendar are aligned",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "assessments",
+   "need": "Every assessment with a date or week, and the same assessment named in the session plan."
   },
   {
    "item_no": 51,
    "section": "Assessment Strategy Design",
    "component": "The Assessment Components are aligned to the BT level of the CO",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "assessments",
+   "need": "The COs each assessment covers, and a type of assessment that fits their Bloom's level."
   },
   {
    "item_no": 52,
    "section": "Overall",
    "component": "TLEP indicates AI usage and alignment",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "course",
+   "need": "How AI is used in the course, or why it is not."
   },
   {
    "item_no": 53,
    "section": "Overall",
    "component": "TLEP indicates Specific Skills imparted",
-   "kind": "consistency"
+   "kind": "consistency",
+   "at": "activities",
+   "need": "The specific skill the student gains, in the skill box of each row."
   }
  ],
  "notes": "Item 51 has no 'Assessing For' value in the department template, so the workbook's own formulas leave it out of the consistency score. Here it is counted as consistency."

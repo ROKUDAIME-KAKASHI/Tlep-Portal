@@ -1,6 +1,6 @@
 import * as React from "react";
-import { CalendarDays, ChevronDown } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { CalendarDays, ChevronDown, Download, Paperclip } from "lucide-react";
+import { api, ApiError, downloadFile, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,28 @@ export function LastDateNotice({ last, track }: { last: LastDate; track: Track }
       <strong className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden className="h-4 w-4" /> Last date to submit: {last.text}. {daysLeft(last)}.</strong>
       <span className="block">{done ? "All your TLEPs are submitted." : track.status === "counts" ? "Type how many courses you have, then submit a TLEP for each." : `${track.pending} TLEP${track.pending === 1 ? "" : "s"} still to submit.`}{!done && last.days < 0 && " You can still submit."}</span>
     </Notice>
+  );
+}
+
+export interface KeptFile { id: number; name: string; size: number; at: string; by: string }
+export const megabytes = (n: number) => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/** The files as they were uploaded, to compare with the form. base: the address they are under. */
+export function OriginalFiles({ files, base }: { files: KeptFile[]; base: string }) {
+  const { toast } = useApp();
+  if (!files.length) return null;
+  return (
+    <section aria-label="Uploaded files" className="rounded-2xl border border-[#d3e2fa] bg-white px-4 py-3 sm:px-5">
+      <ul className="grid gap-2">
+        {files.map((f, i) => (
+          <li key={f.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <span className="flex min-w-0 flex-1 basis-56 items-start gap-2.5"><Paperclip aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[#1d56c4]" />
+              <span className="min-w-0"><b className="block text-sm break-words text-[#0f2350]">{f.name}</b><span className="text-[13px] text-slate-600">{i ? "Earlier file" : "Uploaded file"}, {megabytes(f.size)}, {fmtWhen(f.at)}</span></span></span>
+            <Button type="button" variant="ghost" size="sm" aria-label={`Download ${f.name}`} onClick={() => downloadFile(`${base}/file/${f.id}`, f.name).catch((ex) => toast(ex instanceof ApiError ? ex.message : "Could not download it.", "error"))}><Download className="h-4 w-4" /> Download</Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

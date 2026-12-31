@@ -9,6 +9,7 @@ from flask import Blueprint, current_app, get_flashed_messages, jsonify, redirec
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import STATES, TERM
+from . import files as K
 from . import track as T
 from . import auth as A
 from . import courses as C
@@ -68,6 +69,20 @@ def dept_word_download(key):
 @_need("office")
 def office_word_download(code, key):
     return D.word(D.course(code, key))
+
+
+@bp.get("/api/dept/tlep/<int:key>/file/<int:no>")
+@_need("department")
+def dept_file(key, no):
+    D.course(A.me()["dept"], key)
+    return K.send(key, no) or _err("This file is not here any more. Please reload.", 404)
+
+
+@bp.get("/api/office/department/<code>/tlep/<int:key>/file/<int:no>")
+@_need("office")
+def office_file(code, key, no):
+    D.course(code, key)
+    return K.send(key, no) or _err("This file is not here any more. Please reload.", 404)
 
 
 @bp.get("/office/courses/template")
@@ -206,8 +221,8 @@ def dept_home():
     return jsonify(ok=True, dept=dept, programmes=programmes, choices=choices, last_date=T.last_date(),
                    track=T.of({dept["code"]: programmes}, dept["code"])[dept["code"]],
                    n=C.count(r for p in programmes for s in p["sems"] for r in s["rows"]),
-                   doing=sorted((r for r in mine if r["state"] in ("returned", "draft")), key=lambda r: r["state"] != "returned")[:6],
-                   away=[r for r in mine if r["state"] == "submitted"][:6])
+                   doing=sorted((r for r in mine if r["state"] in ("returned", "draft")), key=lambda r: r["state"] != "returned"),
+                   away=[r for r in mine if r["state"] == "submitted"])
 
 
 @bp.post("/api/dept/contacts")
@@ -311,7 +326,8 @@ def dept_tlep(key):
     points = [f"{it['component']}: {found[it['item_no']][1]}" for it in V.POINTS if found[it["item_no"]][0] in ("no", "partially")]
     return jsonify(ok=True, dept=dept, row={**row, "data": data}, state=C.state(row), score=C.score(row), done=F.done(data),
                    rev=row["rev"], read_only=bool(row["sent_at"]), gaps=F.gaps(data), checks=D.wrong_in(data, dept),
-                   points=points, spec=_spec(), word_url=f"/department/tlep/{key}/word")
+                   points=points, fixes=V.fixes(row, found), letter_edited=bool(row["returned"]) and row["returned"]["text"] != V.letter(row, (row["review"] or {}).get("answers") or {}),
+                   spec=_spec(), files=K.of(key), word_url=f"/department/tlep/{key}/word")
 
 
 @bp.post("/api/dept/tlep/<int:key>/save")
@@ -352,6 +368,7 @@ def dept_remove(key):
     if not run("DELETE FROM tleps WHERE id=? AND sent_at IS NULL", key):
         return _err("A submitted TLEP cannot be removed.", 409)
     R.stop("tlep", key)
+    K.forget(key)
     log(A.me()["username"], "TLEP removed", f"{row['programme']} {row['course_code']}")
     return jsonify(ok=True)
 
@@ -382,7 +399,7 @@ def office_tlep(code, key):
     points = V.checklist(row) if row["sent_at"] or row["review"] else []
     return jsonify(ok=True, dept=dept, row={**row, "data": data}, state=C.state(row),
                    points=points, statuses=V.STATUSES, spec=_spec(),
-                   gaps=F.gaps(data), checks=D.wrong_in(data, dept),
+                   gaps=F.gaps(data), checks=D.wrong_in(data, dept), files=K.of(key),
                    word_url=f"/office/department/{code}/tlep/{key}/word")
 
 
@@ -403,7 +420,7 @@ def office_mail_again(code, key):
     if C.state(row) != "returned" or str(body.get("rev")) != str(row["rev"]):
         return _err("This TLEP has changed since you opened it. Nothing was sent. Please reload.", 409)
     spoc, hod = str(body.get("spoc") or "").strip()[:200], str(body.get("hod") or "").strip()[:200]
-    text = str(body.get("text") or "").strip()[:8000]
+    text = str(body.get("text") or "").strip()[:20000]
     wrong = D.save_contacts(dept, spoc, hod) or ("" if text else "Write the reasons.")
     if wrong:
         return _err(wrong, 400)
@@ -493,12 +510,12 @@ def office_review(code, key):
             return _err("Checklist saved. Mark at least one point No or Partly to send back.", 400)
         dept = D.department(code)
         spoc, hod = (body.get("spoc") or dept["spoc"]).strip(), (body.get("hod") or dept["hod"]).strip()
-        msg = (body.get("text") or text).strip()[:8000]
+        msg = (body.get("text") or text).strip()[:20000]
         if body.get("send"):
             wrong = D.save_contacts(dept, spoc, hod)
             if wrong:
                 return _err(wrong, 400)
-            back = {"at": now(), "by": who, "text": msg}
+            back = {"at": now(), "by": who, "text": msg, "eye": V.by_eye(row, answers)}
             if not run("""UPDATE tleps SET returned=?, sent_at=NULL, approved_at=NULL, approved_by=NULL, rev=rev+1
                           WHERE id=? AND rev=? AND sent_at IS NOT NULL AND approved_at IS NULL""", dump(back), key, row["rev"]):
                 return _err("This TLEP has changed since you opened it. Nothing was sent. Please reload.", 409)
@@ -579,7 +596,7 @@ def office_logins_make():
 @_need("office")
 def office_pending():
     table, total, odd, _ = T.everyone()
-    return jsonify(ok=True, table=table, total=total, odd=odd, last_date=T.last_date())
+    return jsonify(ok=True, table=table, total=total, odd=odd, last_date=T.last_date(), files=K.room())
 
 
 @bp.get("/api/office/pending.xlsx")

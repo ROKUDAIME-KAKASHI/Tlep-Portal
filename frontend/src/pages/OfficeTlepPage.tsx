@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2, RotateCcw, Send, Share2, Undo2 } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, fmtWhen } from "@/lib/api";
+import { OriginalFiles, type KeptFile } from "@/components/Tracking";
 import { useApp } from "@/components/AppShell";
 import { TlepEditor, type Gap, type TlepData, type TlepSpec } from "@/components/TlepEditor";
 import { AnimatedTabs } from "@/components/ui/animated-tabs";
@@ -13,7 +14,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 
-interface Point { item_no: number; section: string; component: string; kind: string; status: string; note: string; hint: string; }
+interface Point { item_no: number; section: string; component: string; kind: string; status: string; note: string; hint: string; need: string; }
 interface Payload {
   dept: { code: string; name: string; spoc: string; hod: string };
   row: { id: number; rev: number; course_code: string; course_title: string; programme_name: string; semester: number; data: TlepData; sent_at?: string; sent_by?: string; approved_at?: string; approved_by?: string; returned?: { at: string; by: string; text: string; mail?: { at: string; why: string } }; review?: unknown };
@@ -24,6 +25,7 @@ interface Payload {
   gaps: Gap[];
   checks: Gap[];
   word_url: string;
+  files: KeptFile[];
 }
 
 const CHOICE: Record<string, { on: string; mark: string }> = {
@@ -192,6 +194,8 @@ export default function OfficeTlepPage() {
             </div>
           )}
 
+          <OriginalFiles files={p.files} base={`/api/office/department/${p.dept.code}/tlep/${p.row.id}`} />
+
           {tab === "form" ? (
             <TlepEditor data={p.row.data} spec={p.spec} semester={p.row.semester} gaps={p.gaps} checks={p.checks} readOnly wordUrl={p.word_url} narrow={p.points.length > 0} />
           ) : (
@@ -214,10 +218,11 @@ export default function OfficeTlepPage() {
                             <div className="min-w-0">
                               <div className="text-[15px] font-semibold leading-snug text-[#0f2350]">{pt.component}</div>
                               <div className="mt-0.5 text-[13px] text-slate-600">{pt.section}{pt.hint ? `. ${pt.hint}` : ""}</div>
+                              {why && <div className="mt-1 text-[13px] text-slate-700"><b className="font-semibold text-[#0a7d4b]">What is needed:</b> {pt.need}</div>}
                               {!edit && a.note && <div className="mt-1 text-sm text-slate-700">{a.note}</div>}
                             </div>
                             {edit ? (
-                              <div role="group" aria-label={`Point ${pt.item_no}`} className="col-start-2 inline-flex w-fit overflow-hidden rounded-[10px] border border-[#9dbbea] md:col-start-3">
+                              <div role="group" aria-label={`Point ${pt.item_no}`} className="col-start-2 inline-flex h-fit w-fit self-start overflow-hidden rounded-[10px] border border-[#9dbbea] md:col-start-3">
                                 {Object.entries(p.statuses).map(([k, v]) => {
                                   const on = a.status === k;
                                   return (
@@ -230,7 +235,7 @@ export default function OfficeTlepPage() {
                               </div>
                             ) : <span className={`col-start-2 text-sm font-bold md:col-start-3 ${(CHOICE[a.status] || CHOICE.na).mark}`}>{p.statuses[a.status] || "Not answered"}</span>}
                             {edit && (why || a.note || noting === pt.item_no
-                              ? <Textarea rows={1} aria-label={`Note for point ${pt.item_no}`} placeholder={why ? "What should they correct?" : "Note (optional)"} value={a.note} onChange={(e) => setA(pt.item_no, { note: e.target.value })} className="col-start-2 md:col-end-4" />
+                              ? <Textarea rows={1} aria-label={`Note for point ${pt.item_no}`} placeholder={why ? "What is wrong here?" : "Note (optional)"} value={a.note} onChange={(e) => setA(pt.item_no, { note: e.target.value })} className="col-start-2 md:col-end-4" />
                               : a.status && <button type="button" onClick={() => setNoting(pt.item_no)} className="col-start-2 -my-1 min-h-8 w-fit text-[13px] font-semibold text-[#1d56c4] hover:underline">Add a note</button>)}
                           </li>
                         );

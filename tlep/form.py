@@ -358,6 +358,7 @@ def gap_note(found, more, limit=950):
 
 # ==== reading an uploaded document ====
 MSG_KIND = "Please choose a Word (.docx), PDF or Excel (.xlsx) file."
+MSG_BROKEN = "This file is damaged, or it has a password. Open it on your computer, save it again as .docx or PDF without a password, and upload that."
 MSG_OLD_WORD = "This is an old Word file (.doc). Open it in Word, save it as .docx or PDF, and upload it again."
 MSG_NO_TEXT = ("This file has no text that can be read. It may be a scan or a photo. "
                "Please upload the Word file, or a PDF saved from Word.")
@@ -859,6 +860,8 @@ def read_document(contents, filename):
         blocks, is_pdf = _xlsx_blocks(contents), False
     elif name.endswith(".doc"):
         raise Unreadable(MSG_OLD_WORD)
+    elif name.endswith((".docx", ".pdf", ".xlsx", ".xlsm")):
+        raise Unreadable(MSG_BROKEN)
     else:
         raise Unreadable(MSG_KIND)
     state, books, module, want, seen = {"fresh": False}, "", None, "", False

@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { ProgressBar } from "@/components/ui/animated-progress";
 import { DepartmentFilter, DepartmentRows, useDepartmentGroups, type Dept } from "@/components/DepartmentGroups";
-import { daysLeft, type LastDate, type Track } from "@/components/Tracking";
+import { daysLeft, megabytes, type LastDate, type Track } from "@/components/Tracking";
 
 type Status = Track["status"];
 type Row = Track & { dept: Dept & { spoc: string; hod: string } };
-interface Pending { table: Row[]; total: Record<"expected" | "opened" | "sent" | "approved" | "returned" | "pending" | "departments", number> & { by: Record<Status, number> }; odd: number; last_date: LastDate | null }
+interface Pending { table: Row[]; total: Record<"expected" | "opened" | "sent" | "approved" | "returned" | "pending" | "departments", number> & { by: Record<Status, number> }; odd: number; last_date: LastDate | null; files: { files: number; bytes: number; most: number | null } }
 
 const NAME: Record<Status, string> = { counts: "Course counts not given", pending: "TLEPs to come", done: "Complete", none: "No programmes yet" };
 const TONE: Record<Status, string> = { counts: "text-[#a35f00]", pending: "text-[#1d56c4]", done: "text-[#0a7d4b]", none: "text-slate-600" };
@@ -70,6 +70,7 @@ export default function OfficePendingPage() {
             <ProgressBar value={percent} />
             {total.by.counts > 0 && <p><b className="text-[#a35f00]">{total.by.counts} of {total.departments} departments</b> have not given all their course counts, so the real total is higher.</p>}
             {data.odd > 0 && <p className="text-slate-600">{data.odd} TLEP{data.odd > 1 ? "s" : ""} of odd semesters {data.odd > 1 ? "are" : "is"} not counted here.</p>}
+            {data.files.files > 0 && <p className={data.files.most && data.files.bytes > data.files.most * 0.8 ? "font-semibold text-[#b02a2a]" : "text-slate-600"}>{data.files.files} uploaded file{data.files.files > 1 ? "s" : ""} kept, {megabytes(data.files.bytes)}{data.files.most && ` of ${megabytes(data.files.most)}`}.</p>}
           </div>
         </SpotlightCard>
 

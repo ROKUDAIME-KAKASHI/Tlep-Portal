@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from tlep import db  # noqa: E402
 
-TABLES = ("departments", "programmes", "courses", "users", "tleps")  # not: log, wrong passwords, report links
+TABLES = ("departments", "programmes", "courses", "users", "tleps", "expected", "files")  # not: log, wrong passwords, report links
 
 
 def copy(source, url):
@@ -35,7 +35,8 @@ def copy(source, url):
                 there.executemany(f"INSERT INTO {t} ({', '.join(names)}) VALUES ({', '.join('?' * len(names))})", [list(r.values()) for r in rows])
             done[t] = there.execute(f"SELECT COUNT(*) n FROM {t}").fetchone()["n"]
             assert done[t] == len(rows), t
-        there.execute("SELECT setval(pg_get_serial_sequence('tleps', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM tleps), false)")
+        for t in ("tleps", "files"):
+            there.execute(f"SELECT setval(pg_get_serial_sequence('{t}', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM {t}), false)")
         there.execute("COMMIT")
         return done
     finally:

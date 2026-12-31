@@ -1,8 +1,9 @@
 import * as React from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Check, FileText, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, Circle, Eye, FileText, RotateCcw, X } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, ApiError, fmtWhen, type Message } from "@/lib/api";
+import { OriginalFiles, type KeptFile } from "@/components/Tracking";
 import { useApp } from "@/components/AppShell";
 import { TlepEditor, type Gap, type TlepData, type TlepSpec } from "@/components/TlepEditor";
 import { ScoreBar, type Score } from "@/components/ui/animated-progress";
@@ -20,7 +21,44 @@ interface Payload {
   checks: Gap[];
   points: string[];
   spec: TlepSpec;
+  files: KeptFile[];
+  fixes: Fix[];
+  letter_edited: boolean;
   word_url: string;
+}
+
+interface Fix { no: number; name: string; at: string; need: string; wrong: string; state: "open" | "done" | "eye" }
+
+/** What the Office asked to correct: what is wrong, what is needed and where. It ticks itself off while the form is filled. */
+function Corrections({ fixes, parts }: { fixes: Fix[]; parts: [string, string][] }) {
+  const name = Object.fromEntries(parts);
+  const open = fixes.filter((f) => f.state === "open"), eye = fixes.filter((f) => f.state === "eye"), done = fixes.filter((f) => f.state === "done");
+  const row = (f: Fix) => {
+    const Icon = f.state === "done" ? Check : f.state === "eye" ? Eye : Circle;
+    return (
+      <li key={f.no} className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-3.5 sm:px-5">
+        <Icon aria-hidden className={`mt-0.5 h-[18px] w-[18px] ${f.state === "done" ? "text-[#0a7d4b]" : f.state === "eye" ? "text-[#a35f00]" : "text-[#b02a2a]"}`} />
+        <div className="min-w-0 text-[15px]">
+          <b className="font-semibold text-[#0f2350]">{f.no}. {f.name}</b>
+          {f.state === "done" ? <span className="block text-sm text-[#0a7d4b]">Corrected.</span> : <>
+            {f.wrong && <span className="block text-sm text-slate-700"><b className="font-semibold text-[#b02a2a]">What is wrong:</b> {f.wrong}</span>}
+            <span className="block text-sm text-slate-700"><b className="font-semibold text-[#0a7d4b]">What is needed:</b> {f.need}</span>
+            <a href={`#s-${f.at}`} className="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-[#1d56c4] hover:underline">Go to {name[f.at]} <ArrowRight aria-hidden className="h-3.5 w-3.5" /></a>
+          </>}
+        </div>
+      </li>
+    );
+  };
+  return (
+    <section aria-label="What to correct" className="rounded-2xl border border-[#d3e2fa] bg-white">
+      <div className="px-4 py-4 sm:px-5">
+        <h2 className="text-[17px] font-bold text-[#12408f]">What to correct</h2>
+        <p role="status" className="text-sm text-slate-600">{done.length} of {fixes.length} corrected.{open.length ? ` ${open.length} to go.` : ""}{eye.length ? ` The Office checks ${eye.length} by reading.` : ""}{!open.length ? " You can submit it again." : ""}</p>
+      </div>
+      <ul className="divide-y divide-[#e3edfd] border-t border-[#e3edfd]">{[...open, ...eye].map(row)}</ul>
+      {done.length > 0 && <details className="border-t border-[#e3edfd]"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#0a7d4b] sm:px-5">Corrected ({done.length})</summary><ul className="divide-y divide-[#e3edfd] border-t border-[#e3edfd]">{done.map(row)}</ul></details>}
+    </section>
+  );
 }
 
 const STEP_LABELS = ["Fill", "Submit", "Computer check", "Office review", "Approved"];
@@ -63,11 +101,12 @@ export default function TlepEditorPage() {
       unsaved.current = false;
       setSavedText("Saving…");
       try {
-        const r = await api<{ rev: number; gaps: Gap[]; checks: Gap[]; points: string[] }>(`/api/dept/tlep/${id}/save`, {
+        const r = await api<{ rev: number; gaps: Gap[]; checks: Gap[]; points: string[]; fixes: Fix[] }>(`/api/dept/tlep/${id}/save`, {
           body: { data: now.current, rev: rev.current },
         });
         rev.current = r.rev;
         setGaps(r.gaps); setChecks(r.checks); setPoints(r.points);
+        setP((x) => x && { ...x, fixes: r.fixes });
         setSavedText(`Saved. ${r.checks.length ? `${r.checks.length} to correct before submitting` : r.gaps.length ? `${r.gaps.length} empty, you can still submit` : "Ready to submit"}`);
       } catch (ex) {
         unsaved.current = true;
@@ -114,8 +153,14 @@ export default function TlepEditorPage() {
     const fd = new FormData();
     fd.append("file", file);
     try {
-      const r = await api<{ data: TlepData; warning?: string; not_found: string[] }>(`/api/dept/tlep/${id}/read`, { form: fd });
-      if (r.warning && !window.confirm(`${r.warning}\n\nMerge into this form anyway?`)) return;
+      type Read = { data: TlepData; warning?: string; not_found: string[]; files: KeptFile[]; no_room: string };
+      let r = await api<Read>(`/api/dept/tlep/${id}/read`, { form: fd });
+      if (r.warning) {
+        if (!window.confirm(`${r.warning}\n\nMerge into this form anyway?`)) return;
+        fd.append("keep", "1");
+        r = await api<Read>(`/api/dept/tlep/${id}/read`, { form: fd });
+      }
+      setP((x) => x && { ...x, files: r.files });
       if (!now.current) return;
       const merged = structuredClone(now.current);
       for (const [k, v] of Object.entries(r.data.course)) if (v && !merged.course[k]) merged.course[k] = v;
@@ -125,7 +170,7 @@ export default function TlepEditorPage() {
       onChange(merged);
       await save();
       setMessages([{ kind: r.not_found.length ? "warning" : "success", text: `The empty boxes are filled from ${file.name}; what was already filled is kept.`
-        + (r.not_found.length ? ` Not found in it: ${r.not_found.join(", ")}.` : "") + " Please read it through." }]);
+        + (r.not_found.length ? ` Not found in it: ${r.not_found.join(", ")}.` : "") + " Please read it through." }, ...(r.no_room ? [{ kind: "warning" as const, text: r.no_room }] : [])]);
     } catch (ex) {
       toast(ex instanceof ApiError ? ex.message : "Could not read file.", "error");
     }
@@ -188,9 +233,13 @@ export default function TlepEditorPage() {
       {p.state === "returned" && p.row.returned && (
         <Notice tone="bad">
           <strong className="block text-base">Sent back on {fmtWhen(p.row.returned.at)}. Correct this, then submit again.</strong>
-          <pre className="mt-1 font-sans text-sm whitespace-pre-wrap">{p.row.returned.text}</pre>
+          {p.fixes.length > 0 ? (
+            <details open={p.letter_edited} className="mt-1"><summary className="cursor-pointer font-semibold">The Office's message</summary>
+              <pre className="mt-1 font-sans text-sm whitespace-pre-wrap">{p.row.returned.text}</pre></details>
+          ) : <pre className="mt-1 font-sans text-sm whitespace-pre-wrap">{p.row.returned.text}</pre>}
         </Notice>
       )}
+      {p.state === "returned" && p.fixes.length > 0 && <Corrections fixes={p.fixes} parts={p.spec.sections} />}
       {p.score && p.state !== "draft" && (
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-[#d3e2fa] bg-white px-4 py-4 sm:px-5">
           <div className="min-w-0 flex-1 basis-64">
@@ -200,6 +249,8 @@ export default function TlepEditorPage() {
           <Link to={`/department/tlep/${p.row.id}/report`} className={buttonVariants({ variant: "ghost" })}><FileText className="h-4 w-4" /> See the report</Link>
         </div>
       )}
+
+      <OriginalFiles files={p.files} base={`/api/dept/tlep/${p.row.id}`} />
 
       <TlepEditor
         data={data}
