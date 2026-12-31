@@ -561,6 +561,25 @@ def office_logins_make():
     return jsonify(ok=True, made=made)
 
 
+@bp.post("/api/office/logins/many")
+@_need("office")
+def office_logins_many():
+    """Body {depts: [codes], used}: a new password for the main login of each. Without `used`, a login someone has signed in with is left alone."""
+    body = request.get_json(silent=True)
+    body = body if isinstance(body, dict) else {}
+    asked = body.get("depts")
+    if not isinstance(asked, list) or not asked:
+        return _err("Choose the departments.", 400)
+    used = {u["username"] for u in rows("SELECT username FROM users WHERE role='department' AND last_login IS NOT NULL")}
+    found = [d for d in rows("SELECT * FROM departments ORDER BY name, campus")
+             if d["code"] in asked and (body.get("used") is True or d["code"].lower() not in used)]
+    if not found:
+        return _err("All of these logins are in use. Nothing was changed.", 409)
+    made = A.set_logins(found)
+    log(A.me()["username"], "new passwords", ", ".join(d["code"] for d in found))
+    return jsonify(ok=True, made=made)
+
+
 @bp.post("/api/office/as/<code>")
 @_need("office")
 def office_as(code):

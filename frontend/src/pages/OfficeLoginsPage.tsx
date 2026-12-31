@@ -1,6 +1,6 @@
 import * as React from "react";
 import { SkeletonRows } from "@/components/ui/skeleton";
-import { Download, LogIn, Plus } from "lucide-react";
+import { Download, KeyRound, LogIn, Plus } from "lucide-react";
 import { api, ApiError, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
@@ -12,7 +12,22 @@ import { BANGALORE, DepartmentFilter, DepartmentRows, KOCHI, placeOf, useDepartm
 
 interface Login { username: string; last_login?: string; main: boolean; }
 interface LoginRow { code: string; name: string; campus: string; faculty: string; school: string; logins: Login[]; }
-interface MadeRow { dept: { code: string; name: string; campus: string }; username: string; password: string; }
+interface MadeRow { dept: { code: string; name: string; campus: string; faculty?: string; school?: string }; username: string; password: string; }
+
+/** Whose passwords can be made together: [key, label, is it one of them], under a heading. */
+function scopes(table: LoginRow[]) {
+  const by = (place: string, kind: string, of: (r: LoginRow) => string) =>
+    [...new Set(table.filter((r) => placeOf(r) === place).map(of).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+      .map((name) => ({ key: `${place}|${kind}|${name}`, label: name, has: (r: LoginRow) => placeOf(r) === place && of(r) === name }));
+  return [
+    { head: "", list: [{ key: "all", label: "Every department", has: () => true },
+      ...[BANGALORE, KOCHI].map((p) => ({ key: p, label: `Every department in ${p}`, has: (r: LoginRow) => placeOf(r) === p }))] },
+    { head: "Bangalore, by faculty", list: by(BANGALORE, "f", (r) => r.faculty) },
+    { head: "Bangalore, by school", list: by(BANGALORE, "s", (r) => r.school) },
+    { head: "Kochi, by school", list: by(KOCHI, "s", (r) => r.school) },
+  ];
+}
+const inUse = (r: LoginRow) => r.logins.some((u) => u.main && u.last_login);
 
 export default function OfficeLoginsPage() {
   const { toast } = useApp();
@@ -51,6 +66,44 @@ export default function OfficeLoginsPage() {
     }
   }
 
+  // many passwords together
+  const [many, setMany] = React.useState(false);
+  const [scope, setScope] = React.useState("all");
+  const [used, setUsed] = React.useState(false);
+  const choices = React.useMemo(() => scopes(table), [table]);
+  const chosen = choices.flatMap((g) => g.list).find((x) => x.key === scope);
+  const inScope = chosen ? table.filter(chosen.has) : [];
+  const usedOnes = inScope.filter(inUse).length;
+  const count = used ? inScope.length : inScope.length - usedOnes;
+
+  function openMany() {      // starts with what the list below shows
+    const { place, group, school } = groups;
+    const kochi = place === KOCHI;
+    const key = !place ? "all" : school || (kochi && group) ? `${place}|s|${school || group}` : group ? `${place}|f|${group}` : place;
+    setScope(choices.some((g) => g.list.some((x) => x.key === key)) ? key : place || "all");
+    setUsed(false);
+    setWrong("");
+    setMany(true);
+  }
+
+  async function makeMany(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setWrong("");
+    try {
+      const r = await api<{ made: MadeRow[] }>("/api/office/logins/many", { body: { depts: inScope.map((d) => d.code), used } });
+      setMade((m) => [...r.made, ...m.filter((x) => !r.made.some((y) => y.username === x.username))]);
+      setMany(false);
+      toast(`${r.made.length} password${r.made.length === 1 ? " is" : "s are"} ready. Download the list now.`, "success");
+      window.scrollTo({ top: 0 });
+      load();
+    } catch (ex) {
+      setWrong(ex instanceof ApiError ? ex.message : "Could not make the passwords. Check the connection, then reload the page.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function again(r: LoginRow, u: Login) {
     if (window.confirm(`Give ${u.username} a new password? The present one stops working immediately.`)) make({ dept: r.code, username: u.username, again: true });
   }
@@ -75,7 +128,7 @@ export default function OfficeLoginsPage() {
   }
 
   function downloadCsv() {
-    const lines = [["Department", "Campus", "Username", "Password"], ...made.map((m) => [m.dept.name, m.dept.campus, m.username, m.password])];
+    const lines = [["Department", "School", "Faculty", "Campus", "Username", "Password"], ...made.map((m) => [m.dept.name, m.dept.school || "", m.dept.faculty || "", m.dept.campus, m.username, m.password])];
     const csv = "\ufeff" + lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -90,6 +143,7 @@ export default function OfficeLoginsPage() {
     <div className="grid gap-6">
       <PageHead title="Logins" actions={<>
         {missingCount > 0 && <Button variant="ghost" disabled={busy} onClick={() => make({})}>Make {missingCount} missing login{missingCount > 1 ? "s" : ""}</Button>}
+        <Button variant="ghost" onClick={openMany} disabled={!table.length}><KeyRound className="h-4 w-4" /> Create passwords</Button>
         <Button onClick={() => create()} disabled={!table.length}><Plus className="h-4 w-4" /> Create login</Button>
       </>}>Create a mail ID or username with its password for a department. One department can have many. "Log in as" opens a department in a new tab, with no password.</PageHead>
 
@@ -113,6 +167,36 @@ export default function OfficeLoginsPage() {
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
             <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create login"}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={many} onClose={() => { if (!busy) setMany(false); }} title="Create passwords">
+        <form className="grid gap-4 text-sm" onSubmit={makeMany}>
+          <label className="grid gap-1.5 text-[13px] font-semibold text-slate-700">For
+            <Select value={scope} onChange={(e) => setScope(e.target.value)} disabled={busy}>
+              {choices.map((g) => g.head
+                ? g.list.length > 0 && <optgroup key={g.head} label={g.head}>{g.list.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</optgroup>
+                : g.list.map((x) => <option key={x.key} value={x.key}>{x.label}</option>))}
+            </Select>
+          </label>
+          <fieldset className="grid gap-2" disabled={busy}>
+            <legend className="mb-1.5 text-[13px] font-semibold text-slate-700">Which logins</legend>
+            {([[false, "Only those nobody has signed in with", "A login already in use keeps its password."],
+               [true, "All of them", "Those already in use are signed out and need the new password."]] as const).map(([v, label, note]) => (
+              <label key={label} className={`flex cursor-pointer items-start gap-3 rounded-[10px] border px-3.5 py-3 ${used === v ? "border-blue-600 bg-blue-50" : "border-[#b9d0f3] bg-white"}`}>
+                <input type="radio" name="which" checked={used === v} onChange={() => setUsed(v)} className="mt-1 accent-[#1d56c4]" />
+                <span><b className="font-semibold text-slate-900">{label}</b><span className="block text-[13px] text-slate-600">{note}</span></span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="text-slate-600">Only the main login of each department. A password you gave before for these logins stops working. The new ones are shown once, so download the list. No mail is sent.</p>
+          {used && usedOnes > 0 && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-medium text-amber-950">{usedOnes} of these {usedOnes === 1 ? "is" : "are"} in use and will be signed out.</p>}
+          {!count && <p role="status" className="rounded-lg border border-[#d3e2fa] bg-[#f3f8ff] px-3 py-2 font-medium text-[#12408f]">All of these logins are already in use.</p>}
+          {wrong && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 font-medium text-red-800">{wrong}</p>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setMany(false)} disabled={busy}>Cancel</Button>
+            <Button type="submit" disabled={busy || !count}>{busy ? "Creating…" : count ? `Create ${count} password${count === 1 ? "" : "s"}` : "Create passwords"}</Button>
           </div>
         </form>
       </Modal>

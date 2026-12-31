@@ -1,6 +1,7 @@
 """Signing in. The portal's own logins: one for the Office and one for each department, made by the Office."""
 import re
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
@@ -8,7 +9,7 @@ from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, re
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .db import Taken, log, now, one, run
+from .db import Taken, log, now, one, run, transaction
 
 bp = Blueprint("auth", __name__)
 TRIES, MINUTES, SHORTEST = 8, 15, 10
@@ -182,6 +183,18 @@ def set_login(username, role, dept, name):
            SET password=excluded.password, must_change=1, version=users.version+1""",
         username, generate_password_hash(password), role, dept, name)
     return password
+
+
+def set_logins(depts):
+    """A new password for the main login of each department, made if it has none: all of them, or none."""
+    made = [(d, d["code"].lower(), new_password()) for d in depts]
+    with ThreadPoolExecutor(4) as pool:                 # slow on purpose, so before the database is held
+        kept = list(pool.map(generate_password_hash, [password for _, _, password in made]))
+    with transaction() as c:
+        c.executemany("""INSERT INTO users (username, password, role, dept, name) VALUES (?,?,'department',?,?) ON CONFLICT (username)
+                         DO UPDATE SET password=excluded.password, must_change=1, version=users.version+1""",
+                      [(name, k, d["code"], d["name"]) for (d, name, _), k in zip(made, kept)])
+    return [{"dept": d, "username": name, "password": password} for d, name, password in made]
 
 
 def _enter(u):

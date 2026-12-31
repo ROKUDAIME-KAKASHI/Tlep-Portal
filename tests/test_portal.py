@@ -935,6 +935,22 @@ def test_a_department_cannot_log_in_as_another(app):
     assert app.test_client().post("/api/office/as/COM").status_code == 401
 
 
+def test_the_office_makes_passwords_for_many_departments(app, office):
+    many = lambda **b: office.post("/api/office/logins/many", json=b)
+    enter = lambda who, pw: app.test_client().post("/api/login", json={"username": who, "password": pw})
+    first = {m["username"]: m["password"] for m in many(depts=["CSE", "COM"]).json["made"]}
+    assert set(first) == {"cse", "com"} and first["cse"] != first["com"]
+    assert enter("cse", first["cse"]).json["user"]["must_change"]                 # now in use
+    second = many(depts=["CSE", "COM", "NONE"]).json["made"]
+    assert [m["username"] for m in second] == ["com"]                             # the one in use is left alone
+    assert enter("cse", first["cse"]).status_code == 200 and enter("com", first["com"]).status_code == 401
+    assert many(depts=["CSE"]).status_code == 409
+    assert [m["username"] for m in many(depts=["CSE"], used=True).json["made"]] == ["cse"]
+    assert enter("cse", first["cse"]).status_code == 401
+    assert many().status_code == 400 and many(depts="CSE").status_code == 400
+    assert app.test_client().post("/api/office/logins/many", json={"depts": ["CSE"]}).status_code == 401
+
+
 def test_dual_role_cookies_and_per_tab_tokens(app):
     """Option 1: Office and Department cookies coexist in one browser without overwriting each other.
     Option 2: Per-tab Bearer tokens keep two different departments + Office isolated simultaneously."""

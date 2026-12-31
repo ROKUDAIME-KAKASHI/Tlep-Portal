@@ -105,6 +105,13 @@ Asked: a login page that is not static, then the whole UI again. Only the screen
   Only the tab's token, never a cookie. It ends when the Office's password changes. The password page is closed there.
 - Tests: `test_the_office_logs_in_as_a_department`, `test_a_department_cannot_log_in_as_another`.
 
+## Create passwords for many departments (31 December 2026, not committed)
+- Logins page, "Create passwords": for every department, one campus, one faculty (Bangalore) or one school. It starts with what the list is filtered to.
+- "Only those nobody has signed in with" is chosen at first; "All of them" also signs out the logins in use, and says how many.
+- Only the main login of each department (its code). Shown once, with "Download the list" (school and faculty are in the file now). No mail is sent.
+- Server: `POST /api/office/logins/many` with `{depts, used}`, `set_logins` in `auth.py`: all are saved, or none.
+- Test: `test_the_office_makes_passwords_for_many_departments`.
+
 ## Still open
 - 10 of the 294 files are refused: scans, with no text in them.
 - ERP PDFs with "Assessment Method | No Of Activity | For CA | Marks Each": these assessments are not read (marks = number x marks each).
