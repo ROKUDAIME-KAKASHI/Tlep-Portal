@@ -5,6 +5,7 @@ export interface User {
   name: string;
   must_change: boolean;
   waiting: number;
+  as_office?: boolean;        // the Office has opened this department
 }
 
 export interface Term {
@@ -45,9 +46,6 @@ export function setTabToken(token?: string | null) {
 
 /** Written when a tab signs out, so that the other tabs of the same login do too. */
 export const SIGNED_OUT = "tlep_signed_out";
-
-// "Another login" opens the sign-in page: never with the login of the tab it came from
-if (window.location.pathname === "/login" && new URLSearchParams(window.location.search).has("another")) setTabToken(null);
 
 export function clearTabToken() {
   setTabToken(null);

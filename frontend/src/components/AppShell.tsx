@@ -1,7 +1,7 @@
 import * as React from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { canGo } from "@/lib/trail";
-import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, LogOut, UserPlus, Users, Workflow } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, FileText, Inbox, KeyRound, LogOut, Users, Workflow } from "lucide-react";
 import { api, clearTabToken, SIGNED_OUT, type Term, type User } from "@/lib/api";
 import { type ToastItem } from "@/components/ui/toast";
 
@@ -97,7 +97,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { alive = false; window.clearInterval(id); document.removeEventListener("visibilitychange", poll); };
   }, [user, nav, toast]);
 
+  /** The Office leaves the department: its own login was never touched. */
+  function backToOffice() {
+    clearTabToken();
+    window.location.assign("/office/logins");
+  }
+
   async function signOut() {
+    if (user?.as_office) return backToOffice();
     try {
       await api("/api/logout", { method: "POST" });
     } finally {
@@ -116,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ]
     : [
         { to: "/department", label: "TLEPs", icon: FileText },
-        { to: "/password", label: "Password", icon: KeyRound },
+        ...(user?.as_office ? [] : [{ to: "/password", label: "Password", icon: KeyRound }]),
       ];
   const home = user?.role === "office" ? "/office" : "/department";
   const menu = !!user && !user.must_change;
@@ -135,8 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <div className="mt-auto grid gap-1.5 pt-4">
           <a href="/workflow.html" className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><Workflow className="h-5 w-5" /> Workflow</a>
-          {user && <a href="/login?another=1" target="_blank" rel="noopener" title="Sign in as another department in a new tab. This tab stays as it is." className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><UserPlus className="h-5 w-5" /> Another login</a>}
-          {user && <button type="button" onClick={signOut} className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><LogOut className="h-5 w-5" /> Sign out</button>}
+          {user && <button type="button" onClick={signOut} className={`${ITEM} text-blue-100 hover:bg-white/12 hover:text-white`}><LogOut className="h-5 w-5" /> {user.as_office ? "To Office" : "Sign out"}</button>}
         </div>
       </aside>
 
@@ -150,10 +156,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="ml-auto hidden truncate text-sm text-slate-600 sm:inline">{term.year}, {term.name}</span>
           {user && <span className="hidden max-w-[22em] truncate border-l border-[#d3e2fa] pl-3 text-sm font-semibold text-[#12408f] md:inline">{user.name}</span>}
           {user && (
-            <button type="button" onClick={signOut} aria-label="Sign out" title="Sign out" className="-mr-2 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#12408f] hover:bg-[#e8f0fe] sm:ml-0 lg:hidden"><LogOut className="h-5 w-5" /></button>
+            <button type="button" onClick={signOut} aria-label={user.as_office ? "Back to the Office" : "Sign out"} title={user.as_office ? "Back to the Office" : "Sign out"} className="-mr-2 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#12408f] hover:bg-[#e8f0fe] sm:ml-0 lg:hidden"><LogOut className="h-5 w-5" /></button>
           )}
         </div>
       </header>
+
+      {user?.as_office && (
+        <div role="status" className="border-b border-amber-300 bg-amber-50 text-sm text-amber-950">
+          <div className="mx-auto flex w-[min(1240px,calc(100%-2rem))] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+            <span>You are the Office, logged in as <b>{user.name} ({user.dept})</b>. What you change is saved in the Office's name.</span>
+            <button type="button" onClick={backToOffice} className="min-h-9 cursor-pointer font-semibold underline underline-offset-2 hover:no-underline">Back to the Office</button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto w-[min(1240px,calc(100%-2rem))] py-6 pb-14 sm:py-8">{children}</main>
 

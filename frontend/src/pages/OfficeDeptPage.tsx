@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Download, Share2 } from "lucide-react";
+import { Download, LogIn, Share2 } from "lucide-react";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { api, downloadFile, fmtWhen } from "@/lib/api";
 import { useNews } from "@/components/AppShell";
@@ -38,7 +38,10 @@ export default function OfficeDeptPage() {
   return (
     <div className="grid grid-cols-1 gap-6">
       <PageHead back={{ to: `/office${back}`, label: "All departments" }} title={data.dept.name}
-        actions={<Link to={`/office/department/${data.dept.code}/report`} className={buttonVariants({ variant: "ghost" })}><Share2 className="h-4 w-4" /> Report to share</Link>}>
+        actions={<>
+          <a href={`/office/as/${data.dept.code}`} target="_blank" rel="noopener" title="Opens in a new tab. No password needed." className={buttonVariants({ variant: "ghost" })}><LogIn className="h-4 w-4" /> Log in as department</a>
+          <Link to={`/office/department/${data.dept.code}/report`} className={buttonVariants({ variant: "ghost" })}><Share2 className="h-4 w-4" /> Report to share</Link>
+        </>}>
         {[data.dept.campus, data.dept.school, data.dept.faculty].filter(Boolean).join(", ")}
         {!missingEmail && <span className="block text-sm break-words">SPOC {data.dept.spoc}, HoD {data.dept.hod}</span>}
       </PageHead>

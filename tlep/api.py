@@ -47,8 +47,9 @@ def _user_json(u):
     if not u:
         return None
     waiting = one("SELECT COUNT(*) n FROM tleps WHERE sent_at IS NOT NULL AND approved_at IS NULL")["n"] if u["role"] == "office" else 0
-    return {"username": u["username"], "role": u["role"], "dept": u["dept"], "name": u["name"],
-            "must_change": bool(u["must_change"]), "waiting": waiting}
+    name = one("SELECT name FROM departments WHERE code=?", u["dept"])["name"] if u.get("as_office") else u["name"]
+    return {"username": u["username"], "role": u["role"], "dept": u["dept"], "name": name,
+            "must_change": bool(u["must_change"]), "waiting": waiting, "as_office": bool(u.get("as_office"))}
 
 
 def _spec():
@@ -148,6 +149,8 @@ def password():
     u = A.me()
     if not u:
         return _err("You are signed out.", 401)
+    if u.get("as_office"):
+        return _err("Go back to the Office to change a password.", 403)
     body = request.get_json(silent=True) or {}
     old, new, again = body.get("old") or "", body.get("new") or "", body.get("again") or ""
     wrong = ("The present password is not right." if not check_password_hash(u["password"], old) else
@@ -556,6 +559,17 @@ def office_logins_make():
              "password": A.set_login(d["code"].lower(), "department", d["code"], d["name"])} for d in found]
     log(A.me()["username"], "logins made", ", ".join(m["dept"]["code"] for m in made))
     return jsonify(ok=True, made=made)
+
+
+@bp.post("/api/office/as/<code>")
+@_need("office")
+def office_as(code):
+    """The Office opens the portal as this department, in a tab of its own: only a token, so no cookie changes."""
+    u = A.as_department(A.me(), code)
+    if not u:
+        return _err("Department not found.", 404)
+    log(u["username"], "opened as department", code)
+    return jsonify(ok=True, token=A.make_token(u))
 
 
 @bp.delete("/api/office/logins/<username>")

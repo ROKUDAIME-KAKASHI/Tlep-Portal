@@ -42,7 +42,15 @@ export default function App() {
     }
   }, []);
 
-  React.useEffect(() => { refreshUser(); }, [refreshUser]);
+  React.useEffect(() => {
+    const as = window.location.pathname.match(/^\/office\/as\/([^/]+)\/?$/);
+    if (!as) { refreshUser(); return; }
+    // "Log in as": this new tab becomes the department's; the Office's own tab and login stay as they are
+    clearTabToken();
+    api<{ token: string }>(`/api/office/as/${as[1]}`, { method: "POST" })
+      .then((r) => { setTabToken(r.token); window.location.replace("/department"); })
+      .catch(() => window.location.replace("/office/logins"));
+  }, [refreshUser]);
   React.useEffect(() => { const t = window.setTimeout(() => setSlow(true), 400); return () => window.clearTimeout(t); }, []);
 
   const dismiss = React.useCallback((id: string) => setToasts((p) => p.filter((x) => x.id !== id)), []);

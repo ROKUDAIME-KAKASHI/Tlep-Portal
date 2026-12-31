@@ -22,7 +22,8 @@ def _serializer():
 
 
 def make_token(u):
-    return _serializer().dumps({"user": u["username"], "version": u["version"], "role": u["role"]})
+    return _serializer().dumps({"user": u["username"], "version": u["version"], "role": u["role"],
+                                **({"as": u["dept"]} if u.get("as_office") else {})})
 
 
 def read_token(tok):
@@ -101,6 +102,8 @@ def clear_role_cookie(resp, area=None):
     When a tab token is present, clear the role cookie only if it belongs to the same user."""
     tok = _bearer_payload()
     target = area if area in ROLE_COOKIES else (tok.get("role") if tok and tok.get("role") in ROLE_COOKIES else None)
+    if tok and tok.get("as"):
+        return                                 # the Office leaves a department: every real login stays
     if target:
         cookie = ROLE_COOKIES[target]
         current = read_token(request.cookies.get(cookie))
@@ -119,8 +122,17 @@ def me():
     if "me" not in g:
         payload = _session_payload()
         u = one("SELECT * FROM users WHERE username=?", payload["user"]) if payload else None
-        g.me = u if u and u["version"] == payload["version"] else None
+        u = u if u and u["version"] == payload["version"] else None
+        g.me = as_department(u, payload["as"]) if u and payload.get("as") else u
     return g.me
+
+
+def as_department(u, code):
+    """The Office inside a department: it sees and does what the department can, and all of it is kept under the Office's
+    name. No password of the department is used or changed, so it works for one without a login too."""
+    if u["role"] != "office" or u["must_change"] or not one("SELECT 1 there FROM departments WHERE code=?", code):
+        return None
+    return {**u, "role": "department", "dept": code, "as_office": True}
 
 
 def needs(role):
@@ -222,7 +234,7 @@ def logout():
 @bp.route("/password", methods=["GET", "POST"])
 def password():
     u = me()
-    if not u:
+    if not u or u.get("as_office"):
         return redirect(url_for("auth.login"))
     if request.method == "POST":
         old, new = request.form.get("old") or "", request.form.get("new") or ""

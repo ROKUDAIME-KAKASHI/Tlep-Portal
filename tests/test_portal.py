@@ -900,6 +900,41 @@ def sql_login(app):
         return auth.set_login("cse", "department", "CSE", "CSE")
 
 
+def test_the_office_logs_in_as_a_department(app, office):
+    pw = sql_login(app)
+    tok = office.post("/api/office/as/CSE").json["token"]
+    tab = {"Authorization": f"Bearer {tok}"}
+    me = office.get("/api/me", headers=tab).json
+    assert me["user"]["role"] == "department" and me["user"]["dept"] == "CSE" and me["user"]["as_office"]
+    assert me["user"]["name"] == "Computer Science"
+    again = {"Authorization": f"Bearer {me['token']}"}                    # a reload keeps the tab where it is
+    assert office.get("/api/dept/home", headers=again).json["dept"]["code"] == "CSE"
+    assert office.get("/api/office/logins", headers=tab).status_code == 403
+    assert office.post("/api/password", json={}, headers=tab).status_code == 403
+    assert "Set-Cookie" not in office.post("/api/logout", headers={**tab, "X-Portal-Area": "department"}).headers
+    assert office.get("/api/office/logins").status_code == 200                # the Office is still signed in
+    assert app.test_client().post("/api/login", json={"username": "cse", "password": pw}).status_code == 200
+    assert office.post("/api/office/as/COM").status_code == 200               # it has no login of its own
+    assert office.post("/api/office/as/NONE").status_code == 404
+
+    from tlep import db
+    with app.app_context():
+        assert db.one("SELECT 1 there FROM log WHERE who='office' AND what='opened as department' AND about='CSE'")
+        db.run("UPDATE users SET version=version+1 WHERE username='office'")
+    assert office.get("/api/dept/home", headers=tab).status_code == 401       # a new Office password ends it
+
+
+def test_a_department_cannot_log_in_as_another(app):
+    c = app.test_client()
+    pw = sql_login(app)
+    c.post("/api/login", json={"username": "cse", "password": pw})
+    from tlep import db
+    with app.app_context():
+        db.run("UPDATE users SET must_change=0 WHERE username='cse'")
+    assert c.post("/api/office/as/COM").status_code == 403
+    assert app.test_client().post("/api/office/as/COM").status_code == 401
+
+
 def test_dual_role_cookies_and_per_tab_tokens(app):
     """Option 1: Office and Department cookies coexist in one browser without overwriting each other.
     Option 2: Per-tab Bearer tokens keep two different departments + Office isolated simultaneously."""

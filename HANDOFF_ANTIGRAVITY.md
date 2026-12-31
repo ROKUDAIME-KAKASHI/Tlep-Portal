@@ -89,13 +89,21 @@ Asked: a login page that is not static, then the whole UI again. Only the screen
 ## Many logins in one browser, and "Create login" (31 December 2026, committed to local main, not pushed)
 - Started in Antigravity (a cookie for each role, a token for each tab in `sessionStorage`), finished by Claude.
 - Each tab keeps the login it was opened with: `/api/me` gives the tab its token (`App.tsx`). Before, a tab without one changed department when someone else signed in.
-- The sign-in page always shows the form. If someone is signed in already, it says who, with "Continue as". Menu: "Another login" opens it in a new tab.
+- The sign-in page always shows the form. If someone is signed in already, it says who, with "Continue as". The menu button "Another login" was taken out (31 December 2026): for a second department, open `/login` in a new tab.
 - Sign out closes every tab of that login only, and goes to the sign-in page. Before, it could land inside another department.
 - The cookie ends when the browser is closed (`set_role_cookie` has no age), because many people share a computer. A browser set to reopen its old tabs can keep it.
 - Logins page: "Create login" (department, mail ID or username; the portal makes the password, shown once). Many logins for one department, each with
   "New password"; those made this way can be removed, the main one (the department's code) cannot. No mail is sent and no mailbox is made.
   Server: `add_login` in `auth.py`, `POST` and `DELETE /api/office/logins` in `api.py`. The answer of `GET /api/office/logins` now has `logins` (a list) for each department.
 - Tests: `test_the_office_makes_more_logins_for_a_department`, `test_a_browser_forgets_the_login_when_it_is_closed_and_a_tab_gets_its_own`.
+
+## The Office logs in as a department (31 December 2026, not committed)
+- "Log in as" for each department on the Logins page, and "Log in as department" on a department's page. It opens a new tab; the Office's tab and login stay.
+- No password is used or changed, and it works for a department without a login. A yellow line says whose portal it is, with "Back to the Office".
+- What is changed there is saved under the Office's name ("Last saved by Office of Academic Affairs") and in the log ("opened as department").
+- How: `/office/as/<code>` (`App.tsx`) asks `POST /api/office/as/<code>` for a token with `as`; `as_department` in `auth.py` turns it into the department.
+  Only the tab's token, never a cookie. It ends when the Office's password changes. The password page is closed there.
+- Tests: `test_the_office_logs_in_as_a_department`, `test_a_department_cannot_log_in_as_another`.
 
 ## Still open
 - 10 of the 294 files are refused: scans, with no text in them.

@@ -1,11 +1,11 @@
 import * as React from "react";
 import { SkeletonRows } from "@/components/ui/skeleton";
-import { Download, Plus } from "lucide-react";
+import { Download, LogIn, Plus } from "lucide-react";
 import { api, ApiError, fmtWhen } from "@/lib/api";
 import { useApp } from "@/components/AppShell";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { PageHead, PanelHead } from "@/components/ui/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { BANGALORE, DepartmentFilter, DepartmentRows, KOCHI, placeOf, useDepartmentGroups } from "@/components/DepartmentGroups";
@@ -91,7 +91,7 @@ export default function OfficeLoginsPage() {
       <PageHead title="Logins" actions={<>
         {missingCount > 0 && <Button variant="ghost" disabled={busy} onClick={() => make({})}>Make {missingCount} missing login{missingCount > 1 ? "s" : ""}</Button>}
         <Button onClick={() => create()} disabled={!table.length}><Plus className="h-4 w-4" /> Create login</Button>
-      </>}>Create a mail ID or username with its password for a department. One department can have many.</PageHead>
+      </>}>Create a mail ID or username with its password for a department. One department can have many. "Log in as" opens a department in a new tab, with no password.</PageHead>
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Create a login">
         <form className="grid gap-4 text-sm" onSubmit={(e) => { e.preventDefault(); make({ dept, username: username.trim() }); }}>
@@ -150,7 +150,8 @@ export default function OfficeLoginsPage() {
                 <tr key={r.code} className="border-t border-[#e3edfd] align-top hover:bg-[#f7faff]">
                   <td className="px-3 py-3 sm:px-5">
                     <div className="grid gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-                      <div><span className="text-[15px] font-semibold text-[#0f2350]">{r.name}</span><div className="text-[13px] text-slate-600">{r.campus}, {r.code}</div></div>
+                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 lg:block"><div><span className="text-[15px] font-semibold text-[#0f2350]">{r.name}</span><div className="text-[13px] text-slate-600">{r.campus}, {r.code}</div></div>
+                        <a href={`/office/as/${r.code}`} target="_blank" rel="noopener" aria-label={`Log in as ${r.name}, ${r.code}`} title="Opens in a new tab. No password needed." className={buttonVariants({ variant: "ghost", size: "sm", className: "lg:mt-2" })}><LogIn className="h-4 w-4" /> Log in as</a></div>
                       <ul className="grid gap-2">
                         {r.logins.map((u) => (
                           <li key={u.username} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
